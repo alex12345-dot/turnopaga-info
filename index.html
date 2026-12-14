@@ -735,7 +735,7 @@ var __LOCALDB = (function () {
         return key.startsWith(RECOVERY_PREFIX);
       }).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); })
         .map(function (key) { return [key, localStorage.getItem(key)]; });
-      var seen = new Set([prev, serialized]), duplicates = [], distinct = [];
+      var seen = new Set(), duplicates = [], distinct = [];
       // Fra copie identiche si conserva prima quella più recente.
       for (var copy of copies.slice().reverse()) {
         (seen.has(copy[1]) ? duplicates : distinct).unshift(copy);
@@ -9968,9 +9968,6 @@ function Wr(start, end, hours, bandStart = "22:00", bandEnd = "06:00") {
   }
   return nightMinutes / 60;
 }
-function th(a) {
-  return Math.round(a * 2) / 2;
-}
 function boundedNightHours(nightHours, totalHours) {
   const night = Number(nightHours), total = Number(totalHours);
   return Number.isFinite(night) && Number.isFinite(total) ? Math.max(0, Math.min(night, total)) : 0;
@@ -9987,8 +9984,8 @@ function countNightDays(entries, settings, year) {
 }
 const simulatedNightHours = Symbol();
 function Oh(a, r) {
-  const total = Number(a.total_hours), l = th(total);
-  const c = a[simulatedNightHours] ?? boundedNightHours(a.night_hours, total);
+  const l = Number(a.total_hours);
+  const c = a[simulatedNightHours] ?? boundedNightHours(a.night_hours, l);
   const s = a.date, o = $l(s), f = a.is_ferie, m = a.is_absent, g = a.is_rest_worked, y = a.is_bne, v = mo(a.date, Number(a.date.substring(0, 4))), w = a.is_holiday || v !== null, k = !f && !m && l > 0, N = 6, O = Math.max(0, l - N) * r.hourly_rate, P = w && !f && !m ? r.night_holiday_majoration_rate : r.night_majoration_rate, J = c * P;
   let $ = 0;
   if (w && !f && !m) {
@@ -9998,8 +9995,14 @@ function Oh(a, r) {
   const U = g ? Math.max(0, l - (w ? c : 0)) * r.rest_worked_majoration_rate : 0, F = !m && (k || f) ? r.presence_allowance : 0, G = k ? r.field_allowance : 0, I = k ? r.shift_allowance : 0, ne = y ? r.bne_extra_hours * r.hourly_rate : 0, L = y ? r.bne_indemnity : 0, ye = O + J + $ + U + F + G + I + ne + L, he = k;
   return { date: s, weekday: o, shift_type: a.shift_type, start_time: a.start_time, end_time: a.end_time, total_hours: l, night_hours: c, regular_pay: O, night_majoration_pay: J, holiday_majoration_pay: $, rest_worked_majoration_pay: U, presence_allowance: F, field_allowance: G, shift_allowance: I, bne_extra_pay: ne, bne_indemnity: L, daily_gross: ye, ticket_eligible: he, is_bne: y, is_rest_worked: g, rest_worked_type: a.rest_worked_type, is_holiday: w, holiday_name: v?.name ?? null, is_ferie: f, is_absent: m, work_station: a.work_station, notes: a.notes };
 }
+function payrollWithholdings(gross, fixed, settings) {
+  const inps = gross * settings.inps_rate;
+  const irpef = Math.max(0, gross - fixed) * settings.irpef_rate;
+  return { inps, irpef, total: inps + irpef };
+}
 function yg(a, r, s = [], extraMonthPay = 0) {
-  const o = a.map((R) => Oh(R, r)).sort((R, W) => R.date.localeCompare(W.date)), l = o.filter((R) => !R.is_ferie && !R.is_absent && R.total_hours > 0).length, c = o.filter((R) => R.is_ferie).length, f = o.filter((R) => R.is_absent).length, m = o.filter((R) => R.shift_type === "riposo" && !R.is_rest_worked).length, g = o.filter((R) => R.is_holiday).length, y = o.filter((R) => R.is_bne).length, v = o.filter((R) => R.is_rest_worked).length, w = o.reduce((R, W) => R + W.total_hours, 0), k = o.reduce((R, W) => R + W.night_hours, 0), N = o.reduce((R, W) => R + W.regular_pay, 0), T = o.reduce((R, W) => R + W.night_majoration_pay, 0), O = o.reduce((R, W) => R + W.holiday_majoration_pay, 0), P = o.reduce((R, W) => R + W.rest_worked_majoration_pay, 0), J = o.reduce((R, W) => R + W.presence_allowance, 0), $ = o.reduce((R, W) => R + W.field_allowance, 0), U = o.reduce((R, W) => R + W.shift_allowance, 0), F = o.reduce((R, W) => R + W.bne_extra_pay, 0), G = o.reduce((R, W) => R + W.bne_indemnity, 0), I = o.filter((R) => R.ticket_eligible).length, ne = I * r.ticket_value, L = r.seniority_step_value * r.seniority_step_count, ye = r.base_salary + r.edr_fixed_1 + r.edr_fixed_2, he = N + T + O + P + J + $ + U + F + G, ke = ye + he + L, Ae = s.reduce((R, W) => W.is_percentage ? R + ke * (W.amount / 100) : R + W.amount, 0), Ce = ke + Ae + extraMonthPay, Ee = Ce * r.inps_rate, $e = Math.max(0, Ce - ye) * r.irpef_rate, le = Ee + $e, ve = Ce - le;
+  const o = a.map((R) => Oh(R, r)).sort((R, W) => R.date.localeCompare(W.date)), l = o.filter((R) => !R.is_ferie && !R.is_absent && R.total_hours > 0).length, c = o.filter((R) => R.is_ferie).length, f = o.filter((R) => R.is_absent).length, m = o.filter((R) => R.shift_type === "riposo" && !R.is_rest_worked).length, g = o.filter((R) => R.is_holiday).length, y = o.filter((R) => R.is_bne).length, v = o.filter((R) => R.is_rest_worked).length, w = o.reduce((R, W) => R + W.total_hours, 0), k = o.reduce((R, W) => R + W.night_hours, 0), N = o.reduce((R, W) => R + W.regular_pay, 0), T = o.reduce((R, W) => R + W.night_majoration_pay, 0), O = o.reduce((R, W) => R + W.holiday_majoration_pay, 0), P = o.reduce((R, W) => R + W.rest_worked_majoration_pay, 0), J = o.reduce((R, W) => R + W.presence_allowance, 0), $ = o.reduce((R, W) => R + W.field_allowance, 0), U = o.reduce((R, W) => R + W.shift_allowance, 0), F = o.reduce((R, W) => R + W.bne_extra_pay, 0), G = o.reduce((R, W) => R + W.bne_indemnity, 0), I = o.filter((R) => R.ticket_eligible).length, ne = I * r.ticket_value, L = r.seniority_step_value * r.seniority_step_count, ye = r.base_salary + r.edr_fixed_1 + r.edr_fixed_2, he = N + T + O + P + J + $ + U + F + G, ke = ye + he + L, Ae = s.reduce((R, W) => W.is_percentage ? R + ke * (W.amount / 100) : R + W.amount, 0), Ce = ke + Ae + extraMonthPay;
+  const { inps: Ee, irpef: $e, total: le } = payrollWithholdings(Ce, ye, r), ve = Ce - le;
   return { entries: o, total_days: o.length, worked_days: l, ferie_days: c, absent_days: f, rest_days: m, holiday_days: g, total_hours: w, night_hours: k, bne_count: y, rest_worked_count: v, regular_pay: N, night_majoration_pay: T, holiday_majoration_pay: O, rest_worked_majoration_pay: P, presence_allowance_total: J, field_allowance_total: $, shift_allowance_total: U, bne_extra_pay_total: F, bne_indemnity_total: G, base_salary: ye, fixed_monthly_total: ye, seniority_total: L, extra_items_total: Ae, variable_pay: he, estimated_gross: Ce, inps_rate: r.inps_rate, irpef_rate: r.irpef_rate, inps_withholdings: Ee, irpef_withholdings: $e, estimated_withholdings: le, estimated_net: ve, tickets_count: I, tickets_value: ne };
 }
 function Rh(a) {
@@ -10244,8 +10247,9 @@ function Pg({ year, month, entries, settings, calculation, onDayClick, todayKey 
     const number = index - firstDay + 1;
     return number >= 1 && number <= count ? number : null;
   });
-  const fixed = (settings.base_salary + settings.edr_fixed_1 + settings.edr_fixed_2 +
+  const fixed = (calculation.fixed_monthly_total +
     calculation.seniority_total + calculation.extra_items_total) / count;
+  const irpefExempt = calculation.fixed_monthly_total / count;
   return h.jsxs("div", { className: "tp-card tp-calendar tp-calendar-grid", children: [
     Ng.map((label) => h.jsx("span", { className: "tp-weekday", children: label }, label)),
     cells.map((number, index) => {
@@ -10285,7 +10289,7 @@ function Pg({ year, month, entries, settings, calculation, onDayClick, todayKey 
           ] }),
           gross > 0 && h.jsxs(V.Fragment, { children: [
             h.jsx("span", { className: "tp-cell-line tp-cell-amount", children: cellEuro(gross) }),
-            h.jsx("span", { className: "tp-cell-line tp-cell-amount tp-muted tp-cell-net", children: "netto " + cellEuro(gross * (1 - settings.inps_rate - settings.irpef_rate)) })
+            h.jsx("span", { className: "tp-cell-line tp-cell-amount tp-muted tp-cell-net", children: "netto " + cellEuro(gross - payrollWithholdings(gross, irpefExempt, settings).total) })
           ] })
         ]
       }, date);
@@ -10317,7 +10321,7 @@ function Rg(a) {
   for (const s of a.entries) r[s.shift_type] = (r[s.shift_type] ?? 0) + 1;
   return Object.entries(r).sort((s, o) => o[1] - s[1]).map(([s, o]) => ({ type: s, count: o }));
 }
-function El({ value: a, onChange: r, min: s, max: o, step: l, format: c, label: f, icon: m, compact: g = false, keepStepOffset = false }) {
+function El({ value: a, onChange: r, min: s, max: o, step: l, format: c, label: f, icon: m, compact: g = false, keepStepOffset = false, includeCurrentValue = false }) {
   const y = V.useRef(null), v = g ? 28 : 40, w = g ? 84 : 120;
   const offset = keepStepOffset && a >= s && a <= o ? (a - s) % l : 0;
   const k = [];
@@ -10327,7 +10331,12 @@ function El({ value: a, onChange: r, min: s, max: o, step: l, format: c, label: 
     for (let F = s + offset; F < o; F += l) k.push(F);
     k.sort((first, second) => first - second);
   }
-  const N = k.indexOf(Math.round(a * 100) / 100), T = N >= 0 ? N : 0, O = V.useCallback((F, G) => {
+  const selectedValue = includeCurrentValue ? Number(a) : Math.round(a * 100) / 100;
+  if (includeCurrentValue && Number.isFinite(selectedValue) && !k.includes(selectedValue)) {
+    k.push(selectedValue);
+    k.sort((first, second) => first - second);
+  }
+  const N = k.indexOf(selectedValue), T = N >= 0 ? N : 0, O = V.useCallback((F, G) => {
     const I = Math.max(0, Math.min(F, k.length - 1));
     y.current && (y.current.__tg = I, y.current.__tt = Date.now(), y.current.scrollTo({ top: I * v, behavior: G ? "smooth" : "instant" }));
   }, [k.length, v]);
@@ -10431,7 +10440,7 @@ function $g({ entry: a, date: r, settings: s, dailyBaseShare: o, dailySeniorityS
   return h.jsx("dialog", { ref: dialogRef, className: "tp-day-dialog", "aria-label": Ah(r), onCancel: (event) => { event.preventDefault(); v(); }, children: h.jsxs("div", { className: "bg-white", children: [h.jsxs("div", { className: "sticky top-0 flex items-center justify-between border-b border-gray-100 bg-white px-6 py-4", children: [h.jsxs("div", { children: [h.jsx("h2", { className: "text-lg font-bold text-gray-900", children: Ah(r) }), h.jsxs("p", { className: "text-sm text-gray-500", children: [$l(r), Ee ? ` · ${Ee.name}` : ""] })] }), h.jsx("button", { onClick: v, "aria-label": "Chiudi", className: "flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600", children: h.jsx(Cd, { size: 20 }) })] }), h.jsxs("div", { className: "space-y-5 px-6 py-5", children: [Ee && h.jsxs("div", { className: "flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2", children: [h.jsx("span", { className: "flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white", children: "F" }), h.jsxs("span", { className: "text-sm font-medium text-red-700", children: [Ee.name, " — festività rilevata automaticamente"] })] }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-2 block text-sm font-medium text-gray-700", children: "Tipologia turno" }), h.jsx("div", { className: "grid grid-cols-2 gap-2 sm:grid-cols-4", children: Ig.map((q) => h.jsx("button", { onClick: () => Bs(q), className: `rounded-lg border px-3 py-2 text-sm font-medium transition-all ${N === q ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"}`, children: fo(q) }, q)) })] }), re && h.jsxs(h.Fragment, { children: [Ve.length > 0 && h.jsxs("div", { children: [h.jsxs("label", { className: "mb-2 flex items-center gap-1.5 text-sm font-medium text-gray-700", children: [h.jsx(im, { size: 14 }), " Turni rapidi"] }), h.jsx("div", { className: "-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", children: Ve.map((q, Ue) => {
     const _t = O === q.start && J === q.end;
     return h.jsxs("button", { onClick: () => er(q), type: "button", className: `shrink-0 rounded-lg border px-3 py-1.5 text-xs font-bold tabular-nums transition-all ${_t ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 bg-white text-gray-600 hover:border-blue-300 hover:bg-blue-50/50"}`, children: [q.start, "–", q.end] }, `${q.start}-${q.end}`);
-  }) })] }), h.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [h.jsx(sh, { value: O, onChange: tr, label: "Inizio", compact: true }), h.jsxs("div", { children: [h.jsxs("div", { className: "mb-1.5 flex items-center justify-between", children: [h.jsxs("label", { className: "flex items-center gap-1.5 text-sm font-medium text-gray-700", children: [h.jsx(zs, { size: 14 }), " Fine"] }), h.jsx("button", { onClick: () => te(!H), className: `rounded px-2 py-0.5 text-[10px] font-bold transition-colors ${H ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"}`, type: "button", children: H ? "AUTO" : "MAN" })] }), h.jsx(sh, { value: J, onChange: Hs, label: "", compact: true })] })] }), H ? h.jsxs("div", { className: "flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-600", children: [h.jsx(ah, { size: 14 }), h.jsxs("span", { children: ["Uscita calcolata automaticamente: ", h.jsx("strong", { children: O }), " + ", U, "h = ", h.jsx("strong", { children: J })] })] }) : h.jsxs("div", { className: "flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-600", children: [h.jsx(zs, { size: 14 }), h.jsxs("span", { children: ["Uscita impostata manualmente. Clicca ", h.jsx("strong", { children: "AUTO" }), " per ricalcolarla dal tempo di inizio."] })] }), h.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [h.jsx(El, { value: U, onChange: Kr, min: 0, max: 12, step: 0.5, format: (q) => `${q.toFixed(1)} h`, label: "Ore totali", compact: true }), h.jsx(NightHoursWheel, { value: nightHours, totalHours: U, onChange: I })] })] }), re && h.jsxs("div", { children: [h.jsxs("label", { className: "mb-2 flex items-center gap-1.5 text-sm font-medium text-gray-700", children: [h.jsx(uo, { size: 14 }), " Postazione di lavoro"] }), h.jsxs("div", { className: "flex flex-wrap gap-2", children: [k.map((q) => h.jsx("button", { onClick: () => {
+  }) })] }), h.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [h.jsx(sh, { value: O, onChange: tr, label: "Inizio", compact: true }), h.jsxs("div", { children: [h.jsxs("div", { className: "mb-1.5 flex items-center justify-between", children: [h.jsxs("label", { className: "flex items-center gap-1.5 text-sm font-medium text-gray-700", children: [h.jsx(zs, { size: 14 }), " Fine"] }), h.jsx("button", { onClick: () => te(!H), className: `rounded px-2 py-0.5 text-[10px] font-bold transition-colors ${H ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"}`, type: "button", children: H ? "AUTO" : "MAN" })] }), h.jsx(sh, { value: J, onChange: Hs, label: "", compact: true })] })] }), H ? h.jsxs("div", { className: "flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-600", children: [h.jsx(ah, { size: 14 }), h.jsxs("span", { children: ["Uscita calcolata automaticamente: ", h.jsx("strong", { children: O }), " + ", U, "h = ", h.jsx("strong", { children: J })] })] }) : h.jsxs("div", { className: "flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-600", children: [h.jsx(zs, { size: 14 }), h.jsxs("span", { children: ["Uscita impostata manualmente. Clicca ", h.jsx("strong", { children: "AUTO" }), " per ricalcolarla dal tempo di inizio."] })] }), h.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [h.jsx(El, { value: U, onChange: Kr, min: 0, max: 12, step: 0.5, format: (q) => `${dt(q, 3)} h`, label: "Ore totali", compact: true, includeCurrentValue: true }), h.jsx(NightHoursWheel, { value: nightHours, totalHours: U, onChange: I })] })] }), re && h.jsxs("div", { children: [h.jsxs("label", { className: "mb-2 flex items-center gap-1.5 text-sm font-medium text-gray-700", children: [h.jsx(uo, { size: 14 }), " Postazione di lavoro"] }), h.jsxs("div", { className: "flex flex-wrap gap-2", children: [k.map((q) => h.jsx("button", { onClick: () => {
     A(q), ce("");
   }, className: `rounded-lg border px-3 py-1.5 text-sm font-medium transition-all ${S === q && !ae ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"}`, children: q }, q)), S && !k.includes(S) && h.jsxs("span", { className: "inline-flex items-center gap-1 rounded-lg border border-blue-500 bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700", children: [S, h.jsx("button", { onClick: () => A(""), className: "text-blue-400 hover:text-blue-600", children: h.jsx(Cd, { size: 12 }) })] })] }), h.jsxs("div", { className: "mt-2 flex items-center gap-2", children: [h.jsx("input", { type: "text", value: ae, onChange: (q) => {
     ce(q.target.value), q.target.value && A("");
