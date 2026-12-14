@@ -154,7 +154,8 @@ body{background:#f9fafb;color:#111827}
   font-size: .875rem;
   font-weight: 700;
 }
-.tp-secondary:hover, .tp-shortcuts button:hover, .tp-today:hover {background: var(--tp-accent-bg)}
+/* Solo con un puntatore vero: sul touch :hover resta attaccato dopo il tocco. */
+@media (hover: hover) {.tp-secondary:hover, .tp-shortcuts button:hover, .tp-today:hover {background: var(--tp-accent-bg)}}
 .tp-secondary:disabled {color: var(--tp-muted); opacity: .7; cursor: default}
 .tp-desktop-nav {display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto}
 .tp-mobile-nav {display: none}
@@ -171,7 +172,8 @@ body{background:#f9fafb;color:#111827}
   font-weight: 650;
   white-space: nowrap;
 }
-.tp-nav-button:is(:hover, [aria-current=page], .tp-dragged) {
+@media (hover: hover) {.tp-nav-button:hover {color: var(--tp-accent); background: var(--tp-accent-bg)}}
+.tp-nav-button:is([aria-current=page], .tp-dragged) {
   color: var(--tp-accent);
   background: var(--tp-accent-bg);
 }
@@ -271,7 +273,7 @@ body{background:#f9fafb;color:#111827}
   color: var(--tp-text);
   text-align: left;
 }
-.tp-calendar .calendar-day:hover {background: var(--tp-accent-bg)}
+@media (hover: hover) {.tp-calendar .calendar-day:hover {background: var(--tp-accent-bg)}}
 .tp-calendar .tp-weekend {background: var(--tp-subtle)}
 .tp-calendar .tp-holiday-name {color: var(--shift-text, #8b354b)}
 .tp-day-heading {display: flex; align-items: center; justify-content: space-between; gap: 1px; width: 100%; font-size: .8125rem; font-weight: 800}
@@ -298,7 +300,8 @@ body{background:#f9fafb;color:#111827}
 .tp-chart-mark {stroke: var(--tp-chart-mark); stroke-width: 3; stroke-linecap: round}
 .tp-chart-hit {fill: transparent}
 .tp-chart [role=button] {cursor: pointer}
-.tp-chart :is([aria-pressed=true], [role=button]:hover) .tp-chart-hit {fill: var(--tp-accent-bg)}
+.tp-chart [aria-pressed=true] .tp-chart-hit {fill: var(--tp-accent-bg)}
+@media (hover: hover) {.tp-chart [role=button]:hover .tp-chart-hit {fill: var(--tp-accent-bg)}}
 .tp-chart-key {display: flex; flex-wrap: wrap; gap: 6px 14px}
 .tp-chart-key span {display: inline-flex; align-items: center; gap: 5px; color: var(--tp-muted); font-size: .75rem}
 .tp-chart-key span::before {content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--tp-chart-bar)}
@@ -420,6 +423,8 @@ body{background:#f9fafb;color:#111827}
 // eq/gte/lt/order/limit/maybeSingle. Il risultato e' "thenable" come in supabase-js.
 var __LOCALDB = (function () {
   var KEY = 'payroll-audit-db-v1';
+  var RECOVERY_PREFIX = KEY + '-illeggibile-';
+  var pendingRecoveryCopy;
   var SETTINGS_MIGRATIONS = {
     hire_date: '', thirteenth_enabled: true, fourteenth_enabled: true, extra_month_base: 0,
     annual_vacation_days: 0, annual_rol_hours: 0, onboarding_done: false
@@ -522,9 +527,26 @@ var __LOCALDB = (function () {
         return db;
       }
       // dati illeggibili: si conservano a parte, MAI sovrascritti in silenzio
-      try { localStorage.setItem(KEY + '-illeggibile-' + Date.now(), raw); } catch (e) {
-        throw new Error('dati locali illeggibili e spazio esaurito: nessuna modifica fatta');
+      var copyKey = Object.keys(localStorage).find(function (key) {
+        return key.startsWith(RECOVERY_PREFIX) && localStorage.getItem(key) === raw;
+      });
+      try {
+        if (!copyKey) {
+          copyKey = RECOVERY_PREFIX + Date.now();
+          localStorage.setItem(copyKey, raw);
+        }
+      } catch (e) {
+        throw new Error('Dati locali illeggibili. La copia di recupero non è stata salvata. ' +
+          'L’archivio è ancora sul dispositivo. Puoi sostituirlo importando un backup.');
       }
+      var empty = fresh();
+      try { localStorage.setItem(KEY, JSON.stringify(empty)); } catch (e) {
+        pendingRecoveryCopy = copyKey;
+        throw new Error('Dati locali illeggibili. La copia di recupero è stata conservata. ' +
+          'Puoi sostituire l’archivio importando un backup.');
+      }
+      pendingRecoveryCopy = undefined;
+      return empty;
     }
     var db0 = fresh();
     save(db0); // senza salvataggio ogni lettura creerebbe impostazioni con id nuovo
@@ -633,7 +655,21 @@ var __LOCALDB = (function () {
       try { previous = JSON.parse(prev); } catch (e) {}
       if (Array.isArray(previous?.settings) && previous.settings.some(function (s) { return s?.onboarding_done === true; }))
         db.settings.forEach(function (s) { s.onboarding_done = true; });
-      try { save(db); } catch (e) { if (prev != null) localStorage.setItem(KEY, prev); throw e; }
+      var serialized = JSON.stringify(db);
+      try { localStorage.setItem(KEY, serialized); } catch (e) {
+        var copyKey = pendingRecoveryCopy;
+        if (e.name !== 'QuotaExceededError' || prev == null || !copyKey || localStorage.getItem(copyKey) !== prev) throw e;
+        // Il primo tentativo lascia intatto l'archivio principale. Si libera solo la sua copia identica.
+        localStorage.removeItem(copyKey);
+        try { localStorage.setItem(KEY, serialized); } catch (retryError) {
+          localStorage.setItem(copyKey, prev);
+          throw retryError;
+        }
+        pendingRecoveryCopy = undefined;
+        return true;
+      }
+      pendingRecoveryCopy = undefined;
+      return false;
     }
   };
 })();
@@ -9825,28 +9861,32 @@ function $l(a) {
   const r = /* @__PURE__ */ new Date(a + "T00:00:00");
   return pg[r.getDay()] ?? "";
 }
-function gg(a, r, s) {
-  const o = Number(r.split(":")[0] ?? 22), l = Number(s.split(":")[0] ?? 6);
-  return o <= l ? a >= o && a < l : a >= o || a < l;
-}
-function Wr(a, r, s, o = "22:00", l = "06:00") {
-  if (!a || !r || s <= 0) return 0;
-  const [c, f] = a.split(":").map(Number), [m, g] = r.split(":").map(Number), y = c * 60 + f;
-  let v = m * 60 + g;
-  v <= y && (v += 1440);
-  let w = 0;
-  for (let T = y; T < v; T++) {
-    const O = Math.floor(T % 1440 / 60);
-    gg(O, o, l) && (w += 1);
+function Wr(start, end, hours, bandStart = "22:00", bandEnd = "06:00") {
+  if (!start || !end || hours <= 0) return 0;
+  const toMinutes = (time) => {
+    const [hour, minute] = time.split(":").map(Number);
+    return hour * 60 + minute;
+  };
+  const minutesPerDay = 24 * 60;
+  const shiftStart = toMinutes(start);
+  let shiftEnd = toMinutes(end);
+  if (shiftEnd <= shiftStart) shiftEnd += minutesPerDay;
+  const nightStart = toMinutes(bandStart), nightEnd = toMinutes(bandEnd);
+  let nightMinutes = 0;
+  for (let minute = shiftStart; minute < shiftEnd; minute++) {
+    const clockMinute = minute % minutesPerDay;
+    const inBand = nightStart <= nightEnd
+      ? clockMinute >= nightStart && clockMinute < nightEnd
+      : clockMinute >= nightStart || clockMinute < nightEnd;
+    if (inBand) nightMinutes++;
   }
-  const k = w / 60;
-  return Math.round(k * 2) / 2;
+  return nightMinutes / 60;
 }
 function th(a) {
   return Math.round(a * 2) / 2;
 }
 function Oh(a, r) {
-  const s = a.date, o = $l(s), l = th(Number(a.total_hours)), c = th(Number(a.night_hours)), f = a.is_ferie, m = a.is_absent, g = a.is_rest_worked, y = a.is_bne, v = mo(a.date, Number(a.date.substring(0, 4))), w = a.is_holiday || v !== null, k = !f && !m && l > 0, N = 6, O = Math.max(0, l - N) * r.hourly_rate, P = w && !f && !m ? r.night_holiday_majoration_rate : r.night_majoration_rate, J = c * P;
+  const s = a.date, o = $l(s), l = th(Number(a.total_hours)), c = Number(a.night_hours), f = a.is_ferie, m = a.is_absent, g = a.is_rest_worked, y = a.is_bne, v = mo(a.date, Number(a.date.substring(0, 4))), w = a.is_holiday || v !== null, k = !f && !m && l > 0, N = 6, O = Math.max(0, l - N) * r.hourly_rate, P = w && !f && !m ? r.night_holiday_majoration_rate : r.night_majoration_rate, J = c * P;
   let $ = 0;
   if (w && !f && !m) {
     const ke = Math.max(0, l - c), Ae = Math.min(N, ke), Ce = Math.max(0, ke - N);
@@ -10068,7 +10108,7 @@ const Ng = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
 function Cg(start, end) {
   return start && end ? start.slice(0, 5) + "–" + end.slice(0, 5) : null;
 }
-function Pg({ year, month, entries, settings, calculation, onDayClick }) {
+function Pg({ year, month, entries, settings, calculation, onDayClick, todayKey }) {
   const count = lo(year, month);
   const byDate = new Map(entries.map((entry) => [entry.date, entry]));
   const firstDay = (new Date(year, month - 1, 1).getDay() + 6) % 7;
@@ -10083,7 +10123,7 @@ function Pg({ year, month, entries, settings, calculation, onDayClick }) {
     cells.map((number, index) => {
       if (!number) return h.jsx("div", { "aria-hidden": true }, "empty-" + index);
       const date = vg(year, month, number);
-      const today = date === localDateKey(new Date());
+      const today = date === todayKey;
       const entry = byDate.get(date) ?? null;
       const holiday = mo(date, year);
       const shift = entry && Oh(entry, settings);
@@ -10143,9 +10183,12 @@ function Rg(a) {
   for (const s of a.entries) r[s.shift_type] = (r[s.shift_type] ?? 0) + 1;
   return Object.entries(r).sort((s, o) => o[1] - s[1]).map(([s, o]) => ({ type: s, count: o }));
 }
-function El({ value: a, onChange: r, min: s, max: o, step: l, format: c, label: f, icon: m, compact: g = false }) {
-  const y = V.useRef(null), v = g ? 28 : 40, w = g ? 84 : 120, k = [];
-  for (let F = s; F <= o + 1e-4; F += l) k.push(Math.round(F * 100) / 100);
+function El({ value: a, onChange: r, min: s, max: o, step: l, format: c, label: f, icon: m, compact: g = false, keepStepOffset = false }) {
+  const y = V.useRef(null), v = g ? 28 : 40, w = g ? 84 : 120;
+  const offset = keepStepOffset && a >= s && a <= o ? (a - s) % l : 0;
+  const k = offset ? [s] : [];
+  for (let F = s + offset; F <= o + 1e-4; F += l) k.push(Math.round(F * 100) / 100);
+  if (offset && k[k.length - 1] < o) k.push(o);
   const N = k.indexOf(Math.round(a * 100) / 100), T = N >= 0 ? N : 0, O = V.useCallback((F, G) => {
     const I = Math.max(0, Math.min(F, k.length - 1));
     y.current && (y.current.__tg = I, y.current.__tt = Date.now(), y.current.scrollTo({ top: I * v, behavior: G ? "smooth" : "instant" }));
@@ -10188,6 +10231,15 @@ function sh({ value: a, onChange: r, label: s, disabled: o, compact: l }) {
     r(g(v));
   };
   return h.jsx(El, { value: m, onChange: y, min: 0, max: 1410, step: 30, format: g, label: s, icon: h.jsx(zs, { size: 14 }), compact: l });
+}
+function NightHoursWheel({ value, onChange }) {
+  const minutes = Math.round(Number(value) * 60);
+  const format = (total) => total % 30 === 0
+    ? `${(total / 60).toFixed(1)} h`
+    : `${Math.floor(total / 60)} h ${total % 60} min`;
+  return h.jsx(El, { value: minutes, onChange: (total) => onChange(total / 60),
+    min: 0, max: Math.max(12 * 60, Math.min(minutes || 0, 24 * 60)), step: 30, format,
+    label: "Ore notturne", icon: h.jsx(Ds, { size: 14 }), compact: true, keepStepOffset: true });
 }
 const Ag = ["1B", "1A", "Imbarchi", "TRN", "FMN"], Ig = ["6h", "7h", "8h", "8h_bne", "riposo", "ferie", "festivo", "assenza"], ih = ["6h", "7h", "8h", "8h_bne"];
 function fl(a, r) {
@@ -10237,7 +10289,7 @@ function $g({ entry: a, date: r, settings: s, dailyBaseShare: o, dailySeniorityS
   return h.jsx("dialog", { ref: dialogRef, className: "tp-day-dialog", "aria-label": Ah(r), onCancel: (event) => { event.preventDefault(); v(); }, children: h.jsxs("div", { className: "bg-white", children: [h.jsxs("div", { className: "sticky top-0 flex items-center justify-between border-b border-gray-100 bg-white px-6 py-4", children: [h.jsxs("div", { children: [h.jsx("h2", { className: "text-lg font-bold text-gray-900", children: Ah(r) }), h.jsxs("p", { className: "text-sm text-gray-500", children: [$l(r), Ee ? ` · ${Ee.name}` : ""] })] }), h.jsx("button", { onClick: v, "aria-label": "Chiudi", className: "flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600", children: h.jsx(Cd, { size: 20 }) })] }), h.jsxs("div", { className: "space-y-5 px-6 py-5", children: [Ee && h.jsxs("div", { className: "flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2", children: [h.jsx("span", { className: "flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white", children: "F" }), h.jsxs("span", { className: "text-sm font-medium text-red-700", children: [Ee.name, " — festività rilevata automaticamente"] })] }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-2 block text-sm font-medium text-gray-700", children: "Tipologia turno" }), h.jsx("div", { className: "grid grid-cols-2 gap-2 sm:grid-cols-4", children: Ig.map((q) => h.jsx("button", { onClick: () => Bs(q), className: `rounded-lg border px-3 py-2 text-sm font-medium transition-all ${N === q ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"}`, children: fo(q) }, q)) })] }), re && h.jsxs(h.Fragment, { children: [Ve.length > 0 && h.jsxs("div", { children: [h.jsxs("label", { className: "mb-2 flex items-center gap-1.5 text-sm font-medium text-gray-700", children: [h.jsx(im, { size: 14 }), " Turni rapidi"] }), h.jsx("div", { className: "-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", children: Ve.map((q, Ue) => {
     const _t = O === q.start && J === q.end;
     return h.jsxs("button", { onClick: () => er(q), type: "button", className: `shrink-0 rounded-lg border px-3 py-1.5 text-xs font-bold tabular-nums transition-all ${_t ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 bg-white text-gray-600 hover:border-blue-300 hover:bg-blue-50/50"}`, children: [q.start, "–", q.end] }, `${q.start}-${q.end}`);
-  }) })] }), h.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [h.jsx(sh, { value: O, onChange: tr, label: "Inizio", compact: true }), h.jsxs("div", { children: [h.jsxs("div", { className: "mb-1.5 flex items-center justify-between", children: [h.jsxs("label", { className: "flex items-center gap-1.5 text-sm font-medium text-gray-700", children: [h.jsx(zs, { size: 14 }), " Fine"] }), h.jsx("button", { onClick: () => te(!H), className: `rounded px-2 py-0.5 text-[10px] font-bold transition-colors ${H ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"}`, type: "button", children: H ? "AUTO" : "MAN" })] }), h.jsx(sh, { value: J, onChange: Hs, label: "", compact: true })] })] }), H ? h.jsxs("div", { className: "flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-600", children: [h.jsx(ah, { size: 14 }), h.jsxs("span", { children: ["Uscita calcolata automaticamente: ", h.jsx("strong", { children: O }), " + ", U, "h = ", h.jsx("strong", { children: J })] })] }) : h.jsxs("div", { className: "flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-600", children: [h.jsx(zs, { size: 14 }), h.jsxs("span", { children: ["Uscita impostata manualmente. Clicca ", h.jsx("strong", { children: "AUTO" }), " per ricalcolarla dal tempo di inizio."] })] }), h.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [h.jsx(El, { value: U, onChange: Kr, min: 0, max: 12, step: 0.5, format: (q) => `${q.toFixed(1)} h`, label: "Ore totali", compact: true }), h.jsx(El, { value: G, onChange: I, min: 0, max: 12, step: 0.5, format: (q) => `${q.toFixed(1)} h`, label: "Ore notturne", icon: h.jsx(Ds, { size: 14 }), compact: true })] })] }), re && h.jsxs("div", { children: [h.jsxs("label", { className: "mb-2 flex items-center gap-1.5 text-sm font-medium text-gray-700", children: [h.jsx(uo, { size: 14 }), " Postazione di lavoro"] }), h.jsxs("div", { className: "flex flex-wrap gap-2", children: [k.map((q) => h.jsx("button", { onClick: () => {
+  }) })] }), h.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [h.jsx(sh, { value: O, onChange: tr, label: "Inizio", compact: true }), h.jsxs("div", { children: [h.jsxs("div", { className: "mb-1.5 flex items-center justify-between", children: [h.jsxs("label", { className: "flex items-center gap-1.5 text-sm font-medium text-gray-700", children: [h.jsx(zs, { size: 14 }), " Fine"] }), h.jsx("button", { onClick: () => te(!H), className: `rounded px-2 py-0.5 text-[10px] font-bold transition-colors ${H ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"}`, type: "button", children: H ? "AUTO" : "MAN" })] }), h.jsx(sh, { value: J, onChange: Hs, label: "", compact: true })] })] }), H ? h.jsxs("div", { className: "flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-600", children: [h.jsx(ah, { size: 14 }), h.jsxs("span", { children: ["Uscita calcolata automaticamente: ", h.jsx("strong", { children: O }), " + ", U, "h = ", h.jsx("strong", { children: J })] })] }) : h.jsxs("div", { className: "flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-600", children: [h.jsx(zs, { size: 14 }), h.jsxs("span", { children: ["Uscita impostata manualmente. Clicca ", h.jsx("strong", { children: "AUTO" }), " per ricalcolarla dal tempo di inizio."] })] }), h.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [h.jsx(El, { value: U, onChange: Kr, min: 0, max: 12, step: 0.5, format: (q) => `${q.toFixed(1)} h`, label: "Ore totali", compact: true }), h.jsx(NightHoursWheel, { value: G, onChange: I })] })] }), re && h.jsxs("div", { children: [h.jsxs("label", { className: "mb-2 flex items-center gap-1.5 text-sm font-medium text-gray-700", children: [h.jsx(uo, { size: 14 }), " Postazione di lavoro"] }), h.jsxs("div", { className: "flex flex-wrap gap-2", children: [k.map((q) => h.jsx("button", { onClick: () => {
     A(q), ce("");
   }, className: `rounded-lg border px-3 py-1.5 text-sm font-medium transition-all ${S === q && !ae ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"}`, children: q }, q)), S && !k.includes(S) && h.jsxs("span", { className: "inline-flex items-center gap-1 rounded-lg border border-blue-500 bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700", children: [S, h.jsx("button", { onClick: () => A(""), className: "text-blue-400 hover:text-blue-600", children: h.jsx(Cd, { size: 12 }) })] })] }), h.jsxs("div", { className: "mt-2 flex items-center gap-2", children: [h.jsx("input", { type: "text", value: ae, onChange: (q) => {
     ce(q.target.value), q.target.value && A("");
@@ -10669,6 +10721,10 @@ function saveDownload(name, mime, data) {
   return true;
 }
 
+function FileSaveError() {
+  return h.jsx("p", { role: "alert", className: "text-sm font-medium text-red-700", children: "File non salvato" });
+}
+
 function exportBackup() {
   return saveDownload("turnopaga-backup-" + localDateKey(new Date()) + ".json", "application/json", __LOCALDB.exportJSON());
 }
@@ -10681,7 +10737,7 @@ async function importBackup(event) {
   try {
     const data = await file.text();
     if (!confirm("Sostituire tutti i dati di questo dispositivo con quelli del backup?")) return;
-    __LOCALDB.importJSON(data);
+    if (__LOCALDB.importJSON(data)) alert("Backup importato. La copia di recupero è stata rimossa per liberare spazio.");
     location.reload();
   } catch (error) {
     alert("Importazione non riuscita: " + error.message);
@@ -10825,16 +10881,20 @@ function DateFields({ range, change }) {
 
 function CalendarExport({ initialRange, entries, calendarId, close }) {
   const [range, setRange] = V.useState(initialRange);
+  const [saveFailed, setSaveFailed] = V.useState(false);
   const valid = civilRangeLength(range.start, range.end) > 0;
   const shifts = valid ? downloadableShifts(entries, range.start, range.end) : [];
   return h.jsx(PanelDialog, { title: "Esporta calendario (.ics)", close, children: h.jsxs("form", {
     className: "tp-flow", onSubmit: (event) => {
       event.preventDefault();
-      if (valid && exportCalendar(shifts, range.start, range.end, calendarId)) close();
+      if (!valid) return;
+      if (exportCalendar(shifts, range.start, range.end, calendarId)) close();
+      else setSaveFailed(true);
     }, children: [
       h.jsx(DateFields, { range, change: setRange }),
       h.jsx("p", { className: "tp-muted", children: valid ? shifts.length + " turni lavorati nell’intervallo" : "Seleziona un intervallo valido." }),
-      h.jsx("button", { className: "action-button", disabled: !valid, children: "Scarica .ics" })
+      h.jsx("button", { className: "action-button", disabled: !valid, children: "Scarica .ics" }),
+      saveFailed && h.jsx(FileSaveError, {})
     ]
   }) });
 }
@@ -11006,7 +11066,7 @@ function VacationDetails({ balance }) {
     : h.jsx("p", { className: "tp-muted", children: "Imposta i giorni spettanti" });
 }
 
-function HomePanel({ today, payroll, entries, settings, openPay, openToday, navigate, openPattern, exportExcel, openCalendarExport, openBackup }) {
+function HomePanel({ today, payroll, entries, settings, openPay, openToday, navigate, openPattern, exportExcel, openCalendarExport, openBackup, saveFailed }) {
   const todayKey = localDateKey(today);
   const current = entries.find((entry) => entry.date === todayKey);
   const monthEntries = entries.filter((entry) => entry.date.startsWith(todayKey.slice(0, 7)));
@@ -11021,7 +11081,7 @@ function HomePanel({ today, payroll, entries, settings, openPay, openToday, navi
       h.jsx("p", { className: "tp-muted", children: Ph(today.getMonth() + 1) + " " + year })
     ] }),
     h.jsx(PayrollHero, { payroll, open: openPay }),
-    h.jsxs("button", { className: "tp-card tp-today", onClick: () => openToday(todayKey, current ?? null), children: [
+    h.jsxs("button", { className: "tp-card tp-today", onClick: openToday, children: [
       h.jsx("span", { className: "tp-icon tp-blue", children: h.jsx(Tl, { size: 21 }) }),
       h.jsxs("span", { children: [
         h.jsx("strong", { children: "Oggi" }),
@@ -11055,7 +11115,8 @@ function HomePanel({ today, payroll, entries, settings, openPay, openToday, navi
       h.jsx("button", { className: "tp-secondary", onClick: exportExcel, children: "Esporta Excel" }),
       h.jsx("button", { className: "tp-secondary", onClick: openCalendarExport, children: "Esporta calendario (.ics)" }),
       h.jsx("button", { className: "tp-secondary", onClick: openBackup, children: "Backup" })
-    ] })
+    ] }),
+    saveFailed && h.jsx(FileSaveError, {})
   ] });
 }
 
@@ -11156,7 +11217,7 @@ function AnnualPayrollChart({ year, data, month }) {
 }
 
 function Ug() {
-  const today = new Date();
+  const [today, setToday] = V.useState(() => new Date());
   const currentMonth = { year: today.getFullYear(), month: today.getMonth() + 1 };
   const [{ year, month }, setWorkMonth] = V.useState(currentMonth);
   const [payMonth, setPayMonth] = V.useState(currentMonth);
@@ -11168,6 +11229,7 @@ function Ug() {
   const ignoreClick = V.useRef(false);
   const [day, setDay] = V.useState(null);
   const [panel, setPanel] = V.useState(null);
+  const [failedDownload, setFailedDownload] = V.useState(null);
   const [wizard, setWizard] = V.useState(null);
   const [patterns, setPatterns] = V.useState([]);
   const { settings, loading: settingsLoading, updateSettings, error: settingsError } = _g();
@@ -11180,9 +11242,28 @@ function Ug() {
   function showTab(next) {
     currentTab.current = next;
     setTab(next);
+    setToday(new Date());
     setDay(null);
     setPanel(null);
+    setFailedDownload(null);
   }
+  V.useEffect(() => {
+    let timer;
+    const refresh = () => {
+      const now = new Date();
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      setToday(now);
+      clearTimeout(timer);
+      timer = setTimeout(refresh, nextMidnight - now);
+    };
+    const onVisibilityChange = () => { if (!document.hidden) refresh(); };
+    refresh();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, []);
   V.useEffect(() => {
     history.replaceState({ turnoPagaTab: "home" }, "");
     const onPopState = (event) => {
@@ -11243,9 +11324,15 @@ function Ug() {
     return result;
   }
 
+  const backupInput = () => document.getElementById("bk-file").click();
+  const backupFile = h.jsx("input", { type: "file", id: "bk-file", accept: "application/json,.json", hidden: true, onChange: importBackup });
   if (loading || !settings) {
     return h.jsx("div", { className: "flex min-h-screen items-center justify-center bg-gray-50",
-      children: settingsError || "Caricamento..." });
+      children: !loading && settingsError ? h.jsxs("section", { className: "tp-card tp-panel tp-flow", children: [
+        h.jsx("p", { role: "alert", children: settingsError }),
+        h.jsx("button", { className: "action-button", onClick: backupInput, children: "Importa backup" }),
+        backupFile
+      ] }) : "Caricamento..." });
   }
   const workYearEntries = entries.filter((entry) => entry.date.startsWith(year + "-"));
   const workKey = vg(year, month, 1).slice(0, 7);
@@ -11255,14 +11342,22 @@ function Ug() {
   const nightDays = payroll ? entries.filter((entry) => entry.date.startsWith(payroll.work.year + "-") && Number(entry.night_hours) > 0).length : 0;
   const workEstimate = tab === "calendar" || tab === "stations" ? yg(monthEntries, settings, extras) : null;
   const panelMonth = tab === "home" ? currentMonth : { year, month };
-  const exportExcel = () => downloadExcel({ entries, settings, extras, rows: data.history(), patterns });
-  const openDay = (date, entry) => setDay({ date, entry });
+  const exportExcel = () => {
+    const saved = downloadExcel({ entries, settings, extras, rows: data.history(), patterns });
+    setFailedDownload(saved ? null : tab === "home" ? "home" : "footer");
+  };
+  const openDay = (date, entry) => {
+    setToday(new Date());
+    setDay({ date, entry });
+  };
   const openPattern = () => setPanel("pattern");
   const openCalendarExport = () => setPanel("ics");
-  const openToday = (date, entry) => {
-    setWorkMonth(currentMonth);
+  const openToday = () => {
+    const now = new Date();
+    const date = localDateKey(now);
+    setWorkMonth({ year: now.getFullYear(), month: now.getMonth() + 1 });
     navigate("calendar");
-    openDay(date, entry);
+    setDay({ date, entry: entries.find((entry) => entry.date === date) ?? null });
   };
   const openCurrentPay = () => {
     setPayMonth(currentMonth);
@@ -11300,9 +11395,9 @@ function Ug() {
     } : {}),
     children: [sectionIcon(id), h.jsx("span", { children: SECTION_LABELS[id] })]
   }, id);
-  const backupInput = () => document.getElementById("bk-file").click();
   const backupButtons = (footer) => [
-    h.jsx("button", { id: footer ? "bk-exp" : undefined, className: "tp-secondary", onClick: exportBackup, children: "Esporta backup" }, "export"),
+    h.jsx("button", { id: footer ? "bk-exp" : undefined, className: "tp-secondary",
+      onClick: () => setFailedDownload(exportBackup() ? null : footer ? "footer" : "backup"), children: "Esporta backup" }, "export"),
     h.jsx("button", { id: footer ? "bk-imp" : undefined, className: "tp-secondary", onClick: backupInput, children: "Importa backup" }, "import")
   ];
   return h.jsxs("div", { className: "tp-app", children: [
@@ -11319,10 +11414,14 @@ function Ug() {
       children: MOBILE_TABS.map((id) => navButton(id, false)) }),
     h.jsxs("main", { className: "tp-main mx-auto max-w-7xl px-4 sm:px-6 lg:px-8", children: [
       tab === "home" && h.jsx(HomePanel, { today, payroll: data.month(currentMonth.year, currentMonth.month), entries, settings,
-        openPay: openCurrentPay, openToday, navigate, openPattern, exportExcel, openCalendarExport, openBackup: () => setPanel("backup") }),
+        openPay: openCurrentPay, openToday, navigate, openPattern, exportExcel, openCalendarExport,
+        openBackup: () => { setFailedDownload(null); setPanel("backup"); }, saveFailed: failedDownload === "home" }),
       tab !== "home" && tab !== "settings" && h.jsxs("div", { className: "tp-month-tools", children: [
         h.jsx(Sg, { year: isPayroll ? payMonth.year : year, month: isPayroll ? payMonth.month : month, payroll: isPayroll,
-          onChange: (year, month) => (isPayroll ? setPayMonth : setWorkMonth)({ year, month }) }),
+          onChange: (year, month) => {
+            setToday(new Date());
+            (isPayroll ? setPayMonth : setWorkMonth)({ year, month });
+          } }),
         tab === "recap" && h.jsx("p", { className: "tp-muted", children: "competenze di " + monthLabel(payroll.work.year, payroll.work.month) })
       ] }),
       tab === "dashboard" && h.jsxs("div", { className: "tp-flow", children: [
@@ -11343,7 +11442,7 @@ function Ug() {
         ] }),
         h.jsx("div", { className: "tp-legend", "aria-label": "Legenda turni",
           children: Ig.map((type) => h.jsx(ShiftChip, { type, legend: true }, type)) }),
-        h.jsx(Pg, { year, month, entries: monthEntries, settings, calculation: workEstimate, onDayClick: openDay })
+        h.jsx(Pg, { year, month, entries: monthEntries, settings, calculation: workEstimate, onDayClick: openDay, todayKey: localDateKey(today) })
       ] }),
       tab === "recap" && h.jsxs("div", { className: "tp-flow tp-recap", children: [
         h.jsx(AnnualPayrollChart, { year: payMonth.year, data, month: payMonth.month }, payroll.key),
@@ -11362,17 +11461,21 @@ function Ug() {
         onUpdateExtra: updateItem, onDeleteExtra: deleteItem, openStations: () => navigate("stations") }),
       tab !== "home" && h.jsxs("footer", { id: "backup-bar", children: [
         h.jsx("span", { children: "I dati restano su questo dispositivo." }), ...backupButtons(true),
-        h.jsx("button", { id: "excel-exp", className: "tp-secondary", onClick: exportExcel, children: "Esporta Excel" })
+        h.jsx("button", { id: "excel-exp", className: "tp-secondary", onClick: exportExcel, children: "Esporta Excel" }),
+        failedDownload === "footer" && h.jsx(FileSaveError, {})
       ] })
     ] }),
-    h.jsx("input", { type: "file", id: "bk-file", accept: "application/json,.json", hidden: true, onChange: importBackup }),
+    backupFile,
     wizard && h.jsx(WelcomeWizard, { close: closeWizard, save: updateSettings }),
     panel === "pattern" && h.jsx(ShiftPattern, { initialRange: monthInterval(panelMonth.year, panelMonth.month), entries, settings, patterns,
       addPattern, replaceEntries, close: () => setPanel(null) }),
     panel === "ics" && h.jsx(CalendarExport, { initialRange: monthInterval(panelMonth.year, panelMonth.month, 1), entries,
       calendarId: settings.id, close: () => setPanel(null) }),
     panel === "backup" && h.jsx(PanelDialog, { title: "Backup", close: () => setPanel(null),
-      children: h.jsx("div", { className: "tp-actions", children: backupButtons(false) }) }),
+      children: h.jsxs("div", { className: "tp-flow", children: [
+        h.jsx("div", { className: "tp-actions", children: backupButtons(false) }),
+        failedDownload === "backup" && h.jsx(FileSaveError, {})
+      ] }) }),
     day && h.jsx($g, {
       entry: day.entry, date: day.date, settings,
       dailyBaseShare: workEstimate.worked_days > 0 ? workEstimate.fixed_monthly_total / lo(year, month) : 0,
