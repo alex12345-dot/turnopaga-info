@@ -424,7 +424,6 @@ body{background:#f9fafb;color:#111827}
 var __LOCALDB = (function () {
   var KEY = 'payroll-audit-db-v1';
   var RECOVERY_PREFIX = KEY + '-illeggibile-';
-  var pendingRecoveryCopy;
   var SETTINGS_MIGRATIONS = {
     hire_date: '', thirteenth_enabled: true, fourteenth_enabled: true, extra_month_base: 0,
     annual_vacation_days: 0, annual_rol_hours: 0, onboarding_done: false
@@ -541,11 +540,9 @@ var __LOCALDB = (function () {
       }
       var empty = fresh();
       try { localStorage.setItem(KEY, JSON.stringify(empty)); } catch (e) {
-        pendingRecoveryCopy = copyKey;
         throw new Error('Dati locali illeggibili. La copia di recupero è stata conservata. ' +
           'Puoi sostituire l’archivio importando un backup.');
       }
-      pendingRecoveryCopy = undefined;
       return empty;
     }
     var db0 = fresh();
@@ -657,19 +654,20 @@ var __LOCALDB = (function () {
         db.settings.forEach(function (s) { s.onboarding_done = true; });
       var serialized = JSON.stringify(db);
       try { localStorage.setItem(KEY, serialized); } catch (e) {
-        var copyKey = pendingRecoveryCopy;
-        if (e.name !== 'QuotaExceededError' || prev == null || !copyKey || localStorage.getItem(copyKey) !== prev) throw e;
-        // Il primo tentativo lascia intatto l'archivio principale. Si libera solo la sua copia identica.
-        localStorage.removeItem(copyKey);
+        if (e.name !== 'QuotaExceededError') throw e;
+        var copies = Object.keys(localStorage).filter(function (key) {
+          return key.startsWith(RECOVERY_PREFIX);
+        }).map(function (key) { return [key, localStorage.getItem(key)]; });
+        if (!copies.length) throw e;
+        // La scrittura fallita lascia intatto l'archivio principale.
+        copies.forEach(function ([key]) { localStorage.removeItem(key); });
         try { localStorage.setItem(KEY, serialized); } catch (retryError) {
-          localStorage.setItem(copyKey, prev);
+          copies.forEach(function ([key, value]) { localStorage.setItem(key, value); });
           throw retryError;
         }
-        pendingRecoveryCopy = undefined;
-        return true;
+        return copies.length;
       }
-      pendingRecoveryCopy = undefined;
-      return false;
+      return 0;
     }
   };
 })();
@@ -9885,8 +9883,15 @@ function Wr(start, end, hours, bandStart = "22:00", bandEnd = "06:00") {
 function th(a) {
   return Math.round(a * 2) / 2;
 }
+function boundedNightHours(nightHours, totalHours) {
+  const night = Number(nightHours), total = Number(totalHours);
+  return Number.isFinite(night) && Number.isFinite(total) ? Math.max(0, Math.min(night, total)) : 0;
+}
+const simulatedNightHours = Symbol();
 function Oh(a, r) {
-  const s = a.date, o = $l(s), l = th(Number(a.total_hours)), c = Number(a.night_hours), f = a.is_ferie, m = a.is_absent, g = a.is_rest_worked, y = a.is_bne, v = mo(a.date, Number(a.date.substring(0, 4))), w = a.is_holiday || v !== null, k = !f && !m && l > 0, N = 6, O = Math.max(0, l - N) * r.hourly_rate, P = w && !f && !m ? r.night_holiday_majoration_rate : r.night_majoration_rate, J = c * P;
+  const total = Number(a.total_hours), l = th(total);
+  const c = a[simulatedNightHours] ?? boundedNightHours(a.night_hours, Math.min(total, l));
+  const s = a.date, o = $l(s), f = a.is_ferie, m = a.is_absent, g = a.is_rest_worked, y = a.is_bne, v = mo(a.date, Number(a.date.substring(0, 4))), w = a.is_holiday || v !== null, k = !f && !m && l > 0, N = 6, O = Math.max(0, l - N) * r.hourly_rate, P = w && !f && !m ? r.night_holiday_majoration_rate : r.night_majoration_rate, J = c * P;
   let $ = 0;
   if (w && !f && !m) {
     const ke = Math.max(0, l - c), Ae = Math.min(N, ke), Ce = Math.max(0, ke - N);
@@ -10186,9 +10191,13 @@ function Rg(a) {
 function El({ value: a, onChange: r, min: s, max: o, step: l, format: c, label: f, icon: m, compact: g = false, keepStepOffset = false }) {
   const y = V.useRef(null), v = g ? 28 : 40, w = g ? 84 : 120;
   const offset = keepStepOffset && a >= s && a <= o ? (a - s) % l : 0;
-  const k = offset ? [s] : [];
-  for (let F = s + offset; F <= o + 1e-4; F += l) k.push(Math.round(F * 100) / 100);
-  if (offset && k[k.length - 1] < o) k.push(o);
+  const k = [];
+  for (let F = s; F <= o + 1e-4; F += l) k.push(Math.round(F * 100) / 100);
+  if (keepStepOffset && !k.includes(o)) k.push(o);
+  if (offset) {
+    for (let F = s + offset; F < o; F += l) k.push(F);
+    k.sort((first, second) => first - second);
+  }
   const N = k.indexOf(Math.round(a * 100) / 100), T = N >= 0 ? N : 0, O = V.useCallback((F, G) => {
     const I = Math.max(0, Math.min(F, k.length - 1));
     y.current && (y.current.__tg = I, y.current.__tt = Date.now(), y.current.scrollTo({ top: I * v, behavior: G ? "smooth" : "instant" }));
@@ -10203,7 +10212,8 @@ function El({ value: a, onChange: r, min: s, max: o, step: l, format: c, label: 
     y.current.__tg = null;
     I !== a && r(I);
   }, [k, a, r]), J = (F) => {
-    const G = Math.max(0, Math.min(T + F, k.length - 1));
+    const G = keepStepOffset ? k.indexOf(Math.max(s, Math.min(a + F * l, o)))
+      : Math.max(0, Math.min(T + F, k.length - 1));
     r(k[G]), O(G, true);
   };
   let $ = null;
@@ -10232,13 +10242,14 @@ function sh({ value: a, onChange: r, label: s, disabled: o, compact: l }) {
   };
   return h.jsx(El, { value: m, onChange: y, min: 0, max: 1410, step: 30, format: g, label: s, icon: h.jsx(zs, { size: 14 }), compact: l });
 }
-function NightHoursWheel({ value, onChange }) {
-  const minutes = Math.round(Number(value) * 60);
+function NightHoursWheel({ value, totalHours, onChange }) {
+  const maxMinutes = Math.floor(boundedNightHours(24, totalHours) * 60 + 1e-8);
+  const minutes = Math.min(maxMinutes, Math.round(value * 60));
   const format = (total) => total % 30 === 0
     ? `${(total / 60).toFixed(1)} h`
     : `${Math.floor(total / 60)} h ${total % 60} min`;
   return h.jsx(El, { value: minutes, onChange: (total) => onChange(total / 60),
-    min: 0, max: Math.max(12 * 60, Math.min(minutes || 0, 24 * 60)), step: 30, format,
+    min: 0, max: maxMinutes, step: 30, format,
     label: "Ore notturne", icon: h.jsx(Ds, { size: 14 }), compact: true, keepStepOffset: true });
 }
 const Ag = ["1B", "1A", "Imbarchi", "TRN", "FMN"], Ig = ["6h", "7h", "8h", "8h_bne", "riposo", "ferie", "festivo", "assenza"], ih = ["6h", "7h", "8h", "8h_bne"];
@@ -10277,19 +10288,21 @@ function $g({ entry: a, date: r, settings: s, dailyBaseShare: o, dailySeniorityS
     }
   }, [H, re, O, s.night_band_start, s.night_band_end]), Hs = V.useCallback((q) => {
     $(q), te(false), O && re && I(Wr(O, q, U, s.night_band_start, s.night_band_end));
-  }, [O, re, U, s.night_band_start, s.night_band_end]), Ws = () => {
-    g(r, { shift_type: N, start_time: re ? O : null, end_time: re ? J : null, total_hours: U, night_hours: G, is_bne: ne, is_rest_worked: ye, rest_worked_type: ye ? ke : null, is_holiday: $e, is_ferie: ve, is_absent: W, work_station: S || (ae ? ae.trim() : null) || null, notes: fe || null }), v();
-  }, Cn = 6, nr = Math.max(0, U - Cn), rr = nr * s.hourly_rate, vt = !ve && !W && U > 0, Vt = $e && !ve && !W ? s.night_holiday_majoration_rate : s.night_majoration_rate, sr = G * Vt;
+  }, [O, re, U, s.night_band_start, s.night_band_end]);
+  const nightHours = boundedNightHours(G, U);
+  const Ws = () => {
+    g(r, { shift_type: N, start_time: re ? O : null, end_time: re ? J : null, total_hours: U, night_hours: nightHours, is_bne: ne, is_rest_worked: ye, rest_worked_type: ye ? ke : null, is_holiday: $e, is_ferie: ve, is_absent: W, work_station: S || (ae ? ae.trim() : null) || null, notes: fe || null }), v();
+  }, Cn = 6, nr = Math.max(0, U - Cn), rr = nr * s.hourly_rate, vt = !ve && !W && U > 0, Vt = $e && !ve && !W ? s.night_holiday_majoration_rate : s.night_majoration_rate, sr = nightHours * Vt;
   let Pn = 0;
   if ($e && !ve && !W) {
-    const q = Math.max(0, U - G), Ue = Math.min(Cn, q), _t = Math.max(0, q - Cn);
+    const q = Math.max(0, U - nightHours), Ue = Math.min(Cn, q), _t = Math.max(0, q - Cn);
     Pn = Ue * s.holiday_day_majoration_rate + _t * s.holiday_overtime_majoration_rate;
   }
-  const ir = ye ? Math.max(0, U - ($e ? G : 0)) * s.rest_worked_majoration_rate : 0, or = !W && (vt || ve) ? s.presence_allowance : 0, ar = vt ? s.field_allowance : 0, On = vt ? s.shift_allowance : 0, rn = ne ? s.bne_extra_hours * s.hourly_rate + s.bne_indemnity : 0, Rn = vt ? o : 0, zt = vt ? l : 0, Dt = vt ? c : 0, An = Rn + rr + sr + Pn + ir + or + ar + On + rn + zt + Dt, Vs = An * (1 - s.inps_rate - s.irpef_rate * Math.max(0, 1 - (Rn + zt + Dt) / Math.max(An, 0.01)));
+  const ir = ye ? Math.max(0, U - ($e ? nightHours : 0)) * s.rest_worked_majoration_rate : 0, or = !W && (vt || ve) ? s.presence_allowance : 0, ar = vt ? s.field_allowance : 0, On = vt ? s.shift_allowance : 0, rn = ne ? s.bne_extra_hours * s.hourly_rate + s.bne_indemnity : 0, Rn = vt ? o : 0, zt = vt ? l : 0, Dt = vt ? c : 0, An = Rn + rr + sr + Pn + ir + or + ar + On + rn + zt + Dt, Vs = An * (1 - s.inps_rate - s.irpef_rate * Math.max(0, 1 - (Rn + zt + Dt) / Math.max(An, 0.01)));
   return h.jsx("dialog", { ref: dialogRef, className: "tp-day-dialog", "aria-label": Ah(r), onCancel: (event) => { event.preventDefault(); v(); }, children: h.jsxs("div", { className: "bg-white", children: [h.jsxs("div", { className: "sticky top-0 flex items-center justify-between border-b border-gray-100 bg-white px-6 py-4", children: [h.jsxs("div", { children: [h.jsx("h2", { className: "text-lg font-bold text-gray-900", children: Ah(r) }), h.jsxs("p", { className: "text-sm text-gray-500", children: [$l(r), Ee ? ` · ${Ee.name}` : ""] })] }), h.jsx("button", { onClick: v, "aria-label": "Chiudi", className: "flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600", children: h.jsx(Cd, { size: 20 }) })] }), h.jsxs("div", { className: "space-y-5 px-6 py-5", children: [Ee && h.jsxs("div", { className: "flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2", children: [h.jsx("span", { className: "flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white", children: "F" }), h.jsxs("span", { className: "text-sm font-medium text-red-700", children: [Ee.name, " — festività rilevata automaticamente"] })] }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-2 block text-sm font-medium text-gray-700", children: "Tipologia turno" }), h.jsx("div", { className: "grid grid-cols-2 gap-2 sm:grid-cols-4", children: Ig.map((q) => h.jsx("button", { onClick: () => Bs(q), className: `rounded-lg border px-3 py-2 text-sm font-medium transition-all ${N === q ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"}`, children: fo(q) }, q)) })] }), re && h.jsxs(h.Fragment, { children: [Ve.length > 0 && h.jsxs("div", { children: [h.jsxs("label", { className: "mb-2 flex items-center gap-1.5 text-sm font-medium text-gray-700", children: [h.jsx(im, { size: 14 }), " Turni rapidi"] }), h.jsx("div", { className: "-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", children: Ve.map((q, Ue) => {
     const _t = O === q.start && J === q.end;
     return h.jsxs("button", { onClick: () => er(q), type: "button", className: `shrink-0 rounded-lg border px-3 py-1.5 text-xs font-bold tabular-nums transition-all ${_t ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 bg-white text-gray-600 hover:border-blue-300 hover:bg-blue-50/50"}`, children: [q.start, "–", q.end] }, `${q.start}-${q.end}`);
-  }) })] }), h.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [h.jsx(sh, { value: O, onChange: tr, label: "Inizio", compact: true }), h.jsxs("div", { children: [h.jsxs("div", { className: "mb-1.5 flex items-center justify-between", children: [h.jsxs("label", { className: "flex items-center gap-1.5 text-sm font-medium text-gray-700", children: [h.jsx(zs, { size: 14 }), " Fine"] }), h.jsx("button", { onClick: () => te(!H), className: `rounded px-2 py-0.5 text-[10px] font-bold transition-colors ${H ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"}`, type: "button", children: H ? "AUTO" : "MAN" })] }), h.jsx(sh, { value: J, onChange: Hs, label: "", compact: true })] })] }), H ? h.jsxs("div", { className: "flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-600", children: [h.jsx(ah, { size: 14 }), h.jsxs("span", { children: ["Uscita calcolata automaticamente: ", h.jsx("strong", { children: O }), " + ", U, "h = ", h.jsx("strong", { children: J })] })] }) : h.jsxs("div", { className: "flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-600", children: [h.jsx(zs, { size: 14 }), h.jsxs("span", { children: ["Uscita impostata manualmente. Clicca ", h.jsx("strong", { children: "AUTO" }), " per ricalcolarla dal tempo di inizio."] })] }), h.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [h.jsx(El, { value: U, onChange: Kr, min: 0, max: 12, step: 0.5, format: (q) => `${q.toFixed(1)} h`, label: "Ore totali", compact: true }), h.jsx(NightHoursWheel, { value: G, onChange: I })] })] }), re && h.jsxs("div", { children: [h.jsxs("label", { className: "mb-2 flex items-center gap-1.5 text-sm font-medium text-gray-700", children: [h.jsx(uo, { size: 14 }), " Postazione di lavoro"] }), h.jsxs("div", { className: "flex flex-wrap gap-2", children: [k.map((q) => h.jsx("button", { onClick: () => {
+  }) })] }), h.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [h.jsx(sh, { value: O, onChange: tr, label: "Inizio", compact: true }), h.jsxs("div", { children: [h.jsxs("div", { className: "mb-1.5 flex items-center justify-between", children: [h.jsxs("label", { className: "flex items-center gap-1.5 text-sm font-medium text-gray-700", children: [h.jsx(zs, { size: 14 }), " Fine"] }), h.jsx("button", { onClick: () => te(!H), className: `rounded px-2 py-0.5 text-[10px] font-bold transition-colors ${H ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"}`, type: "button", children: H ? "AUTO" : "MAN" })] }), h.jsx(sh, { value: J, onChange: Hs, label: "", compact: true })] })] }), H ? h.jsxs("div", { className: "flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-600", children: [h.jsx(ah, { size: 14 }), h.jsxs("span", { children: ["Uscita calcolata automaticamente: ", h.jsx("strong", { children: O }), " + ", U, "h = ", h.jsx("strong", { children: J })] })] }) : h.jsxs("div", { className: "flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-600", children: [h.jsx(zs, { size: 14 }), h.jsxs("span", { children: ["Uscita impostata manualmente. Clicca ", h.jsx("strong", { children: "AUTO" }), " per ricalcolarla dal tempo di inizio."] })] }), h.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [h.jsx(El, { value: U, onChange: Kr, min: 0, max: 12, step: 0.5, format: (q) => `${q.toFixed(1)} h`, label: "Ore totali", compact: true }), h.jsx(NightHoursWheel, { value: nightHours, totalHours: U, onChange: I })] })] }), re && h.jsxs("div", { children: [h.jsxs("label", { className: "mb-2 flex items-center gap-1.5 text-sm font-medium text-gray-700", children: [h.jsx(uo, { size: 14 }), " Postazione di lavoro"] }), h.jsxs("div", { className: "flex flex-wrap gap-2", children: [k.map((q) => h.jsx("button", { onClick: () => {
     A(q), ce("");
   }, className: `rounded-lg border px-3 py-1.5 text-sm font-medium transition-all ${S === q && !ae ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"}`, children: q }, q)), S && !k.includes(S) && h.jsxs("span", { className: "inline-flex items-center gap-1 rounded-lg border border-blue-500 bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700", children: [S, h.jsx("button", { onClick: () => A(""), className: "text-blue-400 hover:text-blue-600", children: h.jsx(Cd, { size: 12 }) })] })] }), h.jsxs("div", { className: "mt-2 flex items-center gap-2", children: [h.jsx("input", { type: "text", value: ae, onChange: (q) => {
     ce(q.target.value), q.target.value && A("");
@@ -10737,7 +10750,9 @@ async function importBackup(event) {
   try {
     const data = await file.text();
     if (!confirm("Sostituire tutti i dati di questo dispositivo con quelli del backup?")) return;
-    if (__LOCALDB.importJSON(data)) alert("Backup importato. La copia di recupero è stata rimossa per liberare spazio.");
+    const removedCopies = __LOCALDB.importJSON(data);
+    if (removedCopies === 1) alert("Backup importato. La copia di recupero è stata rimossa per liberare spazio.");
+    if (removedCopies > 1) alert(`Backup importato. ${removedCopies} copie di recupero sono state rimosse per liberare spazio.`);
     location.reload();
   } catch (error) {
     alert("Importazione non riuscita: " + error.message);
@@ -11146,7 +11161,7 @@ function PaySimulator({ payroll, entries, settings, extras }) {
   const assumed = [
     ...Array.from({ length: turns }, () => shift),
     ...Array.from({ length: holidays }, () => ({ ...shift, is_holiday: true })),
-    ...(nights > 0 ? [{ ...shift, total_hours: 0, night_hours: nights }] : [])
+    ...(nights > 0 ? [{ ...shift, total_hours: 0, [simulatedNightHours]: nights }] : [])
   ];
   const simulated = yg([...entries.filter((entry) => entry.date.startsWith(workKey)), ...assumed],
     settings, extras, payroll.extra?.amount);
