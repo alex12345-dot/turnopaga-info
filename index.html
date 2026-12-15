@@ -12364,6 +12364,11 @@ function Ug() {
     }
   }, [loading, settings, entries.length, records.length, extras.length, wizard, archiveIssues]);
 
+  V.useEffect(() => {
+    // Consenso agli annunci solo a benvenuto chiuso: prima l'utente vede l'app (Alex 15/12/2026).
+    if (wizard === false) try { window.AndroidBridge?.startAds?.(); } catch {}
+  }, [wizard]);
+
   async function closeWizard() {
     if (settings.onboarding_done || await updateSettings({ onboarding_done: true })) setWizard(false);
   }
