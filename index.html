@@ -87,7 +87,8 @@ body{background:#f9fafb;color:#111827}
 }
 
 :root {
-  --tp-bg: #f2f5fa;
+  --tp-default-bg: #f2f5fa;
+  --tp-bg: var(--tp-default-bg);
   --tp-surface: #fff;
   --tp-subtle: #f4f7fc;
   --tp-text: #14243d;
@@ -101,14 +102,13 @@ body{background:#f9fafb;color:#111827}
   --tp-chart-bar: #3b66b3;
   --tp-chart-mark: #9c460e;
 }
-@media (prefers-color-scheme: light) {
-  :root[data-background=sky] {--tp-bg: #eff8ff}
-  :root[data-background=sage] {--tp-bg: #f1faef}
-  :root[data-background=sand] {--tp-bg: #fff8eb}
-  :root[data-background=lavender] {--tp-bg: #faf5ff}
-  :root[data-background=pearl] {--tp-bg: #f5f7f8}
-}
-body {background: var(--tp-bg)}
+[data-background=default] {--tp-bg: var(--tp-default-bg)}
+[data-background=sky] {--tp-bg: #dceeff}
+[data-background=sage] {--tp-bg: #e7f2dc}
+[data-background=sand] {--tp-bg: #fff0d6}
+[data-background=lavender] {--tp-bg: #f4eaff}
+[data-background=pearl] {--tp-bg: #efebea}
+body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-app {
   min-height: 100vh;
   background: var(--tp-bg);
@@ -277,6 +277,7 @@ body {background: var(--tp-bg)}
 .tp-calendar-options .tp-legend {flex: 1 1 7rem}
 .tp-calendar-actions {display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto}
 .tp-calendar-actions .tp-secondary {min-height: 30px; padding: 3px 8px; border-radius: 8px; font-size: .75rem}
+.tp-calendar-import {display: grid; place-items: center}
 .tp-shift-chip {
   display: block;
   width: fit-content;
@@ -380,6 +381,19 @@ body {background: var(--tp-bg)}
 .tp-service .tp-service-status {color: var(--tp-accent); font-weight: 750}
 .tp-appearance label {display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px}
 .tp-appearance select {padding: 4px 8px; border: 1px solid var(--tp-border); border-radius: 8px; background: var(--tp-surface)}
+.tp-background-options {display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px}
+.tp-background-option {display: grid; place-items: center; width: 44px; border-radius: 8px}
+.tp-background-option::before, .tp-calendar-color {width: 22px; height: 22px; border: 1px solid var(--tp-muted); border-radius: 50%}
+.tp-background-option::before {content: ""; background: var(--tp-bg)}
+.tp-background-option[aria-pressed=true] {outline: 2px solid var(--tp-accent); outline-offset: -2px}
+.tp-calendar-color {width: 12px; height: 12px; flex: none}
+.tp-calendar-list {display: grid; gap: 6px; max-height: 22rem; overflow: auto; overscroll-behavior: contain}
+.tp-calendar-list li {border: 1px solid var(--tp-border); border-radius: 8px; padding: 6px 10px}
+.tp-calendar-list label {display: flex; align-items: flex-start; gap: 8px}
+.tp-calendar-list input {flex: none; margin-top: 4px}
+.tp-calendar-list span {display: block; overflow-wrap: anywhere}
+.tp-calendar-list small {display: block; color: var(--tp-muted)}
+.tp-calendar-accounts span:not(.tp-calendar-color) {overflow-wrap: anywhere}
 .tp-time-mode {
   position: absolute;
   inset: -16px 31px auto auto;
@@ -436,6 +450,9 @@ body {background: var(--tp-bg)}
 .tp-welcome-icon {display: grid; place-items: center; width: 60px; height: 60px; border-radius: 16px}
 .tp-fields {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px}
 .tp-fields label, .tp-dialog label {min-width: 0; font-size: .8125rem; font-weight: 650}
+/* Date dell'importazione: etichetta sopra il campo, altrimenti a 360-412 px la data si taglia */
+.tp-dialog .tp-date-fields label {display: grid; gap: 4px; align-content: start}
+.tp-dialog .tp-date-fields .tp-input {width: 100%; min-width: 0}
 .tp-input {display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--tp-border); border-radius: 8px; background: var(--tp-surface); color: var(--tp-text); font-size: .875rem; font-variant-numeric: tabular-nums}
 .tp-pattern-list {display: grid; gap: 8px}
 .tp-pattern-step {display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: end; padding: 8px; border: 1px solid var(--tp-border); border-radius: 12px; background: var(--tp-subtle)}
@@ -496,7 +513,7 @@ body {background: var(--tp-bg)}
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --tp-bg: #0f172a;
+    --tp-default-bg: #0f172a;
     --tp-surface: #172337;
     --tp-subtle: #1b2a41;
     --tp-text: #edf4ff;
@@ -509,6 +526,11 @@ body {background: var(--tp-bg)}
     --tp-chart-bar: #84aff5;
     --tp-chart-mark: #ffc294;
   }
+  [data-background=sky] {--tp-bg: #152e4e}
+  [data-background=sage] {--tp-bg: #1a332a}
+  [data-background=sand] {--tp-bg: #3a2f21}
+  [data-background=lavender] {--tp-bg: #302544}
+  [data-background=pearl] {--tp-bg: #292c31}
   .tp-blue {--tp-icon-bg: #203b64; --tp-icon-text: #b1d5ff}
   .tp-teal {--tp-icon-bg: #1c423e; --tp-icon-text: #9be4cf}
   .tp-violet {--tp-icon-bg: #383058; --tp-icon-text: #ded0ff}
@@ -946,8 +968,14 @@ var __LOCALDB = (function () {
     this.filters = []; this.ord = null; this.lim = null; this.single = false;
   }
   var P = Query.prototype;
+  function sameDay(current, entry) {
+    return current === entry || (current && entry &&
+      Object.keys(current).length === Object.keys(entry).length &&
+      Object.keys(current).every(function (key) { return JSON.stringify(current[key]) === JSON.stringify(entry[key]); }));
+  }
   P.select = function () { return this; }; // dopo insert/update/upsert: restituisce le righe toccate
   P.expectDay = function (date, entry) { this.expectedDay = { date, entry }; return this; };
+  P.recordCalendarImport = function (batch) { this.calendarBatch = batch; return this; };
   P.insert = function (o, opts) { this.op = 'insert'; this.payload = o; this.opts = opts; return this; };
   P.update = function (o, opts) { this.op = 'update'; this.payload = o; this.opts = opts; return this; };
   P.upsert = function (o, opts) { this.op = 'upsert'; this.payload = o; this.opts = opts || {}; return this; };
@@ -959,16 +987,31 @@ var __LOCALDB = (function () {
   P.limit = function (n) { this.lim = n; return this; };
   P.maybeSingle = function () { this.single = true; return this; };
   P.run = function () {
-    var db = load(), rows = db[this.t], self = this, out, t = now();
+    var db = load(), rows = db[this.t], self = this, out, t = now(), before;
     if (!rows) throw new Error('Tabella sconosciuta: ' + this.t);
     function match(r) { return self.filters.every(function (f) { return f(r); }); }
     if (this.expectedDay) {
       var { date, entry } = this.expectedDay;
       var current = rows.find(function (row) { return row.date === date; }) ?? null;
-      if (current !== entry && (!current || !entry ||
-        Object.keys(current).length !== Object.keys(entry).length ||
-        Object.keys(current).some(function (key) { return JSON.stringify(current[key]) !== JSON.stringify(entry[key]); })))
+      if (!sameDay(current, entry))
         throw new Error('Il giorno è cambiato in un’altra scheda.');
+      if (this.calendarBatch && current) before = { ...current };
+    }
+    if (this.calendarBatch) {
+      var batch = this.calendarBatch;
+      if (batch.start) {
+        var previous = db.calendar_import;
+        if (previous?.days.length &&
+            (previous.id !== batch.previous?.id || previous.days.length !== batch.previous?.written ||
+             (!navigator.locks && previous.days.length < previous.count))) {
+          throw new Error('Un’altra importazione conserva giorni annullabili. Riapri l’anteprima e riprova.');
+        }
+        if (!previous?.days.length && batch.previous)
+          throw new Error('L’importazione precedente è cambiata in un’altra scheda.');
+        db.calendar_import = { id: batch.id, total: batch.total, count: batch.count, days: [] };
+      }
+      if (db.calendar_import?.id !== batch.id)
+        throw new Error('L’importazione è cambiata in un’altra scheda.');
     }
     if (this.t === 'daily_entries' && this.opts?.replace &&
         rows.some((row) => row.id === this.payload.id && row.date !== this.payload.date)) {
@@ -1008,6 +1051,7 @@ var __LOCALDB = (function () {
         var reason = rowProblem(this.t, row);
         if (reason) throw new Error(reason);
       }
+      if (this.calendarBatch) db.calendar_import.days.push({ before: before ?? null, after: out[0] });
       save(db);
     }
     if (this.ord) {
@@ -1060,7 +1104,39 @@ var __LOCALDB = (function () {
         return { written: written, skipped: skipped, entries: db.daily_entries };
       }, true);
     },
-    exportJSON: function () { return JSON.stringify(load(), null, 2); },
+    calendarImportStatus: function () {
+      var batch = load().calendar_import;
+      return batch?.days.length ? { id: batch.id, written: batch.days.length, total: batch.total } : null;
+    },
+    withCalendarImportLock: function (operation) {
+      if (!navigator.locks) return operation();
+      return navigator.locks.request(KEY + '-calendar-import', { ifAvailable: true }, (lock) => {
+        if (!lock) throw new Error('Un’importazione è già in corso in un’altra scheda.');
+        return operation();
+      });
+    },
+    undoCalendarImport: function (id) {
+      return withArchiveLock(function () {
+        var db = load(), batch = db.calendar_import;
+        if (batch?.id !== id) throw new Error('L’importazione è cambiata in un’altra scheda.');
+        var entries = new Map(db.daily_entries.map((row) => [row.date, row]));
+        for (var { before, after } of batch.days) {
+          if (!sameDay(entries.get(after.date), after)) throw new Error('Un giorno importato è stato modificato: ' + after.date + '.');
+          if (before) entries.set(after.date, before);
+          else entries.delete(after.date);
+        }
+        db.daily_entries = [...entries.values()].sort((a, b) => a.date.localeCompare(b.date));
+        var problem = identityProblem(db);
+        if (problem) throw new Error('Ripristino impossibile (' + problem + ').');
+        delete db.calendar_import;
+        save(db);
+        return db.daily_entries;
+      }, true);
+    },
+    exportJSON: function () {
+      var { calendar_import, ...archive } = load();
+      return JSON.stringify(archive, null, 2);
+    },
     importJSON: function (text, confirmRecoveryRemoval) {
       return withArchiveLock(() => importArchive(text, confirmRecoveryRemoval), true, true);
     }
@@ -1080,6 +1156,7 @@ var __LOCALDB = (function () {
         why = rowProblems(db, rowProblem);
       }
       if (why) throw new Error('file non valido (' + why + '). I dati attuali non sono stati toccati.');
+      delete db.calendar_import;
       var prev = localStorage.getItem(KEY);
       var previous;
       try { previous = JSON.parse(prev); } catch (e) {}
@@ -10380,9 +10457,13 @@ function Oh(entry, settings) {
     const next = advanceCivilDate(civilDate(date), 1).toISOString().slice(0, 10);
     const holidayEnd = mo(next, Number(next.slice(0, 4))) !== null;
     if (holidayStart !== holidayEnd) {
-      const [festive, ordinary] = holidayStart ? segments : [segments[1], segments[0]];
-      const elapsed = segments[0].minutes + segments[1].minutes;
-      const inBand = segments[0].night + segments[1].night;
+      const clockHours = (segments[0].minutes + segments[1].minutes) / 60;
+      const real = hours === clockHours ? null : romeShiftTimes(date, entry.start_time, entry.end_time, hours, settings);
+      const split = real?.segments.length === 2 && real.hours === hours && real.hours !== real.clockHours
+        ? real.segments : segments;
+      const [festive, ordinary] = holidayStart ? split : [split[1], split[0]];
+      const elapsed = split[0].minutes + split[1].minutes;
+      const inBand = split[0].night + split[1].night;
       const festiveHours = festive.minutes / 60, ordinaryHours = ordinary.minutes / 60;
       const elapsedHours = festiveHours + ordinaryHours;
       night = Math.min(night, elapsedHours);
@@ -10538,10 +10619,11 @@ function xg() {
   V.useEffect(() => {
     g();
   }, [g]);
-  const writeEntry = V.useCallback(async (date, draft, previous, { check = false, restore = false } = {}) => {
+  const writeEntry = V.useCallback(async (date, draft, previous, { check = false, restore = false, calendarBatch } = {}) => {
     if (!draft && !previous) return { entry: null, error: null };
     const query = yt.from("daily_entries");
     if (check) query.expectDay(date, previous);
+    if (calendarBatch) query.recordCalendarImport(calendarBatch);
     if (!draft) query.delete().eq("id", previous.id);
     else if (previous) {
       const row = restore ? draft : { ...draft, updated_at: new Date().toISOString() };
@@ -10853,34 +10935,66 @@ function dayDraft(values) {
   };
 }
 
+function workedTypeFromHours(hours) {
+  const rounded = Math.round(hours * 2) / 2;
+  return rounded <= 6 ? "6h" : rounded <= 7 ? "7h" : "8h";
+}
+
 function $g({ entry: a, date: r, settings: s, dailyBaseShare: o, dailySeniorityShare: l, dailyExtrasShare: c, savedStations: f, frequentShifts: m = [], onSave: g, onDelete: y, onClose: v }) {
   const dialogRef = useModalDialog();
   const [writeError, setWriteError] = V.useState("");
   const [writing, setWriting] = V.useState(false);
   const defaults = dayEditorValues(a);
   const w = f ? Object.entries(f).sort((q, Ue) => Ue[1] - q[1]).map(([q]) => q) : [], k = [.../* @__PURE__ */ new Set([...w, ...Ag])], [N, T] = V.useState(a?.shift_type ?? "6h"), [O, P] = V.useState(defaults.start_time), [J, $] = V.useState(defaults.end_time), [U, F] = V.useState(a?.total_hours ?? 6), [G, I] = V.useState(defaults.night_hours), [ne, L] = V.useState(a?.is_bne ?? false), [ye, he] = V.useState(defaults.is_rest_worked), [ke, Ae] = V.useState(defaults.rest_worked_type), Ce = Number(r.substring(0, 4)), Ee = mo(r, Ce), [$e, le] = V.useState(Boolean(a?.is_holiday || Ee)), [ve, R] = V.useState(a?.is_ferie ?? false), [W, K] = V.useState(a?.is_absent ?? false), [S, A] = V.useState(defaults.work_station ?? ""), [ae, ce] = V.useState(""), [fe, pe] = V.useState(defaults.notes ?? ""), [H, te] = V.useState(true), re = ih.includes(N), Ve = m.slice(0, 8), er = (q) => {
-    const [first, last] = shiftInterval(q.start, q.end, q.hours);
-    const sn = Math.round((last - first) / 30) / 2, qt = sn <= 6 ? "6h" : sn <= 7 ? "7h" : "8h";
-    T(qt), L(qt === "8h_bne"), R(false), K(false), P(q.start), $(q.end), F(sn), I(Wr(q.start, q.end, sn, s.night_band_start, s.night_band_end)), te(true);
+    const times = romeShiftTimes(r, q.start, q.end, q.hours, s);
+    const hours = times.hours !== times.clockHours ? times.hours : Math.round(times.hours * 2) / 2;
+    const type = workedTypeFromHours(hours);
+    T(type); L(type === "8h_bne"); R(false); K(false); P(q.start); $(q.end);
+    F(hours); I(times.night); te(true);
   };
   const Bs = (q) => {
-    const type = dayTypeDefaults(q, Ee, s, O, J, G, H);
+    const type = dayTypeDefaults(q, Ee, s, O, J, G, false);
     T(q);
     F(type.total_hours); L(type.is_bne); R(type.is_ferie); le(type.is_holiday); K(type.is_absent);
-    $(type.end_time); I(type.night_hours);
-  }, tr = V.useCallback((q) => {
-    if (P(q), H && re && U > 0) {
-      const Ue = fl(q, U * 60);
-      $(Ue), I(Wr(q, Ue, U, s.night_band_start, s.night_band_end));
+    if (H && type.total_hours > 0) {
+      const end = fl(O, type.total_hours * 60);
+      const times = romeShiftTimes(r, O, end, type.total_hours, s);
+      $(end); F(times.hours); I(times.night);
     }
-  }, [H, re, U, s.night_band_start, s.night_band_end]), Kr = V.useCallback((q) => {
-    if (F(q), H && re && q > 0) {
-      const Ue = fl(O, q * 60);
-      $(Ue), I(Wr(O, Ue, q, s.night_band_start, s.night_band_end));
+  };
+  function tr(start) {
+    P(start);
+    if (!re || U <= 0) return;
+    const previous = romeShiftTimes(r, O, J, U, s);
+    if (H) {
+      const nominal = U === previous.hours ? previous.clockHours : U;
+      const end = fl(start, Math.round(nominal * 60));
+      const times = romeShiftTimes(r, start, end, nominal, s);
+      $(end); F(times.hours); I(times.night);
+    } else {
+      const times = romeShiftTimes(r, start, J, U, s);
+      if (times.hours !== times.clockHours || previous.hours !== previous.clockHours) {
+        F(times.hours); I(times.night);
+      }
     }
-  }, [H, re, O, s.night_band_start, s.night_band_end]), Hs = V.useCallback((q) => {
-    $(q), te(false), O && re && I(Wr(O, q, U, s.night_band_start, s.night_band_end));
-  }, [O, re, U, s.night_band_start, s.night_band_end]);
+  }
+  function Kr(hours) {
+    F(hours);
+    if (H && re && hours > 0) {
+      const start = calendarInstant(Number(civilDate(r)) + clockMinutes(O) * 60000, CALENDAR_ZONE);
+      const end = start + hours * 3600000;
+      $(new Date(calendarWallTime(end, CALENDAR_ZONE)).toISOString().slice(11, 16));
+      I(calendarNightHours(start, end, s));
+    }
+  }
+  function Hs(end) {
+    $(end); te(false);
+    if (!O || !re) return;
+    const previous = romeShiftTimes(r, O, J, U, s);
+    const times = romeShiftTimes(r, O, end, U, s);
+    if (times.hours !== times.clockHours || previous.hours !== previous.clockHours) F(times.hours);
+    I(times.night);
+  }
   const draft = dayDraft({ shift_type: N, start_time: O, end_time: J, total_hours: U,
     night_hours: G, is_bne: ne, is_rest_worked: ye, rest_worked_type: ke,
     is_holiday: $e, is_ferie: ve, is_absent: W, work_station: S || (ae ? ae.trim() : null) || null, notes: fe || null });
@@ -11099,8 +11213,8 @@ const BACKGROUNDS = {
 function AppearanceSettings({ background, save }) {
   const [saving, setSaving] = V.useState(false);
   const [error, setError] = V.useState(false);
-  const change = async (event) => {
-    const value = event.target.value;
+  const change = async (value) => {
+    if (value === background) return;
     setSaving(true);
     setError(!(await save({ background: value })));
     setSaving(false);
@@ -11108,9 +11222,15 @@ function AppearanceSettings({ background, save }) {
   return h.jsxs("section", { className: "tp-card tp-panel tp-appearance", children: [
     h.jsx("h3", { className: "tp-section-title", children: "Aspetto" }),
     h.jsxs("label", { children: ["Sfondo", h.jsx("select", {
-      value: background, onChange: change, disabled: saving,
+      value: background, onChange: (event) => change(event.target.value), disabled: saving,
       children: Object.entries(BACKGROUNDS).map(([id, label]) => h.jsx("option", { value: id, children: label }, id))
     })] }),
+    h.jsx("div", { className: "tp-background-options", role: "group", "aria-label": "Anteprime sfondo",
+      children: Object.entries(BACKGROUNDS).map(([id, label]) => h.jsx("button", {
+        type: "button", className: "tp-background-option", "data-background": id,
+        "aria-label": label, title: label, "aria-pressed": background === id, disabled: saving,
+        onClick: () => change(id)
+      }, id)) }),
     error && h.jsx("p", { className: "tp-form-error", role: "alert", children: "Sfondo non salvato." })
   ] });
 }
@@ -11120,7 +11240,7 @@ function ArchiveIssueNotice({ issues }) {
     children: "Parametri da correggere in Impostazioni. " + issues.map(({ message }) => message).join(". ") });
 }
 
-function Lg({ settings: a, archiveIssues, onSave: r, extraItems: s, onAddExtra: o, onUpdateExtra: l, onDeleteExtra: c, openStations, nightSettings, reminders }) {
+function Lg({ settings: a, archiveIssues, onSave: r, extraItems: s, onAddExtra: o, onUpdateExtra: l, onDeleteExtra: c, openStations, openCalendarImport, nightSettings, reminders }) {
   const baseline = V.useRef(a);
   const [formError, setFormError] = V.useState("");
   const [extraError, setExtraError] = V.useState("");
@@ -11160,6 +11280,10 @@ function Lg({ settings: a, archiveIssues, onSave: r, extraItems: s, onAddExtra: 
   return h.jsxs("div", { className: "space-y-6 tp-settings", children: [
     h.jsx(SupportOptions, {}),
     h.jsx(AppearanceSettings, { background: a.background, save: r }),
+    h.jsxs("section", { className: "tp-card tp-panel tp-flow", "aria-labelledby": "tp-import-settings", children: [
+      h.jsx("h3", { id: "tp-import-settings", className: "tp-section-title", children: "Importa turni" }),
+      h.jsx("button", { className: "tp-secondary", onClick: openCalendarImport, children: "Importa turni" })
+    ] }),
     archiveIssues.length > 0 && h.jsx(ArchiveIssueNotice, { issues: archiveIssues }),
     h.jsx(AutoParamsSettings, { hireDate: f.hire_date, stepCount: f.seniority_step_count,
       changeHireDate: (date) => $("hire_date", date), apply: (params) => { m((draft) => ({ ...draft, ...params })); w(false); } }),
@@ -11800,10 +11924,632 @@ function WelcomeWizard({ close, save }) {
 }
 
 function DateFields({ range, change }) {
-  return h.jsx("div", { className: "tp-fields", children: [["start", "Data di inizio"], ["end", "Data di fine"]].map(([key, label]) =>
+  return h.jsx("div", { className: "tp-fields tp-date-fields", children: [["start", "Data di inizio"], ["end", "Data di fine"]].map(([key, label]) =>
     h.jsxs("label", { children: [label, h.jsx("input", { className: "tp-input", type: "date", required: true,
       min: key === "end" ? range.start || "0001-01-01" : "0001-01-01", max: "9999-12-31",
       value: range[key], onChange: (event) => change({ ...range, [key]: event.target.value }) })] }, key)) });
+}
+
+const CALENDAR_ZONE = "Europe/Rome";
+const CALENDAR_DAY = 86400000;
+const CALENDAR_PREVIEW_LIMIT = 10000;
+const PHONE_EVENT_LIMIT = 2000;
+const PHONE_CALENDAR_LIMIT = 50;
+const calendarClocks = new Map();
+
+function calendarWallTime(timestamp, zone) {
+  if (zone === "UTC") return timestamp;
+  if (!calendarClocks.has(zone)) calendarClocks.set(zone, new Intl.DateTimeFormat("en-CA", {
+    timeZone: zone, calendar: "gregory", numberingSystem: "latn", hourCycle: "h23",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit"
+  }));
+  const parts = Object.fromEntries(calendarClocks.get(zone).formatToParts(timestamp).map(({ type, value }) => [type, value]));
+  return Date.parse(parts.year.padStart(4, "0") + "-" + parts.month + "-" + parts.day +
+    "T" + parts.hour + ":" + parts.minute + ":" + parts.second + "Z") + (timestamp - Math.floor(timestamp / 1000) * 1000);
+}
+
+function calendarInstant(wall, zone) {
+  if (zone === "UTC") return wall;
+  const before = wall - CALENDAR_DAY, after = wall + CALENDAR_DAY;
+  const earlyOffset = calendarWallTime(before, zone) - before;
+  const early = wall - earlyOffset;
+  if (calendarWallTime(early, zone) === wall) return early;
+  const late = wall - (calendarWallTime(after, zone) - after);
+  // Ora ripetuta: prima occorrenza. Ora saltata: offset precedente al cambio.
+  return calendarWallTime(late, zone) === wall ? late : early;
+}
+
+function calendarShiftSegments(start, end, settings) {
+  if (end <= start) return [];
+  const offset = (instant) => calendarWallTime(instant, CALENDAR_ZONE) - instant;
+  const before = offset(start), after = offset(end - 1);
+  let spans = [[start + before, end + before]];
+  if (before !== after) {
+    // Un turno può attraversare un solo cambio d'ora a Roma. Ripartiscilo al cambio effettivo.
+    let low = start, high = end - 1;
+    while (high - low > 1) {
+      const middle = Math.floor((low + high) / 2);
+      if (offset(middle) === before) low = middle;
+      else high = middle;
+    }
+    spans = [[start + before, high + before], [high + after, end + after]];
+  }
+  const first = clockMinutes(settings.night_band_start) * 60000;
+  const last = clockMinutes(settings.night_band_end) * 60000;
+  const bands = first <= last ? [[first, last]] : [[0, last], [first, CALENDAR_DAY]];
+  const segments = new Map();
+  for (const [from, to] of spans) {
+    for (let day = Math.floor(from / CALENDAR_DAY) * CALENDAR_DAY; day < to; day += CALENDAR_DAY) {
+      const segment = segments.get(day) ?? { minutes: 0, night: 0 };
+      segment.minutes += (Math.min(to, day + CALENDAR_DAY) - Math.max(from, day)) / 60000;
+      for (const [begin, finish] of bands)
+        segment.night += Math.max(0, Math.min(to, day + finish) - Math.max(from, day + begin)) / 60000;
+      segments.set(day, segment);
+    }
+  }
+  return [...segments.values()];
+}
+
+function calendarNightHours(start, end, settings) {
+  return calendarShiftSegments(start, end, settings).reduce((sum, segment) => sum + segment.night, 0) / 60;
+}
+
+function romeShiftTimes(date, start, end, hours, settings) {
+  const interval = shiftInterval(start, end, hours > 0 ? hours : 1);
+  if (!interval || (start === end && hours <= 0)) return { hours: 0, clockHours: 0, night: 0, segments: [] };
+  const day = Number(civilDate(date));
+  const from = calendarInstant(day + interval[0] * 60000, CALENDAR_ZONE);
+  const to = calendarInstant(day + interval[1] * 60000, CALENDAR_ZONE);
+  const segments = calendarShiftSegments(from, to, settings);
+  return { hours: Math.max(0, to - from) / 3600000, clockHours: (interval[1] - interval[0]) / 60,
+    night: segments.reduce((sum, segment) => sum + segment.night, 0) / 60, segments };
+}
+
+function calendarWindow(range) {
+  const start = civilDate(range.start), end = civilDate(range.end);
+  if (!start || !end || start > end) return null;
+  const until = Number(end) + CALENDAR_DAY;
+  return { start: Number(start), until, fromMs: calendarInstant(Number(start), CALENDAR_ZONE),
+    toMs: calendarInstant(until, CALENDAR_ZONE) };
+}
+
+function icsDate(value, params = {}, fallbackZone = CALENDAR_ZONE) {
+  const match = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/i.exec(value);
+  if (!match) return null;
+  const [, year, month, day, hour, minute, second, utc] = match;
+  const date = civilDate([year, month, day].join("-"));
+  const allDay = !hour;
+  if (!date || (params.VALUE === "DATE" && !allDay) ||
+      (!allDay && (Number(hour) > 23 || Number(minute) > 59 || Number(second) > 59))) return null;
+  const wall = Number(date) + (allDay ? 0 : (hour * 3600 + minute * 60 + Number(second)) * 1000);
+  const zone = allDay || utc ? "UTC" : params.TZID ?? fallbackZone;
+  try { return { wall, zone, allDay, instant: calendarInstant(wall, zone) }; }
+  catch { return null; }
+}
+
+function icsDuration(value) {
+  if (!value) return null;
+  const match = /^\+?P(?:(\d+)W|(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?)$/i.exec(value);
+  if (!match || !match.slice(1).some(Boolean)) return null;
+  const [, weeks = 0, days = 0, hours = 0, minutes = 0, seconds = 0] = match;
+  return { days: weeks * 7 + Number(days), ms: (hours * 3600 + minutes * 60 + Number(seconds)) * 1000 };
+}
+
+function icsProperty(line) {
+  const match = /^((?:[^:"]|"[^"]*")*):(.*)$/.exec(line);
+  if (!match) return null;
+  const [name, ...parameters] = match[1].match(/(?:[^;"]|"[^"]*")+/g) ?? [];
+  if (!name) return null;
+  const params = {};
+  for (const parameter of parameters) {
+    const split = parameter.indexOf("=");
+    if (split > 0) params[parameter.slice(0, split).toUpperCase()] = parameter.slice(split + 1).replace(/^"|"$/g, "");
+  }
+  return { name: name.toUpperCase(), params, value: match[2] };
+}
+
+function icsEvents(text) {
+  const components = [], events = [];
+  let event, calendar = false, incomplete = false;
+  for (const line of text.replace(/^\uFEFF/, "").replace(/(?:\r\n|\n|\r)[ \t]/g, "").split(/\r\n|\n|\r/)) {
+    const property = icsProperty(line);
+    if (!property) continue;
+    const { name, value } = property;
+    if (name === "BEGIN") {
+      const component = value.toUpperCase();
+      if (component === "VCALENDAR") calendar = true;
+      if (component === "VEVENT" && event) {
+        incomplete = true;
+        components.splice(components.lastIndexOf("VEVENT"));
+        event = null;
+      }
+      if (component === "VEVENT" && components.at(-1) === "VCALENDAR") event = new Map();
+      components.push(component);
+    } else if (name === "END") {
+      const component = value.toUpperCase();
+      if (components.at(-1) !== component) {
+        incomplete = true;
+        if (component === "VCALENDAR") {
+          components.length = 0;
+          event = null;
+        }
+        continue;
+      }
+      components.pop();
+      if (component === "VEVENT" && event) {
+        events.push(event);
+        event = null;
+      }
+    } else if (event && components.at(-1) === "VEVENT") {
+      if (!event.has(name)) event.set(name, []);
+      event.get(name).push(property);
+    }
+  }
+  if (!calendar) throw new Error("Il file non è un calendario .ics valido.");
+  return { events, incomplete: incomplete || components.length > 0 };
+}
+
+const ICS_WEEKDAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+function icsRule(start, value) {
+  const rule = new Map();
+  for (const part of value.toUpperCase().split(";")) {
+    const match = /^([A-Z]+)=([^=]+)$/.exec(part);
+    if (!match || rule.has(match[1])) return null;
+    rule.set(match[1], match[2]);
+  }
+  const freq = rule.get("FREQ");
+  if (!["DAILY", "WEEKLY", "MONTHLY"].includes(freq)) return null;
+  const allowed = ["FREQ", "INTERVAL", "COUNT", "UNTIL"];
+  if (freq === "WEEKLY") allowed.push("WKST", "BYDAY");
+  if (freq === "MONTHLY") allowed.push("BYDAY", "BYMONTHDAY");
+  if ([...rule.keys()].some((part) => !allowed.includes(part)) ||
+      (rule.has("WKST") && !ICS_WEEKDAYS.includes(rule.get("WKST"))) ||
+      (rule.has("COUNT") && rule.has("UNTIL"))) return null;
+  for (const name of ["INTERVAL", "COUNT"]) {
+    if (rule.has(name) && (!/^\d+$/.test(rule.get(name)) ||
+        !Number.isSafeInteger(Number(rule.get(name))) || Number(rule.get(name)) < 1)) return null;
+  }
+  const until = rule.has("UNTIL") ? icsDate(rule.get("UNTIL"), {}, start.zone) : null;
+  if (rule.has("UNTIL") && !until) return null;
+  const monthDay = Number(rule.get("BYMONTHDAY") ?? 0);
+  if (rule.has("BYMONTHDAY") && (!/^[+-]?\d{1,2}$/.test(rule.get("BYMONTHDAY")) ||
+      Math.abs(monthDay) < 1 || Math.abs(monthDay) > 31)) return null;
+  const byDay = [];
+  for (const value of rule.get("BYDAY")?.split(",") ?? []) {
+    const match = /^([+-]?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/.exec(value);
+    const ordinal = Number(match?.[1] ?? 0);
+    if (!match || (freq === "WEEKLY" && match[1]) ||
+        (match[1] && !(Math.abs(ordinal) >= 1 && Math.abs(ordinal) <= 53))) return null;
+    byDay.push({ ordinal, day: ICS_WEEKDAYS.indexOf(match[2]) });
+  }
+  return { freq, interval: Number(rule.get("INTERVAL") ?? 1), count: Number(rule.get("COUNT") ?? Infinity),
+    until, weekStart: ICS_WEEKDAYS.indexOf(rule.get("WKST") ?? "MO"), byDay, monthDay };
+}
+
+function* icsOccurrences(start, rule, lower, upper) {
+  if (start.wall > upper) return;
+  yield start.wall;
+  if (!rule) return;
+  const { freq, interval, count, until, weekStart, byDay, monthDay } = rule;
+  const anchor = new Date(start.wall), month = anchor.getUTCMonth(), year = anchor.getUTCFullYear();
+  const weekday = (anchor.getUTCDay() - weekStart + 7) % 7;
+  const week = start.wall - weekday * CALENDAR_DAY;
+  const days = [...new Set(byDay.map(({ day }) => (day - weekStart + 7) % 7))].sort((a, b) => a - b);
+  if (!days.length) days.push(weekday);
+  const lowerDate = new Date(lower);
+  const distance = freq === "MONTHLY" ? (lowerDate.getUTCFullYear() - year) * 12 + lowerDate.getUTCMonth() - month
+    : freq === "WEEKLY" ? (lower - week) / (7 * CALENDAR_DAY) : (lower - start.wall) / CALENDAR_DAY;
+  // Con COUNT si contano anche le date precedenti al periodo, prima di applicare EXDATE.
+  // Per il mese si parte da DTSTART per saltare correttamente i mesi senza il giorno richiesto.
+  const first = freq === "MONTHLY" && count !== Infinity ? 0 : Math.max(0, Math.floor(distance / interval));
+  let seen = 1;
+  if (first > 0 && freq === "DAILY") seen += first - 1;
+  if (first > 0 && freq === "WEEKLY") seen += days.filter((day) => day > weekday).length + (first - 1) * days.length;
+  for (let index = first; seen < count; index++) {
+    const step = index * interval;
+    let candidates;
+    if (freq === "MONTHLY") {
+      if (step > 120000) break;
+      const next = new Date(anchor);
+      next.setUTCDate(1);
+      next.setUTCMonth(month + step);
+      if (next > upper) break;
+      const last = new Date(next);
+      last.setUTCMonth(last.getUTCMonth() + 1, 0);
+      const length = last.getUTCDate();
+      const target = monthDay < 0 ? length + monthDay + 1 : monthDay;
+      const dates = byDay.length ? byDay.flatMap(({ ordinal, day }) => {
+        const first = 1 + (day - next.getUTCDay() + 7) % 7;
+        if (ordinal > 0) return [first + 7 * (ordinal - 1)];
+        if (ordinal < 0) return [length - (last.getUTCDay() - day + 7) % 7 + 7 * (ordinal + 1)];
+        return [first, first + 7, first + 14, first + 21, first + 28];
+      }) : [target || anchor.getUTCDate()];
+      candidates = [...new Set(dates)].filter((date) => date >= 1 && date <= length && (!target || date === target))
+        .sort((a, b) => a - b).map((date) => Number(next) + (date - 1) * CALENDAR_DAY);
+    } else if (freq === "WEEKLY") {
+      if (week + step * 7 * CALENDAR_DAY > upper) break;
+      candidates = days.map((day) => week + (step * 7 + day) * CALENDAR_DAY);
+    } else candidates = [start.wall + step * CALENDAR_DAY];
+    for (const wall of candidates) {
+      if (wall <= start.wall) continue;
+      if (wall > upper || seen >= count ||
+          (until && (until.allDay ? Math.floor(wall / CALENDAR_DAY) * CALENDAR_DAY : calendarInstant(wall, start.zone)) > until.instant)) return;
+      seen++;
+      if (wall >= lower) yield wall;
+    }
+  }
+}
+
+function calendarEventInWindow(event, window) {
+  return event.allDay ? event.start < window.until && event.end > window.start
+    : event.start >= window.fromMs && event.start < window.toMs;
+}
+
+function calendarPreviewOverflow() {
+  return new Error("Troppi eventi per l’anteprima. Scegli un periodo più breve.");
+}
+
+function parseCalendarIcs(text, range, warn = () => {}) {
+  const window = calendarWindow(range);
+  if (!window) return [];
+  const { events: sources, incomplete } = icsEvents(text);
+  if (incomplete) warn("File incompleto: " + sources.length + " eventi letti");
+  const first = (event, name) => event.get(name)?.[0];
+  const overrides = new Set();
+  for (const event of sources) {
+    const identity = first(event, "RECURRENCE-ID");
+    const uid = first(event, "UID")?.value;
+    const original = identity && icsDate(identity.value, identity.params);
+    if (uid && original) overrides.add(uid + "\n" + original.instant);
+  }
+  const result = [];
+  for (const event of sources) {
+    if (first(event, "STATUS")?.value.toUpperCase() === "CANCELLED") continue;
+    const property = first(event, "DTSTART");
+    const start = property && icsDate(property.value, property.params);
+    if (!start) continue;
+    const endProperty = first(event, "DTEND");
+    const end = endProperty && icsDate(endProperty.value, endProperty.params);
+    if (endProperty && (!end || end.allDay !== start.allDay)) continue;
+    const duration = icsDuration(first(event, "DURATION")?.value);
+    const days = duration?.days ?? (start.allDay ? 1 : 0);
+    const ms = duration?.ms ?? 0;
+    const exclusions = new Set((event.get("EXDATE") ?? []).flatMap(({ value, params }) =>
+      value.split(",").map((date) => icsDate(date, params, start.zone)?.instant)));
+    const title = (first(event, "SUMMARY")?.value ?? "").replace(/\\([nN,;\\])/g, (_, character) =>
+      character.toLowerCase() === "n" ? "\n" : character);
+    const uid = first(event, "UID")?.value;
+    const override = event.has("RECURRENCE-ID");
+    const span = start.allDay ? Math.max(0, end ? end.wall - start.wall : days * CALENDAR_DAY + ms) : 0;
+    const lower = Math.max(Number(civilDate("0001-01-01")), window.start - span - 2 * CALENDAR_DAY);
+    const rules = event.get("RRULE") ?? [];
+    const rule = rules.length === 1 ? icsRule(start, rules[0].value) : null;
+    const review = (rules.length > 0 && !rule) || event.has("RDATE") || event.has("EXRULE");
+    for (const wall of icsOccurrences(start, review ? null : rule, lower, window.until + 2 * CALENDAR_DAY)) {
+      const instant = calendarInstant(wall, start.zone);
+      if (exclusions.has(instant) || (!override && uid && overrides.has(uid + "\n" + instant))) continue;
+      const finish = end ? calendarInstant(end.wall + (wall - start.wall), end.zone)
+        : calendarInstant(wall + days * CALENDAR_DAY, start.zone) + ms;
+      const occurrence = { title, start: instant, end: finish, allDay: start.allDay, review };
+      if (!calendarEventInWindow(occurrence, window)) continue;
+      if (result.length >= CALENDAR_PREVIEW_LIMIT) throw calendarPreviewOverflow();
+      result.push(occurrence);
+    }
+  }
+  return result;
+}
+
+function calendarSearchText(value) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+function calendarImportRows(events, range, settings) {
+  const window = calendarWindow(range);
+  const rows = [];
+  function add(row) {
+    if (rows.length >= CALENDAR_PREVIEW_LIMIT) throw calendarPreviewOverflow();
+    rows.push(row);
+  }
+  for (const { title, start, end, allDay, review } of events) {
+    if (!calendarEventInWindow({ start, end, allDay }, window)) continue;
+    if (allDay) {
+      const text = calendarSearchText(title);
+      const type = text.includes("ferie") ? "ferie" : text.includes("riposo") ? "riposo"
+        : /malattia|assenza|permesso/.test(text) ? "assenza" : null;
+      for (let day = Math.max(start, window.start); day < Math.min(end, window.until); day += CALENDAR_DAY) {
+        const date = new Date(day).toISOString().slice(0, 10);
+        add({ date, start: day, title, review, draft: type && entryFromPattern(date, { type }, settings),
+          detail: "Giornata intera", reason: type ? "" : "Evento di giornata intera senza tipo di turno" });
+      }
+    } else {
+      const localStart = new Date(calendarWallTime(start, CALENDAR_ZONE)).toISOString();
+      const date = localStart.slice(0, 10), startTime = localStart.slice(11, 16);
+      const elapsed = Math.min(end - start, CALENDAR_DAY);
+      if (elapsed <= 0) {
+        add({ date, start, title, review, detail: startTime, reason: "Durata mancante o non valida" });
+        continue;
+      }
+      const endTime = new Date(calendarWallTime(start + elapsed, CALENDAR_ZONE)).toISOString().slice(11, 16);
+      const hours = elapsed / 3600000;
+      const type = workedTypeFromHours(hours);
+      const draft = dayDraft({
+        ...dayTypeDefaults(type, mo(date, Number(date.slice(0, 4))), settings, startTime, endTime, 0, false),
+        start_time: startTime, total_hours: hours, is_rest_worked: false, work_station: null, notes: null,
+        night_hours: calendarNightHours(start, start + elapsed, settings)
+      });
+      add({ date, start, title, review, draft, detail: startTime + "–" + endTime });
+    }
+  }
+  return rows.sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start);
+}
+
+function calendarBridgeData(read) {
+  const data = JSON.parse(read());
+  if (!Array.isArray(data)) throw new Error("Risposta del calendario non valida.");
+  return data;
+}
+
+function readCalendarFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reader.onabort = () => reject(new Error("Impossibile leggere il file .ics."));
+    reader.readAsText(file);
+  });
+}
+
+function CalendarImportIcon() {
+  return h.jsx("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+    strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true,
+    children: h.jsx("path", { d: "M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" }) });
+}
+
+function CalendarImport({ entries, settings, writeEntry, replaceEntries, close }) {
+  const bridge = window.AndroidBridge;
+  const hasPhone = typeof bridge?.listCalendars === "function";
+  const [source, setSource] = V.useState(hasPhone ? "phone" : "file");
+  const [range, setRange] = V.useState(() => {
+    const now = new Date();
+    const previous = adjacentMonth(now.getFullYear(), now.getMonth() + 1, -1);
+    return monthInterval(previous.year, previous.month, 3);
+  });
+  const [permissionPending, setPermissionPending] = V.useState(0);
+  const [calendars, setCalendars] = V.useState(null);
+  const [selectedCalendars, setSelectedCalendars] = V.useState([]);
+  const [file, setFile] = V.useState(null);
+  const [rows, setRows] = V.useState(null);
+  const [titleFilter, setTitleFilter] = V.useState("");
+  const [overwrite, setOverwrite] = V.useState(false);
+  const [choices, setChoices] = V.useState(new Map());
+  const [busy, setBusy] = V.useState(false);
+  const [error, setError] = V.useState("");
+  const [fileWarning, setFileWarning] = V.useState("");
+  const [result, setResult] = V.useState(null);
+  const [undo, setUndo] = V.useState(() => __LOCALDB.calendarImportStatus());
+  const windowRange = calendarWindow(range);
+  const existing = new Map(entries.map((entry) => [entry.date, entry]));
+  const filters = calendarSearchText(titleFilter.trim());
+  const visible = (rows ?? []).map((row, id) => ({ ...row, id, before: existing.get(row.date) ?? null }))
+    .filter(({ title }) => calendarSearchText(title).includes(filters));
+  const selected = new Map();
+  for (const row of visible) {
+    if (!row.draft || (!overwrite && row.before)) continue;
+    if (choices.has(row.date) ? choices.get(row.date) === row.id : !row.review && !selected.has(row.date)) selected.set(row.date, row);
+  }
+  const dates = new Set();
+  const duplicate = visible.some(({ date, draft }) => {
+    if (!draft) return false;
+    if (dates.has(date)) return true;
+    dates.add(date);
+    return false;
+  });
+  const fallBack = "Puoi importare un file .ics.";
+  function loadCalendars() {
+    try {
+      const data = calendarBridgeData(() => bridge.listCalendars()).filter((item) =>
+        item && /^\d+$/.test(item.id) && typeof item.name === "string");
+      setCalendars(data);
+      setSelectedCalendars([]);
+      setError(data.length ? "" : "Nessun calendario disponibile sul telefono. " + fallBack);
+    } catch { setError("Impossibile leggere i calendari del telefono. " + fallBack); }
+  }
+  V.useEffect(() => {
+    if (!permissionPending) return;
+    function checkPermission() {
+      let permission;
+      try { permission = bridge.calendarPermission(); }
+      catch { permission = "denied"; }
+      if (permission === "granted") {
+        setPermissionPending(0);
+        loadCalendars();
+      } else if (permission === "denied" || performance.now() >= permissionPending) {
+        setPermissionPending(0);
+        setError("Permesso calendario non concesso. " + fallBack);
+      }
+    }
+    const timer = setInterval(checkPermission, 1000);
+    window.addEventListener("focus", checkPermission);
+    document.addEventListener("visibilitychange", checkPermission);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", checkPermission);
+      document.removeEventListener("visibilitychange", checkPermission);
+    };
+  }, [bridge, permissionPending]);
+
+  function askCalendarPermission() {
+    setError("");
+    try {
+      const permission = bridge.calendarPermission();
+      if (permission === "granted") { loadCalendars(); return; }
+      if (permission !== "prompt") { setError("Permesso calendario non concesso. " + fallBack); return; }
+      bridge.requestCalendarPermission();
+      setPermissionPending(performance.now() + 30000);
+    } catch { setError("Impossibile chiedere il permesso calendario. " + fallBack); }
+  }
+
+  function resetPreview() {
+    setRows(null);
+    setChoices(new Map());
+    setResult(null);
+    setError("");
+    setFileWarning("");
+  }
+  async function preview() {
+    if (!windowRange || busy) return;
+    resetPreview();
+    setBusy(true);
+    try {
+      let events;
+      if (source === "file") {
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) throw new Error("Il file .ics supera 5 MB.");
+        events = parseCalendarIcs(await readCalendarFile(file), range, setFileWarning);
+      } else {
+        try {
+          if (bridge.calendarPermission() !== "granted") throw new Error();
+          events = calendarBridgeData(() => bridge.readCalendarEvents(selectedCalendars.join(","), windowRange.fromMs, windowRange.toMs));
+        } catch { throw new Error("Impossibile leggere gli eventi dei calendari scelti. " + fallBack); }
+        if (events.length > PHONE_EVENT_LIMIT) {
+          throw new Error("Più di 2000 eventi. Restringi il periodo o seleziona meno calendari.");
+        }
+        events = events.filter((event) => event && typeof event.title === "string" && typeof event.allDay === "boolean" &&
+          [event.start, event.end].every((time) => Number.isSafeInteger(time) && Math.abs(time) <= 253402300800000));
+      }
+      setRows(calendarImportRows(events, range, settings));
+    } catch (failure) { setError(failure.message); }
+    finally { setBusy(false); }
+  }
+  async function apply() {
+    if (!selected.size || busy) return;
+    const id = crypto.randomUUID?.() ?? Date.now() + "-" + Math.random();
+    const total = rows.length;
+    let written = 0;
+    let attempted = false;
+    setBusy(true);
+    setError("");
+    setResult(null);
+    try {
+      await __LOCALDB.withCalendarImportLock(async () => {
+        const previous = __LOCALDB.calendarImportStatus();
+        if (previous && !confirm("Rendere definitiva l’importazione precedente e iniziarne una nuova? " +
+          "Non potrai più annullare la precedente.")) return;
+        attempted = true;
+        for (const { date, draft, before } of selected.values()) {
+          const output = await writeEntry(date, draft, before, {
+            check: true, calendarBatch: { id, total, count: selected.size, start: written === 0, previous }
+          });
+          if (output.error) throw new Error(output.error);
+          written++;
+        }
+        setResult(written + " importati, " + (total - written) + " saltati");
+      });
+    } catch (failure) {
+      setError("Importazione interrotta. " + written + " importati, " + (total - written) + " saltati. " + failure.message);
+    } finally {
+      setUndo(__LOCALDB.calendarImportStatus());
+      if (attempted) setRows(null);
+      setBusy(false);
+    }
+  }
+  async function undoImport() {
+    if (!undo || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      replaceEntries(await __LOCALDB.withCalendarImportLock(() => __LOCALDB.undoCalendarImport(undo.id)));
+      setUndo(null);
+      setResult("Importazione annullata");
+    } catch (failure) { setError("Importazione non annullata. " + failure.message); }
+    finally { setBusy(false); }
+  }
+
+  return h.jsx(PanelDialog, { title: "Importa turni", close: () => { if (!busy) close(); },
+    children: h.jsxs("div", { className: "tp-flow", children: [
+      h.jsxs("fieldset", { className: "tp-choices tp-flow", disabled: busy, children: [
+        hasPhone && h.jsxs("fieldset", { className: "tp-choices", children: [
+          h.jsx("legend", { children: "Sorgente" }),
+          [["phone", "Calendari del telefono"], ["file", "Importa file .ics"]].map(([value, label]) => h.jsxs("label", {
+            children: [h.jsx("input", { type: "radio", name: "calendar-source", checked: source === value,
+              onChange: () => { setSource(value); setFile(null); setPermissionPending(0); resetPreview(); } }), label]
+          }, value))
+        ] }),
+        source === "phone" && h.jsxs("div", { className: "tp-flow", children: [
+          h.jsx("p", { className: "tp-muted", children: "TurnoPaga legge solo gli eventi dei calendari che scegli, sul telefono; nulla viene inviato." }),
+          !calendars?.length && h.jsx("button", { className: "tp-secondary", onClick: askCalendarPermission, disabled: !!permissionPending,
+            children: permissionPending ? "In attesa del permesso…" : "Leggi calendari del telefono" }),
+          !!calendars?.length && h.jsxs("fieldset", { className: "tp-choices tp-calendar-accounts", children: [
+            h.jsx("legend", { children: "Scegli i calendari" }),
+            calendars.length > PHONE_CALENDAR_LIMIT && h.jsx("p", { className: "tp-muted",
+              children: "Puoi selezionare al massimo 50 calendari." }),
+            calendars.map(({ id, name, account, color }) => h.jsxs("label", { children: [
+              h.jsx("input", { type: "checkbox", checked: selectedCalendars.includes(id),
+                disabled: selectedCalendars.length >= PHONE_CALENDAR_LIMIT && !selectedCalendars.includes(id),
+                onChange: (event) => {
+                  const checked = event.target.checked;
+                  setSelectedCalendars((previous) => checked
+                    ? previous.length < PHONE_CALENDAR_LIMIT && !previous.includes(id) ? [...previous, id] : previous
+                    : previous.filter((value) => value !== id));
+                  resetPreview();
+                } }),
+              h.jsx("span", { className: "tp-calendar-color", "aria-hidden": true,
+                style: { backgroundColor: /^#[0-9a-f]{6}$/i.test(color) ? color : "var(--tp-accent)" } }),
+              h.jsx("span", { children: typeof account === "string" && account ? name + " · " + account : name })
+            ] }, id))
+          ] })
+        ] }),
+        source === "file" && h.jsxs("label", { children: [
+          hasPhone ? "File .ics" : "Importa file .ics", h.jsx("input", { className: "tp-input", type: "file", accept: ".ics,text/calendar", onChange: (event) => {
+            const next = event.target.files[0] ?? null;
+            resetPreview();
+            if (next?.size > 5 * 1024 * 1024) {
+              setError("Il file .ics supera 5 MB.");
+              setFile(null);
+              event.target.value = "";
+            } else setFile(next);
+          } })
+        ] }),
+        h.jsx(DateFields, { range, change: (next) => { setRange(next); resetPreview(); } }),
+        !windowRange && h.jsx("p", { children: "Seleziona un intervallo valido." }),
+        h.jsxs("label", { children: ["Solo eventi che contengono", h.jsx("input", {
+          className: "tp-input", type: "search", value: titleFilter,
+          onChange: (event) => setTitleFilter(event.target.value)
+        })] }),
+        h.jsx("button", { className: "tp-secondary", onClick: preview,
+          disabled: !windowRange || !(source === "file" ? file : selectedCalendars.length), children: "Mostra anteprima" })
+      ] }),
+      fileWarning && h.jsx("p", { className: "tp-form-error", role: "alert", children: fileWarning }),
+      rows && h.jsxs("section", { className: "tp-flow", "aria-label": "Anteprima importazione", children: [
+        h.jsxs("label", { className: "tp-calendar-overwrite", children: [
+          h.jsx("input", { type: "checkbox", checked: overwrite, disabled: busy,
+            onChange: (event) => { setOverwrite(event.target.checked); setChoices(new Map()); } }),
+          "Sostituisci i giorni già compilati"
+        ] }),
+        duplicate && h.jsx("p", { className: "tp-muted", children: "Più eventi nella stessa data: un turno per giorno." }),
+        !visible.length && h.jsx("p", { children: "Nessun evento da mostrare nel periodo e con il filtro scelti." }),
+        !!visible.length && h.jsx("ul", { className: "tp-calendar-list", "aria-label": "Eventi del calendario", children:
+          visible.map(({ id, date, detail, title, draft, reason, before, review }) => h.jsx("li", {
+            children: h.jsxs("label", { children: [
+              h.jsx("input", { type: "checkbox", checked: selected.get(date)?.id === id,
+                disabled: busy || !draft || (!overwrite && !!before),
+                onChange: (event) => setChoices(new Map(choices).set(date, event.target.checked ? id : null)) }),
+              h.jsxs("span", { children: [
+                date + " · " + detail + (draft ? " · " + dt(draft.total_hours, 2) + " h · " + fo(draft.shift_type) : ""),
+                h.jsx("span", { children: title || "Evento senza titolo" }),
+                review && h.jsx("small", { children: "Ricorrenza non supportata: controlla" }),
+                reason && h.jsx("small", { children: "Escluso. " + reason }),
+                before && h.jsx("small", { children: "Già presente" })
+              ] })
+            ] })
+          }, id)) }),
+        h.jsx("button", { className: "action-button", disabled: !selected.size || busy, onClick: apply,
+          children: "Importa " + selected.size + " turni" })
+      ] }),
+      error && h.jsx("p", { className: "tp-form-error", role: "alert", children: error }),
+      (result || (!error && undo)) && h.jsx("p", { role: "status", children: result ?? undo.written + " importati, " + (undo.total - undo.written) + " saltati" }),
+      undo && h.jsx("button", { className: "tp-secondary", onClick: undoImport, disabled: busy, children: "Annulla importazione" })
+    ] })
+  });
 }
 
 function CalendarExport({ initialRange, entries, calendarId, close }) {
@@ -12506,6 +13252,7 @@ function Ug() {
   };
   const openPattern = () => setPanel("pattern");
   const openCalendarExport = () => setPanel("ics");
+  const openCalendarImport = () => setPanel("calendar-import");
   const shareShifts = async () => {
     clearShareNotice();
     const request = shareRequest.current;
@@ -12620,6 +13367,8 @@ function Ug() {
           h.jsxs("div", { className: "tp-calendar-actions", children: [
             h.jsx("button", { className: "tp-secondary", onClick: shareShifts, children: "Condividi turni" }),
             h.jsx("button", { className: "tp-secondary", onClick: () => setYearView(year), children: "Anno" }),
+            h.jsx("button", { className: "tp-secondary tp-calendar-import", onClick: openCalendarImport,
+              "aria-label": "Importa turni", title: "Importa turni", children: h.jsx(CalendarImportIcon, {}) }),
             h.jsx("button", { className: "tp-secondary", onClick: openPattern, children: "Schema turni" })
           ] })
         ] }),
@@ -12644,7 +13393,7 @@ function Ug() {
       ] }),
       tab === "stations" && h.jsx(Dg, { entries: monthEntries, annualEntries: workYearEntries, calculation: workEstimate, year }),
       tab === "settings" && h.jsx(Lg, { settings, archiveIssues, onSave: updateSettings, extraItems: extras, onAddExtra: addItem,
-        onUpdateExtra: updateItem, onDeleteExtra: deleteItem, openStations: () => navigate("stations"), nightSettings, reminders }),
+        onUpdateExtra: updateItem, onDeleteExtra: deleteItem, openStations: () => navigate("stations"), openCalendarImport, nightSettings, reminders }),
       tab !== "home" && h.jsxs("footer", { id: "backup-bar", children: [
         h.jsx("span", { children: "I dati restano su questo dispositivo." }), ...backupButtons(true),
         h.jsx("button", { id: "excel-exp", className: "tp-secondary", onClick: exportExcel, children: "Esporta Excel" }),
@@ -12658,6 +13407,7 @@ function Ug() {
       addPattern, replaceEntries, close: () => setPanel(null) }),
     panel === "ics" && h.jsx(CalendarExport, { initialRange: monthInterval(panelMonth.year, panelMonth.month, 1), entries,
       calendarId: settings.id, close: () => setPanel(null) }),
+    panel === "calendar-import" && h.jsx(CalendarImport, { entries, settings, writeEntry, replaceEntries, close: () => setPanel(null) }),
     panel === "backup" && h.jsx(PanelDialog, { title: "Backup", close: () => setPanel(null),
       children: h.jsxs("div", { className: "tp-flow", children: [
         h.jsx("div", { className: "tp-actions", children: backupButtons(false) }),
@@ -12668,14 +13418,14 @@ function Ug() {
       dailyBaseShare: workEstimate.worked_days > 0 ? workEstimate.fixed_monthly_total / lo(year, month) : 0,
       dailySeniorityShare: workEstimate.worked_days > 0 ? workEstimate.seniority_total / lo(year, month) : 0,
       dailyExtrasShare: workEstimate.worked_days > 0 ? workEstimate.extra_items_total / lo(year, month) : 0,
-      savedStations: workYearEntries.reduce((stations, entry) => {
+      savedStations: entries.reduce((stations, entry) => {
         const station = entry.work_station?.trim();
         if (station && !entry.is_ferie && !entry.is_absent) stations[station] = (stations[station] ?? 0) + 1;
         return stations;
       }, Object.create(null)),
       frequentShifts: (() => {
         const pairs = new Map();
-        for (const entry of workYearEntries) {
+        for (const entry of entries) {
           const { start_time: start, end_time: end, total_hours: hours } = entry;
           if (!workedShift(entry) || !shiftInterval(start, end, hours)) continue;
           const key = start + "-" + end + "-" + (start === end ? hours : "");
