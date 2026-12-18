@@ -10793,7 +10793,7 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
 }
 const CONFIG_EMAIL = "";
 const PAYMENTS_READY = false;
-const APP_VERSION = "1.1.1";
+const APP_VERSION = "1.1.2";
 const APP_AUTHORS = document.querySelector('meta[name="author"]').content;
 const AUTHOR_CREDIT = "Realizzata da " + APP_AUTHORS;
 const yt = __LOCALDB.client, dg = [{ month: 1, day: 1, name: "Capodanno" }, { month: 1, day: 6, name: "Epifania" }, { month: 4, day: 25, name: "Liberazione" }, { month: 5, day: 1, name: "Festa del Lavoro" }, { month: 6, day: 2, name: "Festa della Repubblica" }, { month: 8, day: 15, name: "Ferragosto" }, { month: 11, day: 1, name: "Ognissanti" }, { month: 12, day: 8, name: "Immacolata" }, { month: 12, day: 25, name: "Natale" }, { month: 12, day: 26, name: "Santo Stefano" }];
@@ -11619,12 +11619,13 @@ function DailyAnalytics({ entries, withFixedPay, withholdingRate }) {
                 h.jsxs("tr", { className: "tp-analytics-day transition-colors hover:bg-gray-50", children: [
                   h.jsx("td", { rowSpan, className: "text-gray-700", children: compactDate(entry.date) }),
                   h.jsx("td", { className: jg("text-gray-500", holiday && "tp-analytics-weekday"), children: entry.weekday.slice(0, 3) }),
+                  // Colonna stretta: "8h + BNE" senza "Turno", e BNE non ripetuto quando e' gia' nel turno (A.M. 18/12).
                   h.jsxs("td", { rowSpan, className: "tp-analytics-shift", children: [
                     h.jsx("span", {
                       className: "inline-block rounded border px-2 py-0.5 text-xs font-medium " + nh(entry.shift_type),
-                      children: fo(entry.shift_type)
+                      children: fo(entry.shift_type).replace(/^Turno /, "")
                     }),
-                    entry.is_bne && h.jsx("span", {
+                    entry.is_bne && entry.shift_type !== "8h_bne" && h.jsx("span", {
                       className: "ml-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-700",
                       children: "BNE"
                     }),
@@ -12787,7 +12788,7 @@ function NightCounterSettings({ settings, change, sectionRef }) {
         unit: "giorni",
         step: "1",
         onChange: (value) => change("night_max_days", value),
-        hint: "In assenza di disciplina collettiva, 80 giorni \xE8 la soglia per classificare il lavoratore notturno. Il lavoro notturno resta consentito oltre questa soglia (D.Lgs. 66/2003, art. 1, c. 2, lett. e)."
+        hint: "Il contatore va dal 1\xB0 gennaio al 31 dicembre compreso e riparte da zero a ogni anno. In assenza di disciplina collettiva, 80 giorni \xE8 la soglia per classificare il lavoratore notturno. Il lavoro notturno resta consentito oltre questa soglia (D.Lgs. 66/2003, art. 1, c. 2, lett. e)."
       })
     ] })
   });
