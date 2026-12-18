@@ -618,6 +618,12 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   }
   .tp-home .tp-shortcuts .tp-icon {width: 28px; height: 28px; flex: none; border-radius: 8px}
   .tp-home .tp-shortcuts .tp-icon svg {width: 18px; height: 18px}
+  /* Chrome con le barre visibili (Mate 20: ~572 px utili): stesse scorciatoie, piu' compatte, Home senza scorrere */
+  @media (max-height: 620px) {
+    .tp-home .tp-shortcuts button {height: clamp(39px, calc(25dvh - 112px), 54px); gap: 2px; padding: 2px; font-size: min(.8125rem, 3.6vw); line-height: 1.1}
+    .tp-home .tp-shortcuts .tp-icon {width: 18px; height: 18px; border-radius: 5px}
+    .tp-home .tp-shortcuts .tp-icon svg {width: 13px; height: 13px}
+  }
   .tp-calendar {padding: 3px; margin-inline: -4px}
   .tp-calendar-grid {gap: 3px}
   .tp-calendar .calendar-day {min-height: 82px}
@@ -10781,7 +10787,7 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
 }
 const CONFIG_EMAIL = "";
 const PAYMENTS_READY = false;
-const APP_VERSION = "1.0.9";
+const APP_VERSION = "1.1.0";
 const APP_AUTHORS = document.querySelector('meta[name="author"]').content;
 const AUTHOR_CREDIT = "Realizzata da " + APP_AUTHORS;
 const yt = __LOCALDB.client, dg = [{ month: 1, day: 1, name: "Capodanno" }, { month: 1, day: 6, name: "Epifania" }, { month: 4, day: 25, name: "Liberazione" }, { month: 5, day: 1, name: "Festa del Lavoro" }, { month: 6, day: 2, name: "Festa della Repubblica" }, { month: 8, day: 15, name: "Ferragosto" }, { month: 11, day: 1, name: "Ognissanti" }, { month: 12, day: 8, name: "Immacolata" }, { month: 12, day: 25, name: "Natale" }, { month: 12, day: 26, name: "Santo Stefano" }];
