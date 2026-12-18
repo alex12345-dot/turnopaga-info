@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8" />
-<meta name="author" content="Alessio Moscaritoli e Federico Ferlauto" />
+<meta name="author" content="A.M. e F.F." />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#f9fafb" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
@@ -283,6 +283,11 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 #backup-bar button {min-height: 44px; padding: 4px 8px; color: var(--tp-accent); font-weight: 600}
 .tp-backup-links button + button::before {content: "·" / ""; margin-inline-end: 8px; color: var(--tp-muted)}
 .tp-legacy-wish {padding: 8px 12px 0; overflow-wrap: anywhere}
+.tp-wish-times {display: grid; gap: 4px; margin: 0; padding: 0; list-style: none}
+.tp-wish-times li {display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px}
+.tp-wish-times button[aria-pressed="true"] {border-color: var(--tp-accent); background: var(--tp-accent-bg)}
+.tp-wish-note {display: grid; grid-template-columns: 1fr auto; gap: 4px; font-size: .875rem}
+.tp-wish-note input {grid-column: 1 / -1; min-width: 0; padding: 8px; border: 1px solid var(--tp-border); border-radius: 8px}
 .tp-legend {display: flex; flex-wrap: wrap; gap: 4px 6px}
 .tp-calendar-options {display: grid; gap: 8px}
 .tp-calendar-actions {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px}
@@ -351,7 +356,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   .tp-year-weekday, .tp-year-day {line-height: 19px; font-size: .6875rem}
 }
 .tp-calendar {padding: 8px}
-.tp-calendar-grid {display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px}
+.tp-calendar-grid {display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; touch-action: pan-y pinch-zoom}
 .tp-weekday {text-align: center; color: var(--tp-muted); font-size: .7rem; font-weight: 750; padding: 4px 0}
 .tp-calendar .calendar-day {
   display: flex;
@@ -715,8 +720,10 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 <script>var __LOCALDB = function() {
   var KEY = "payroll-audit-db-v1";
   var RECOVERY_PREFIX = KEY + "-illeggibile-";
+  var MAX_HEAD_BYTES = 4 * 1024 * 1024;
   var deferredMigration;
   var coordination;
+  var pendingWrite = Promise.resolve();
   var recoveryNotices = [];
   var SECTION_GROUPS = Object.freeze({
     home: "pay today indicators shortcuts",
@@ -886,6 +893,9 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   function optional(value, valid) {
     return value == null || valid(value);
   }
+  function validActualTicketsCount(value) {
+    return optional(value, (count) => Number.isInteger(count) && count >= 0 && count <= 31);
+  }
   function validTimestamp(value) {
     return matches(value, /^\d{4}-\d{2}-\d{2}T/) && validHireDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value));
   }
@@ -948,7 +958,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     return issues;
   }
   function rowProblem(table, row) {
-    var _a;
+    var _a, _b;
     for (var key of TIMESTAMPS) {
       if (key in row && !validTimestamp(row[key])) return key + " non valido";
     }
@@ -956,14 +966,27 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     if (table === "shift_patterns") return validPattern(row) ? "" : "schemi turni non validi";
     if (table === "shift_wishes") {
       if (!row.date || !validHireDate(row.date)) return "data del desiderio non valida";
-      if (row.types === void 0 && row.note === void 0)
-        return DAY_TIMES.every((key2) => matches(row[key2], STORED_TIME)) ? "" : "orario del desiderio non valido";
-      if (!Array.isArray(row.types) || !row.types.length || new Set(row.types).size !== row.types.length || !row.types.every((type) => SHIFT_TYPES.includes(type))) return "tipi di turno desiderati non validi";
-      for (var key of DAY_TIMES) {
-        if (!optional(row[key], (value) => matches(value, STORED_TIME) && row.types.some((type) => SHIFT_TYPES.indexOf(type) < 4)))
-          return "orario del desiderio non valido";
+      if (!optional(row.note, (value) => typeof value === "string" && value.length <= 80))
+        return "nota del desiderio non valida (massimo 80 caratteri)";
+      var hasTimes = DAY_TIMES.every((key2) => matches(row[key2], STORED_TIME));
+      if (row.types !== void 0) {
+        if (!Array.isArray(row.types) || !row.types.length || new Set(row.types).size !== row.types.length || !row.types.every((type) => SHIFT_TYPES.includes(type))) return "tipi di turno desiderati non validi";
+        for (var key of DAY_TIMES) {
+          if (!optional(row[key], (value) => matches(value, STORED_TIME) && row.types.some((type) => SHIFT_TYPES.indexOf(type) < 4)))
+            return "orario del desiderio non valido";
+        }
+      } else if (!hasTimes && (DAY_TIMES.some((key2) => row[key2] != null) || !((_b = row.note) == null ? void 0 : _b.trim()))) {
+        return "orario del desiderio non valido";
       }
-      return optional(row.note, (value) => typeof value === "string" && value.length <= 80) ? "" : "nota del desiderio non valida";
+      if (row.alternatives !== void 0) {
+        var alternatives = row.alternatives;
+        if (!Array.isArray(alternatives) || alternatives.length + Number(hasTimes) > 4 || alternatives.length && !hasTimes && (DAY_TIMES.some((key2) => row[key2] != null) || row.types === void 0) || !alternatives.every((time) => isObj(time) && DAY_TIMES.every((key2) => matches(time[key2], CLOCK_TIME))))
+          return "alternative del desiderio non valide (massimo 4 turni con orari completi)";
+        var times = hasTimes ? [row, ...alternatives] : alternatives;
+        if (!uniq(times, (time) => DAY_TIMES.map((key2) => time[key2].slice(0, 5)).join("-")))
+          return "orari del desiderio duplicati";
+      }
+      return "";
     }
     if (table === "daily_entries") {
       if (!row.date || !validHireDate(row.date)) return "data del turno non valida";
@@ -986,6 +1009,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     if (table === "monthly_records") {
       if (!Number.isInteger(row.year) || !numberIn(row.year, 1e3, 9999) || !Number.isInteger(row.month) || !numberIn(row.month, 1, 12))
         return "anno o mese della busta non valido";
+      if (!validActualTicketsCount(row.actual_tickets_count)) return "Numero ticket: inserisci un numero intero da 0 a 31";
       for (var key of ACTUAL_AMOUNTS) {
         if (!optional(row[key], function(value) {
           return numberIn(value, -MAX_AMOUNT, MAX_AMOUNT);
@@ -1062,7 +1086,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     }
     if (table === "daily_entries" && (!typed(["date", "shift_type"], "string") || !numeric(DAY_HOURS) || !typed([...DAY_TIMES, "rest_worked_type"], "string", true) || !DAY_FLAGS.every((key2) => !(key2 in row) || typeof row[key2] === "boolean")))
       return reason;
-    if (table === "monthly_records" && (!typed(["year", "month"], "number") || !typed(ACTUAL_AMOUNTS, "number", true))) return reason;
+    if (table === "monthly_records" && (!typed(["year", "month"], "number") || !typed(ACTUAL_AMOUNTS, "number", true) || !validActualTicketsCount(row.actual_tickets_count))) return reason;
     if (table === "extra_items" && (!typed(["name"], "string") || !typed(["is_percentage"], "boolean") || !numeric(["amount"]) || "sort_order" in row && !numeric(["sort_order"]))) return reason;
     if (table === "shift_patterns" || table === "shift_wishes") return reason;
     return "";
@@ -1192,10 +1216,49 @@ body {background: var(--tp-bg); color: var(--tp-text)}
       transaction.onabort = () => reject(transaction.error);
     });
   }
+  function clearCoordinationHead(db) {
+    return new Promise((resolve, reject) => {
+      var transaction = db.transaction("head", "readwrite");
+      transaction.objectStore("head").delete(KEY);
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error);
+    });
+  }
   async function archiveSignature(raw) {
     if (raw === null) return null;
     var digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
     return Array.from(new Uint8Array(digest)).join(",");
+  }
+  async function restoreHead(head, raw) {
+    if (typeof (head == null ? void 0 : head.data) !== "string" || head.data === raw || await archiveSignature(head.data) !== head.current) return;
+    try {
+      var db = validateImport(head.data);
+      if ("calendar_import" in db && !validCalendarImport(db.calendar_import)) return;
+    } catch {
+      return;
+    }
+    if (localStorage.getItem(KEY) === raw) localStorage.setItem(KEY, head.data);
+  }
+  async function initializeArchive() {
+    var _a;
+    if (location.protocol === "https:" && typeof ((_a = navigator.storage) == null ? void 0 : _a.persist) === "function") {
+      Promise.resolve().then(() => navigator.storage.persist()).catch(() => {
+      });
+    }
+    if (!crypto.subtle) return;
+    var restore = async () => {
+      var shared = await archiveCoordination();
+      if (!shared) return;
+      var head = await coordinationHead(shared);
+      if (typeof (head == null ? void 0 : head.data) !== "string") return;
+      var raw = localStorage.getItem(KEY);
+      if (await archiveSignature(raw) !== head.current) await restoreHead(head, raw);
+    };
+    try {
+      if (navigator.locks) await navigator.locks.request(KEY, restore);
+      else await restore();
+    } catch {
+    }
   }
   async function writeUnderLock(operation, replacing) {
     var shared = crypto.subtle ? await archiveCoordination() : null;
@@ -1208,28 +1271,53 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     }
     var raw = localStorage.getItem(KEY);
     var before = await archiveSignature(raw);
+    var expiredHead = false;
     if (!replacing && head && before === head.previous && before !== head.current) {
       var deadline = performance.now() + 1500;
       do {
-        if (performance.now() >= deadline) throw new Error("Aggiornamento dall\u2019altra scheda in attesa. Riprova.");
         await new Promise((resolve) => setTimeout(resolve, 10));
         raw = localStorage.getItem(KEY);
         before = await archiveSignature(raw);
-      } while (before === head.previous);
+      } while (before === head.previous && performance.now() < deadline);
+      if (before === head.previous) {
+        await restoreHead(head, raw);
+        var latest = localStorage.getItem(KEY);
+        if (latest !== raw) {
+          raw = latest;
+          before = await archiveSignature(raw);
+        }
+        if (before === head.previous) {
+          var age = Number.isFinite(head.at) ? Date.now() - head.at : Infinity;
+          if (age >= 0 && age < 5e3) throw new Error("Aggiornamento dall\u2019altra scheda in attesa. Riprova.");
+          expiredHead = true;
+        }
+      }
     }
     var result = operation();
     var saved = localStorage.getItem(KEY);
-    if (raw !== saved) {
+    if (raw !== saved || expiredHead && saved !== null && result !== null) {
       try {
-        await coordinationHead(shared, { previous: before, current: await archiveSignature(saved) });
+        var next = { previous: before, current: await archiveSignature(saved), at: Date.now() };
+        if (saved !== null && new Blob([saved]).size <= MAX_HEAD_BYTES) next.data = saved;
+        await coordinationHead(shared, next);
       } catch {
+        try {
+          await clearCoordinationHead(shared);
+        } catch {
+        }
       }
     }
     return result;
   }
-  function withArchiveLock(operation, writing = false, replacing = false) {
-    if (!navigator.locks) return operation();
-    return navigator.locks.request(KEY, writing ? () => writeUnderLock(operation, replacing) : operation);
+  async function withArchiveLock(operation, writing = false, replacing = false) {
+    await archiveReady;
+    var run = writing ? () => writeUnderLock(operation, replacing) : operation;
+    if (navigator.locks) return navigator.locks.request(KEY, run);
+    if (!writing) return run();
+    var result = pendingWrite.then(run);
+    pendingWrite = result.catch(() => {
+    });
+    return result;
   }
   function writeImport(serialized) {
     try {
@@ -1448,7 +1536,9 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     ).then(ok, ko);
   };
   var calendarImportPending = false;
+  var archiveReady = initializeArchive();
   return {
+    ready: archiveReady,
     client: { from: function(t) {
       return new Query(t);
     } },
@@ -1558,7 +1648,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
       return withArchiveLock(() => importArchive(text, confirmRecoveryRemoval), true, true);
     }
   };
-  function importArchive(text, confirmRecoveryRemoval) {
+  function validateImport(text) {
     var db;
     try {
       db = JSON.parse(text);
@@ -1573,6 +1663,14 @@ body {background: var(--tp-bg); color: var(--tp-text)}
       why = rowProblems(db, rowProblem);
     }
     if (why) throw new Error("file non valido (" + why + "). I dati attuali non sono stati toccati.");
+    return db;
+  }
+  function validCalendarImport(batch) {
+    var validDay = (row) => isObj(row) && typeof row.id === "string" && row.id.trim() && !rowProblem("daily_entries", row);
+    return isObj(batch) && typeof batch.id === "string" && Number.isInteger(batch.total) && Number.isInteger(batch.count) && Array.isArray(batch.days) && batch.days.length <= batch.count && batch.count <= batch.total && batch.days.every((day) => isObj(day) && validDay(day.after) && (day.before === null || validDay(day.before) && day.before.date === day.after.date));
+  }
+  function importArchive(text, confirmRecoveryRemoval) {
+    var db = validateImport(text);
     delete db.calendar_import;
     var prev = localStorage.getItem(KEY);
     var previous;
@@ -10683,7 +10781,7 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
 }
 const CONFIG_EMAIL = "";
 const PAYMENTS_READY = false;
-const APP_VERSION = "1.0.7";
+const APP_VERSION = "1.0.9";
 const APP_AUTHORS = document.querySelector('meta[name="author"]').content;
 const AUTHOR_CREDIT = "Realizzata da " + APP_AUTHORS;
 const yt = __LOCALDB.client, dg = [{ month: 1, day: 1, name: "Capodanno" }, { month: 1, day: 6, name: "Epifania" }, { month: 4, day: 25, name: "Liberazione" }, { month: 5, day: 1, name: "Festa del Lavoro" }, { month: 6, day: 2, name: "Festa della Repubblica" }, { month: 8, day: 15, name: "Ferragosto" }, { month: 11, day: 1, name: "Ognissanti" }, { month: 12, day: 8, name: "Immacolata" }, { month: 12, day: 25, name: "Natale" }, { month: 12, day: 26, name: "Santo Stefano" }];
@@ -11269,68 +11367,90 @@ function calendarCells(year, month) {
     return number >= 1 && number <= count ? number : null;
   });
 }
-function Pg({ year, month, entries, wishes, settings, calculation, onDayClick, todayKey }) {
+function Pg({ year, month, entries, wishes, settings, calculation, onDayClick, onMonthSwipe, todayKey }) {
+  const touchStart = V.useRef(null);
   const count = lo(year, month);
   const byDate = new Map(entries.map((entry) => [entry.date, entry]));
   const fixed = (calculation.fixed_monthly_total + calculation.seniority_total + calculation.extra_items_total) / count;
   const irpefExempt = calculation.fixed_monthly_total / count;
-  return h.jsxs("div", { className: "tp-card tp-calendar tp-calendar-grid", children: [
-    Ng.map((label) => h.jsx("span", { className: "tp-weekday", children: label }, label)),
-    calendarCells(year, month).map((number, index) => {
-      var _a, _b;
-      if (!number) return h.jsx("div", { "aria-hidden": true }, "empty-" + index);
-      const date = vg(year, month, number);
-      const today = date === todayKey;
-      const entry = (_a = byDate.get(date)) != null ? _a : null;
-      const holiday = mo(date, year);
-      const shift = entry && Oh(entry, settings);
-      const worked = shift && !["riposo", "ferie", "assenza"].includes(entry.shift_type) && shift.total_hours > 0;
-      const gross = worked ? fixed + shift.daily_gross : 0;
-      const time = entry && Cg(entry.start_time, entry.end_time);
-      const station = (entry == null ? void 0 : entry.work_station) ? String(entry.work_station) : "";
-      return h.jsxs("button", {
-        className: jg("calendar-day", today && "calendar-today", holiday && "tp-weekend"),
-        onClick: () => onDayClick(date, entry),
-        "aria-current": today ? "date" : void 0,
-        "data-date": date,
-        "data-type": entry == null ? void 0 : entry.shift_type,
-        children: [
-          h.jsxs("span", { className: "tp-day-heading", children: [
-            h.jsx("span", { children: number }),
-            wishes.has(date) && h.jsx("span", { className: "tp-wish-dot", role: "img", "aria-label": "Cosa cerchi", title: "Cosa cerchi" }),
-            today && h.jsx("span", { className: "today-label", children: "Oggi" })
-          ] }),
-          entry && h.jsx(ShiftChip, { type: entry.shift_type }),
-          worked && time && h.jsxs("span", { className: "tp-cell-time tp-cell-line", title: time, children: [
-            h.jsx("span", { children: entry.start_time.slice(0, 5) }),
-            h.jsx("span", { className: "tp-time-separator", children: "\u2013" }),
-            h.jsx("span", { children: entry.end_time.slice(0, 5) })
-          ] }),
-          holiday && holiday.name !== "Domenica" && h.jsx(CalendarLabel, {
-            className: "tp-cell-line tp-holiday-name",
-            text: holiday.name,
-            short: (_b = shortCalendarHoliday[holiday.name]) != null ? _b : holiday.name
-          }),
-          station && h.jsx(CalendarLabel, {
-            className: "tp-cell-line tp-cell-wrap",
-            text: station,
-            short: shortCalendarStation(station)
-          }),
-          worked && h.jsxs("span", { className: "tp-cell-line tp-cell-extra", children: [
-            dt(shift.total_hours),
-            "h",
-            shift.night_hours > 0 ? " " + dt(shift.night_hours) + "n" : "",
-            entry.is_bne ? " BNE" : "",
-            entry.is_rest_worked ? " " + entry.rest_worked_type : ""
-          ] }),
-          gross > 0 && h.jsxs(V.Fragment, { children: [
-            h.jsx("span", { className: "tp-cell-line tp-cell-amount", children: cellEuro(gross) }),
-            h.jsx("span", { className: "tp-cell-line tp-cell-amount tp-muted tp-cell-net", children: "netto " + cellEuro(gross - payrollWithholdings(gross, irpefExempt, settings).total) })
-          ] })
-        ]
-      }, date);
-    })
-  ] });
+  return h.jsxs("div", {
+    className: "tp-card tp-calendar tp-calendar-grid",
+    onTouchStart: (event) => {
+      const touch = event.touches.length === 1 ? event.touches[0] : null;
+      touchStart.current = touch && { id: touch.identifier, x: touch.clientX, y: touch.clientY };
+    },
+    onTouchCancel: () => {
+      touchStart.current = null;
+    },
+    onTouchEnd: (event) => {
+      const start = touchStart.current;
+      touchStart.current = null;
+      if (!start || event.touches.length) return;
+      const touch = event.changedTouches[0];
+      if (!touch || touch.identifier !== start.id) return;
+      const dx = touch.clientX - start.x, dy = touch.clientY - start.y;
+      if (Math.abs(dx) < 60 || Math.abs(dx) <= 1.5 * Math.abs(dy)) return;
+      event.preventDefault();
+      onMonthSwipe(dx < 0 ? 1 : -1);
+    },
+    children: [
+      Ng.map((label) => h.jsx("span", { className: "tp-weekday", children: label }, label)),
+      calendarCells(year, month).map((number, index) => {
+        var _a, _b;
+        if (!number) return h.jsx("div", { "aria-hidden": true }, "empty-" + index);
+        const date = vg(year, month, number);
+        const today = date === todayKey;
+        const entry = (_a = byDate.get(date)) != null ? _a : null;
+        const holiday = mo(date, year);
+        const shift = entry && Oh(entry, settings);
+        const worked = shift && !["riposo", "ferie", "assenza"].includes(entry.shift_type) && shift.total_hours > 0;
+        const gross = worked ? fixed + shift.daily_gross : 0;
+        const time = entry && Cg(entry.start_time, entry.end_time);
+        const station = (entry == null ? void 0 : entry.work_station) ? String(entry.work_station) : "";
+        return h.jsxs("button", {
+          className: jg("calendar-day", today && "calendar-today", holiday && "tp-weekend"),
+          onClick: () => onDayClick(date, entry),
+          "aria-current": today ? "date" : void 0,
+          "data-date": date,
+          "data-type": entry == null ? void 0 : entry.shift_type,
+          children: [
+            h.jsxs("span", { className: "tp-day-heading", children: [
+              h.jsx("span", { children: number }),
+              wishes.has(date) && h.jsx("span", { className: "tp-wish-dot", role: "img", "aria-label": "Cosa cerchi", title: "Cosa cerchi" }),
+              today && h.jsx("span", { className: "today-label", children: "Oggi" })
+            ] }),
+            entry && h.jsx(ShiftChip, { type: entry.shift_type }),
+            worked && time && h.jsxs("span", { className: "tp-cell-time tp-cell-line", title: time, children: [
+              h.jsx("span", { children: entry.start_time.slice(0, 5) }),
+              h.jsx("span", { className: "tp-time-separator", children: "\u2013" }),
+              h.jsx("span", { children: entry.end_time.slice(0, 5) })
+            ] }),
+            holiday && holiday.name !== "Domenica" && h.jsx(CalendarLabel, {
+              className: "tp-cell-line tp-holiday-name",
+              text: holiday.name,
+              short: (_b = shortCalendarHoliday[holiday.name]) != null ? _b : holiday.name
+            }),
+            station && h.jsx(CalendarLabel, {
+              className: "tp-cell-line tp-cell-wrap",
+              text: station,
+              short: shortCalendarStation(station)
+            }),
+            worked && h.jsxs("span", { className: "tp-cell-line tp-cell-extra", children: [
+              dt(shift.total_hours),
+              "h",
+              shift.night_hours > 0 ? " " + dt(shift.night_hours) + "n" : "",
+              entry.is_bne ? " BNE" : "",
+              entry.is_rest_worked ? " " + entry.rest_worked_type : ""
+            ] }),
+            gross > 0 && h.jsxs(V.Fragment, { children: [
+              h.jsx("span", { className: "tp-cell-line tp-cell-amount", children: cellEuro(gross) }),
+              h.jsx("span", { className: "tp-cell-line tp-cell-amount tp-muted tp-cell-net", children: "netto " + cellEuro(gross - payrollWithholdings(gross, irpefExempt, settings).total) })
+            ] })
+          ]
+        }, date);
+      })
+    ]
+  });
 }
 function recapDetails({ calculation: a, year: s, month: o, nightDaysCount: l, nightMaxDays: c, nightBand, history: history2, selectedMonth, extraMonth }) {
   const f = a.estimated_gross, N = lo(s, o), T = a.fixed_monthly_total / N, O = a.seniority_total / N, P = a.extra_items_total / N, J = f > 0 ? a.estimated_withholdings / f : 0, F = c - l, G = c > 0 ? l / c * 100 : 0;
@@ -11725,6 +11845,12 @@ function DayTimeWheels({ start, end, onStart, onEnd, badge, includeCurrentValue 
     h.jsx(sh, { value: end, onChange: onEnd, label: "Fine", compact: true, badge, includeCurrentValue })
   ] });
 }
+function storedWishTimes(wish) {
+  if (!wish) return [{ start_time: "06:00", end_time: "14:00" }];
+  const { start_time, end_time, alternatives = [], types } = wish;
+  if (start_time || end_time || types && !alternatives.length) return [{ start_time, end_time }, ...alternatives];
+  return alternatives;
+}
 function $g({
   entry: a,
   date: r,
@@ -11740,17 +11866,38 @@ function $g({
   onDelete: y,
   onClose: v
 }) {
-  var _a, _b, _c, _d2, _e, _f, _g2, _h2, _i;
+  var _a, _b, _c, _d2, _e, _f, _g2, _h2, _i, _j;
   const dialogRef = useModalDialog();
   const bodyRef = V.useRef(null);
   const [seeking, setSeeking] = V.useState(false);
   const [previousWish, setPreviousWish] = V.useState(wish != null ? wish : null);
-  const [wantedTimes, setWantedTimes] = V.useState(null);
+  const [wantedTimes, setWantedTimes] = V.useState(() => storedWishTimes(wish));
+  const [wantedIndex, setWantedIndex] = V.useState(0);
+  const [wantedNote, setWantedNote] = V.useState((_a = wish == null ? void 0 : wish.note) != null ? _a : "");
+  const [editedWishTimes, setEditedWishTimes] = V.useState(false);
   const legacyWish = previousWish == null ? void 0 : previousWish.types;
-  const desiredStart = (_b = (_a = wantedTimes == null ? void 0 : wantedTimes.start_time) != null ? _a : previousWish == null ? void 0 : previousWish.start_time) != null ? _b : "06:00";
-  const desiredEnd = (_d2 = (_c = wantedTimes == null ? void 0 : wantedTimes.end_time) != null ? _c : previousWish == null ? void 0 : previousWish.end_time) != null ? _d2 : fl(desiredStart, (Rh(legacyWish == null ? void 0 : legacyWish.find((type) => ih.includes(type))) || 8) * 60);
+  const desiredStart = (_c = (_b = wantedTimes[wantedIndex]) == null ? void 0 : _b.start_time) != null ? _c : "06:00";
+  const desiredEnd = (_e = (_d2 = wantedTimes[wantedIndex]) == null ? void 0 : _d2.end_time) != null ? _e : fl(desiredStart, (Rh(legacyWish == null ? void 0 : legacyWish.find((type) => ih.includes(type))) || 8) * 60);
   const [writeError, setWriteError] = V.useState("");
   const [writing, setWriting] = V.useState(false);
+  function changeWishTime(start_time, end_time) {
+    setEditedWishTimes(true);
+    setWriteError("");
+    setWantedTimes(wantedTimes.map((time, index) => index === wantedIndex ? { start_time, end_time } : time));
+  }
+  function addWishTime() {
+    if (wantedTimes.includes(null)) return;
+    setWantedIndex(wantedTimes.length);
+    setWantedTimes([...wantedTimes, null]);
+    setWriteError("");
+  }
+  function removeWishTime(index) {
+    setEditedWishTimes(true);
+    setWriteError("");
+    const remaining = wantedTimes.filter((_, position) => position !== index);
+    setWantedTimes(remaining);
+    setWantedIndex(Math.max(0, Math.min(remaining.length - 1, wantedIndex - Number(index < wantedIndex))));
+  }
   function changeSection(next) {
     if (writing || next === seeking) return;
     bodyRef.current.scrollTop = 0;
@@ -11763,7 +11910,7 @@ function $g({
   const [editedTimes, setEditedTimes] = V.useState(false);
   const [editedStation, setEditedStation] = V.useState(false);
   const w = f ? Object.entries(f).sort((q, Ue) => Ue[1] - q[1]).map(([q]) => q) : [], k = [.../* @__PURE__ */ new Set([...w, ...Ag])];
-  const [N, T] = V.useState(initialType), [O, P] = V.useState(defaults.start_time), [J, $] = V.useState(defaults.end_time), [U, F] = V.useState(daysOff ? 0 : (_e = a == null ? void 0 : a.total_hours) != null ? _e : 6), [G, I] = V.useState(defaults.night_hours), [ne, L] = V.useState(!daysOff && Boolean(a == null ? void 0 : a.is_bne)), [ye, he] = V.useState(!daysOff && defaults.is_rest_worked), [ke, Ae] = V.useState(defaults.rest_worked_type), Ee = mo(r, Number(r.slice(0, 4))), [$e, le] = V.useState(Boolean((a == null ? void 0 : a.is_holiday) || Ee)), [S, A] = V.useState((_f = defaults.work_station) != null ? _f : ""), [ae, ce] = V.useState(""), [fe, pe] = V.useState((_g2 = defaults.notes) != null ? _g2 : ""), [H, te] = V.useState(true);
+  const [N, T] = V.useState(initialType), [O, P] = V.useState(defaults.start_time), [J, $] = V.useState(defaults.end_time), [U, F] = V.useState(daysOff ? 0 : (_f = a == null ? void 0 : a.total_hours) != null ? _f : 6), [G, I] = V.useState(defaults.night_hours), [ne, L] = V.useState(!daysOff && Boolean(a == null ? void 0 : a.is_bne)), [ye, he] = V.useState(!daysOff && defaults.is_rest_worked), [ke, Ae] = V.useState(defaults.rest_worked_type), Ee = mo(r, Number(r.slice(0, 4))), [$e, le] = V.useState(Boolean((a == null ? void 0 : a.is_holiday) || Ee)), [S, A] = V.useState((_g2 = defaults.work_station) != null ? _g2 : ""), [ae, ce] = V.useState(""), [fe, pe] = V.useState((_h2 = defaults.notes) != null ? _h2 : ""), [H, te] = V.useState(true);
   const re = ih.includes(N) || N === "riposo" && ye, Ve = m.slice(0, 8);
   const er = (q) => {
     const times = romeShiftTimes(r, q.start, q.end, q.hours, s);
@@ -11846,8 +11993,8 @@ function $g({
   const preserveRestTimes = defaults.is_rest_worked && !editedTimes;
   const draft = dayDraft({
     shift_type: N,
-    start_time: preserveRestTimes ? (_h2 = a.start_time) != null ? _h2 : null : O,
-    end_time: preserveRestTimes ? (_i = a.end_time) != null ? _i : null : J,
+    start_time: preserveRestTimes ? (_i = a.start_time) != null ? _i : null : O,
+    end_time: preserveRestTimes ? (_j = a.end_time) != null ? _j : null : J,
     total_hours: U,
     night_hours: G,
     is_bne: ne,
@@ -11871,13 +12018,45 @@ function $g({
     }
   };
   const writeWish = (draft2) => write(async () => {
+    var _a2;
     const { error, current } = await saveWish(r, draft2, previousWish);
     if (current !== void 0) {
       setPreviousWish(current);
-      setWantedTimes(null);
+      setWantedTimes(storedWishTimes(current));
+      setWantedIndex(0);
+      setWantedNote((_a2 = current == null ? void 0 : current.note) != null ? _a2 : "");
+      setEditedWishTimes(false);
     }
     return error;
   });
+  function saveWantedShift() {
+    var _a2, _b2, _c2;
+    if (wantedTimes.includes(null)) {
+      setWriteError("Scegli un orario per il nuovo turno o rimuovilo.");
+      return;
+    }
+    const times = wantedTimes.filter((time) => (time == null ? void 0 : time.start_time) || (time == null ? void 0 : time.end_time));
+    const legacyNonWorking = legacyWish && !legacyWish.some((type) => ih.includes(type));
+    const [first, ...alternatives] = legacyNonWorking ? [null, ...times] : times;
+    const note = wantedNote.trim();
+    if (first && !Cg(first.start_time, first.end_time) && alternatives.length) {
+      setWriteError("Completa il primo orario o rimuovilo dalle alternative.");
+      return;
+    }
+    const ranges = times.map((time) => Cg(time.start_time, time.end_time));
+    if (new Set(ranges).size !== ranges.length) {
+      setWriteError("Questo orario \xE8 gi\xE0 tra i turni desiderati.");
+      return;
+    }
+    if (!first && !note && !legacyWish) return writeWish(null);
+    if (!editedWishTimes && note === ((_a2 = previousWish == null ? void 0 : previousWish.note) != null ? _a2 : "") && previousWish) return writeWish(previousWish);
+    return writeWish({
+      start_time: (_b2 = first == null ? void 0 : first.start_time) != null ? _b2 : null,
+      end_time: (_c2 = first == null ? void 0 : first.end_time) != null ? _c2 : null,
+      ...alternatives.length || (previousWish == null ? void 0 : previousWish.alternatives) ? { alternatives } : {},
+      ...note || (previousWish == null ? void 0 : previousWish.note) !== void 0 ? { note: note || null } : {}
+    });
+  }
   const Ws = () => write(() => g(r, draft, a == null ? void 0 : a.id));
   const estimate = Oh({ ...draft, date: r }, s);
   const nr = Math.max(0, estimate.total_hours - 6), rr = estimate.regular_pay, sr = estimate.night_majoration_pay;
@@ -11932,7 +12111,7 @@ function $g({
           children: h.jsx(Cd, { size: 18 })
         })
       ] }),
-      seeking && legacyWish && !wantedTimes && h.jsx("p", {
+      seeking && legacyWish && !editedWishTimes && h.jsx("p", {
         className: "tp-legacy-wish tp-muted text-sm",
         children: "Cerco: " + wishDescription(previousWish)
       }),
@@ -11943,19 +12122,62 @@ function $g({
         role: "tabpanel",
         "aria-labelledby": "tp-day-tab-" + Number(seeking),
         children: seeking ? [
-          h.jsx(DayTimeWheels, {
-            start: desiredStart,
-            end: desiredEnd,
-            includeCurrentValue: true,
-            onStart: (start) => setWantedTimes({ start_time: start, end_time: desiredEnd }),
-            onEnd: (end) => setWantedTimes({ start_time: desiredStart, end_time: end })
+          wantedTimes.length > 0 && h.jsxs(V.Fragment, { children: [
+            h.jsx(DayTimeWheels, {
+              start: desiredStart,
+              end: desiredEnd,
+              includeCurrentValue: true,
+              onStart: (start) => changeWishTime(start, desiredEnd),
+              onEnd: (end) => changeWishTime(desiredStart, end)
+            }),
+            h.jsx(QuickDayShifts, {
+              shifts: Ve,
+              start: shiftTime(desiredStart),
+              end: shiftTime(desiredEnd),
+              onSelect: (shift) => changeWishTime(shift.start, shift.end)
+            })
+          ] }),
+          wantedTimes.length > 0 && h.jsx("ul", {
+            className: "tp-wish-times",
+            "aria-label": "Turni desiderati",
+            children: wantedTimes.map((time, index) => {
+              var _a2;
+              return h.jsxs("li", { children: [
+                h.jsx("button", {
+                  type: "button",
+                  className: "tp-secondary",
+                  "aria-pressed": wantedIndex === index,
+                  onClick: () => setWantedIndex(index),
+                  children: (_a2 = Cg(time == null ? void 0 : time.start_time, time == null ? void 0 : time.end_time)) != null ? _a2 : time ? "Orario" : "Nuovo turno"
+                }),
+                h.jsx("button", {
+                  type: "button",
+                  className: "tp-secondary",
+                  "aria-label": "Rimuovi turno " + (index + 1),
+                  onClick: () => removeWishTime(index),
+                  children: h.jsx(Cd, { size: 16 })
+                })
+              ] }, index);
+            })
           }),
-          h.jsx(QuickDayShifts, {
-            shifts: Ve,
-            start: shiftTime(desiredStart),
-            end: shiftTime(desiredEnd),
-            onSelect: (shift) => setWantedTimes({ start_time: shift.start, end_time: shift.end })
-          })
+          h.jsx("button", {
+            type: "button",
+            className: "tp-secondary",
+            onClick: addWishTime,
+            disabled: wantedTimes.length >= 4 || wantedTimes.includes(null),
+            children: "Aggiungi turno"
+          }),
+          h.jsxs("label", { className: "tp-wish-note", children: [
+            "Nota (facoltativa)",
+            h.jsx("span", { className: "tp-muted", children: wantedNote.length + "/80" }),
+            h.jsx("input", {
+              type: "text",
+              maxLength: 80,
+              value: wantedNote,
+              "aria-label": "Nota del desiderio",
+              onChange: (event) => setWantedNote(event.target.value)
+            })
+          ] })
         ] : [
           Ee && Ee.name !== "Domenica" && h.jsx("p", { className: "tp-muted text-sm", children: Ee.name }),
           h.jsxs("div", { children: [
@@ -12039,10 +12261,7 @@ function $g({
         ]
       }),
       writeError && h.jsx("p", { className: "tp-form-error", role: "alert", children: writeError }),
-      h.jsxs("div", { className: "tp-day-footer flex items-center justify-between", children: [(seeking ? previousWish : a) ? h.jsx("button", { onClick: () => seeking ? writeWish(null) : write(() => y(a.id)), disabled: writing, className: "rounded-lg px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50", children: "Elimina" }) : h.jsx("div", {}), h.jsxs("div", { className: "flex gap-2", children: [h.jsx("button", { onClick: v, className: "rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50", children: "Annulla" }), h.jsx("button", { onClick: seeking ? () => {
-        var _a2;
-        return writeWish((_a2 = wantedTimes != null ? wantedTimes : previousWish) != null ? _a2 : { start_time: desiredStart, end_time: desiredEnd });
-      } : Ws, disabled: writing, className: "rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700", children: "Salva" })] })] })
+      h.jsxs("div", { className: "tp-day-footer flex items-center justify-between", children: [(seeking ? previousWish : a) ? h.jsx("button", { onClick: () => seeking ? writeWish(null) : write(() => y(a.id)), disabled: writing, className: "rounded-lg px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50", children: "Elimina" }) : h.jsx("div", {}), h.jsxs("div", { className: "flex gap-2", children: [h.jsx("button", { onClick: v, className: "rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50", children: "Annulla" }), h.jsx("button", { onClick: seeking ? saveWantedShift : Ws, disabled: writing, className: "rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700", children: "Salva" })] })] })
     ]
   });
 }
@@ -12518,25 +12737,65 @@ function De({ label: a, value: r, onChange: s, unit: o, step: l, hint: c, emptyV
   const id = V.useId();
   return h.jsxs("div", { children: [h.jsx("label", { htmlFor: id, className: "mb-1 block text-sm font-medium text-gray-700", children: a }), h.jsxs("div", { className: "flex items-center gap-2", children: [h.jsx(NumericField, { id, step: l, value: r, onValue: s, emptyValue, className: "w-full rounded-lg border border-gray-200 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "shrink-0 text-xs font-medium text-gray-500", children: o })] }), c && h.jsx("p", { className: "mt-1 text-xs text-gray-400", children: c })] });
 }
-function zg({ record: a, calculation: r, onSave: s }) {
-  const [o, l] = V.useState(""), [c, f] = V.useState(""), [m, g] = V.useState(""), [y, v] = V.useState(""), [w, k] = V.useState(""), [N, T] = V.useState(false);
+function validTicketCount(count) {
+  return Number.isInteger(count) && count >= 0 && count <= 31;
+}
+function zg({ record: a, calculation: r, ticketRate, onSave: s }) {
+  var _a, _b, _c;
+  const [o, l] = V.useState(""), [c, f] = V.useState(""), [m, g] = V.useState(""), [w, k] = V.useState(""), [N, T] = V.useState(false);
+  const [ticketDraft, setTicketDraft] = V.useState(void 0);
   const [saveError, setSaveError] = V.useState("");
   V.useEffect(() => {
-    var _a, _b, _c, _d2, _e, _f, _g2, _h2, _i;
-    l((_b = (_a = a == null ? void 0 : a.actual_gross) == null ? void 0 : _a.toString()) != null ? _b : ""), f((_d2 = (_c = a == null ? void 0 : a.actual_net) == null ? void 0 : _c.toString()) != null ? _d2 : ""), g((_f = (_e = a == null ? void 0 : a.actual_withholdings) == null ? void 0 : _e.toString()) != null ? _f : ""), v((_h2 = (_g2 = a == null ? void 0 : a.actual_tickets_value) == null ? void 0 : _g2.toString()) != null ? _h2 : ""), k((_i = a == null ? void 0 : a.notes) != null ? _i : "");
+    var _a2, _b2, _c2, _d2, _e, _f, _g2;
+    l((_b2 = (_a2 = a == null ? void 0 : a.actual_gross) == null ? void 0 : _a2.toString()) != null ? _b2 : ""), f((_d2 = (_c2 = a == null ? void 0 : a.actual_net) == null ? void 0 : _c2.toString()) != null ? _d2 : ""), g((_f = (_e = a == null ? void 0 : a.actual_withholdings) == null ? void 0 : _e.toString()) != null ? _f : ""), k((_g2 = a == null ? void 0 : a.notes) != null ? _g2 : "");
+    setTicketDraft(void 0);
   }, [a]);
   const amountDraft = (input) => input.validity.badInput ? null : input.value;
   const parseAmount = (value) => value === "" ? null : value === null ? NaN : Number(value);
+  const savedTicketValue = (_a = a == null ? void 0 : a.actual_tickets_value) != null ? _a : null;
+  const ratio = savedTicketValue !== null && ticketRate > 0 ? savedTicketValue / ticketRate : NaN;
+  const inferredCount = Math.round(ratio);
+  const exactCount = validTicketCount(inferredCount) && Math.abs(ratio - inferredCount) <= Number.EPSILON * 2 * Math.abs(ratio) ? inferredCount : null;
+  const storedCount = (_b = a == null ? void 0 : a.actual_tickets_count) != null ? _b : null;
+  const ticketInput = ticketDraft === void 0 ? String((_c = storedCount != null ? storedCount : exactCount) != null ? _c : "") : ticketDraft;
+  const ticketCount = parseAmount(ticketInput);
+  const ticketProduct = validTicketCount(ticketCount) ? ticketCount * ticketRate : null;
+  const ticketValue = ticketDraft === void 0 && storedCount === null ? savedTicketValue : ticketProduct === null ? null : Math.round(ticketProduct * (1 + Number.EPSILON) * 100) / 100;
   const O = async () => {
     T(false);
-    const error = await s({ actual_gross: parseAmount(o), actual_net: parseAmount(c), actual_withholdings: parseAmount(m), actual_tickets_value: parseAmount(y), notes: w || null });
+    const error = await s({
+      actual_gross: parseAmount(o),
+      actual_net: parseAmount(c),
+      actual_withholdings: parseAmount(m),
+      actual_tickets_count: ticketCount,
+      actual_tickets_value: ticketValue,
+      notes: w || null
+    });
     setSaveError(error != null ? error : "");
     if (!error) {
       T(true);
       setTimeout(() => T(false), 2e3);
     }
   };
-  return h.jsxs("section", { className: "rounded-2xl border border-gray-200 bg-white p-6 shadow-sm", children: [h.jsxs("div", { className: "mb-4 flex items-center gap-2", children: [h.jsx(Qp, { size: 18, className: "text-blue-600" }), h.jsx("h3", { className: "text-base font-bold text-gray-900", children: "Dati Effettivi Busta Paga" })] }), saveError && h.jsx("p", { className: "tp-form-error", role: "alert", children: saveError }), h.jsx("p", { className: "mb-4 text-sm text-gray-500", children: "Inserisci i valori della busta paga reale per confrontarli con la stima nel Global Recap." }), h.jsxs("div", { className: "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4", children: [h.jsxs("div", { children: [h.jsx("label", { className: "mb-1 block text-xs font-medium text-gray-500", htmlFor: "actual-gross", children: "Lordo effettivo" }), h.jsxs("div", { className: "relative", children: [h.jsx("input", { id: "actual-gross", type: "number", step: "0.01", value: o === null ? "" : o, onChange: (P) => l(amountDraft(P.target)), placeholder: r.estimated_gross.toFixed(2), className: "w-full rounded-lg border border-gray-200 px-3 py-2 pr-7 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400", children: "\u20AC" })] }), h.jsxs("p", { className: "mt-1 text-xs text-gray-400", children: ["Stima: ", oe(r.estimated_gross)] })] }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-1 block text-xs font-medium text-gray-500", htmlFor: "actual-net", children: "Netto effettivo" }), h.jsxs("div", { className: "relative", children: [h.jsx("input", { id: "actual-net", type: "number", step: "0.01", value: c === null ? "" : c, onChange: (P) => f(amountDraft(P.target)), placeholder: r.estimated_net.toFixed(2), className: "w-full rounded-lg border border-gray-200 px-3 py-2 pr-7 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400", children: "\u20AC" })] }), h.jsxs("p", { className: "mt-1 text-xs text-gray-400", children: ["Stima: ", oe(r.estimated_net)] })] }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-1 block text-xs font-medium text-gray-500", htmlFor: "actual-withholdings", children: "Trattenute effettive" }), h.jsxs("div", { className: "relative", children: [h.jsx("input", { id: "actual-withholdings", type: "number", step: "0.01", value: m === null ? "" : m, onChange: (P) => g(amountDraft(P.target)), placeholder: r.estimated_withholdings.toFixed(2), className: "w-full rounded-lg border border-gray-200 px-3 py-2 pr-7 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400", children: "\u20AC" })] }), h.jsxs("p", { className: "mt-1 text-xs text-gray-400", children: ["Stima: ", oe(r.estimated_withholdings)] })] }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-1 block text-xs font-medium text-gray-500", children: "Ticket effettivi" }), h.jsxs("div", { className: "relative", children: [h.jsx("input", { type: "number", step: "0.01", value: y === null ? "" : y, onChange: (P) => v(amountDraft(P.target)), placeholder: r.tickets_value.toFixed(2), className: "w-full rounded-lg border border-gray-200 px-3 py-2 pr-7 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400", children: "\u20AC" })] }), h.jsxs("p", { className: "mt-1 text-xs text-gray-400", children: ["Stima: ", oe(r.tickets_value)] })] })] }), h.jsxs("div", { className: "mt-4", children: [h.jsx("label", { className: "mb-1 block text-xs font-medium text-gray-500", children: "Note mensili" }), h.jsx("textarea", { value: w, onChange: (P) => k(P.target.value), rows: 2, className: "w-full rounded-lg border border-gray-200 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500", placeholder: "Annotazioni sulla busta paga del mese..." })] }), h.jsx("div", { className: "mt-4 flex justify-end", children: h.jsxs("button", { onClick: O, className: "flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700", children: [h.jsx(uh, { size: 14 }), " ", N ? "Salvato!" : "Salva dati effettivi"] }) })] });
+  return h.jsxs("section", { className: "rounded-2xl border border-gray-200 bg-white p-6 shadow-sm", children: [h.jsxs("div", { className: "mb-4 flex items-center gap-2", children: [h.jsx(Qp, { size: 18, className: "text-blue-600" }), h.jsx("h3", { className: "text-base font-bold text-gray-900", children: "Dati Effettivi Busta Paga" })] }), saveError && h.jsx("p", { className: "tp-form-error", role: "alert", children: saveError }), h.jsx("p", { className: "mb-4 text-sm text-gray-500", children: "Inserisci i valori della busta paga reale per confrontarli con la stima nel Riepilogo." }), h.jsxs("div", { className: "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4", children: [h.jsxs("div", { children: [h.jsx("label", { className: "mb-1 block text-xs font-medium text-gray-500", htmlFor: "actual-gross", children: "Lordo effettivo" }), h.jsxs("div", { className: "relative", children: [h.jsx("input", { id: "actual-gross", type: "number", step: "0.01", value: o === null ? "" : o, onChange: (P) => l(amountDraft(P.target)), placeholder: r.estimated_gross.toFixed(2), className: "w-full rounded-lg border border-gray-200 px-3 py-2 pr-7 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400", children: "\u20AC" })] }), h.jsxs("p", { className: "mt-1 text-xs text-gray-400", children: ["Stima: ", oe(r.estimated_gross)] })] }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-1 block text-xs font-medium text-gray-500", htmlFor: "actual-net", children: "Netto effettivo" }), h.jsxs("div", { className: "relative", children: [h.jsx("input", { id: "actual-net", type: "number", step: "0.01", value: c === null ? "" : c, onChange: (P) => f(amountDraft(P.target)), placeholder: r.estimated_net.toFixed(2), className: "w-full rounded-lg border border-gray-200 px-3 py-2 pr-7 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400", children: "\u20AC" })] }), h.jsxs("p", { className: "mt-1 text-xs text-gray-400", children: ["Stima: ", oe(r.estimated_net)] })] }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-1 block text-xs font-medium text-gray-500", htmlFor: "actual-withholdings", children: "Trattenute effettive" }), h.jsxs("div", { className: "relative", children: [h.jsx("input", { id: "actual-withholdings", type: "number", step: "0.01", value: m === null ? "" : m, onChange: (P) => g(amountDraft(P.target)), placeholder: r.estimated_withholdings.toFixed(2), className: "w-full rounded-lg border border-gray-200 px-3 py-2 pr-7 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400", children: "\u20AC" })] }), h.jsxs("p", { className: "mt-1 text-xs text-gray-400", children: ["Stima: ", oe(r.estimated_withholdings)] })] }), h.jsxs("div", { children: [
+    h.jsx("label", { htmlFor: "actual-tickets-count", className: "mb-1 block text-xs font-medium text-gray-500", children: "Numero ticket" }),
+    h.jsx("input", {
+      id: "actual-tickets-count",
+      type: "number",
+      inputMode: "numeric",
+      min: 0,
+      max: 31,
+      step: 1,
+      value: ticketInput != null ? ticketInput : "",
+      onChange: (event) => setTicketDraft(amountDraft(event.target)),
+      className: "w-full rounded-lg border border-gray-200 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+    }),
+    h.jsxs("p", { className: "mt-1 text-sm text-gray-700", children: [
+      "Valore ticket: ",
+      h.jsx("output", { htmlFor: "actual-tickets-count", "aria-label": "Valore ticket", children: ticketValue === null ? "\u2014" : oe(ticketValue) })
+    ] }),
+    h.jsxs("p", { className: "mt-1 text-xs text-gray-400", children: ["Stima: ", oe(r.tickets_value)] })
+  ] })] }), h.jsxs("div", { className: "mt-4", children: [h.jsx("label", { className: "mb-1 block text-xs font-medium text-gray-500", children: "Note mensili" }), h.jsx("textarea", { value: w, onChange: (P) => k(P.target.value), rows: 2, className: "w-full rounded-lg border border-gray-200 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500", placeholder: "Annotazioni sulla busta paga del mese..." })] }), h.jsx("div", { className: "mt-4 flex justify-end", children: h.jsxs("button", { onClick: O, className: "flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700", children: [h.jsx(uh, { size: 14 }), " ", N ? "Salvato!" : "Salva dati effettivi"] }) })] });
 }
 const ao = ["bg-blue-500", "bg-cyan-500", "bg-teal-500", "bg-emerald-500", "bg-amber-500", "bg-orange-500", "bg-rose-500", "bg-violet-500", "bg-indigo-500", "bg-fuchsia-500"];
 function Dg({ entries: a, annualEntries: r, year: o, reorder }) {
@@ -13087,12 +13346,17 @@ function compactDate(key) {
   const [year, month, day] = key.split("-");
   return day + "/" + month + "/" + year.slice(-2);
 }
-function wishDescription(wish) {
+function wishDescription(wish, sharing = false) {
+  var _a, _b, _c, _d2;
   const from = shiftTime(wish.start_time), to2 = shiftTime(wish.end_time);
   const time = Cg(from, to2) || from || to2;
-  if (!wish.types) return time;
-  const labels = wish.types.map((type) => sharedShiftLabel(type) + (time && ih.includes(type) ? " " + time : ""));
-  return labels.join(", ") + (wish.note ? " (" + wish.note + ")" : "");
+  const labels = (_b = (_a = wish.types) == null ? void 0 : _a.map((type) => sharedShiftLabel(type) + (time && ih.includes(type) ? " " + time : ""))) != null ? _b : time ? [time] : [];
+  const alternatives = ((_c = wish.alternatives) != null ? _c : []).map(({ start_time, end_time }) => Cg(start_time, end_time));
+  const description = [...labels, ...alternatives].join(sharing ? " oppure " : ", ");
+  const note = (_d2 = wish.note) == null ? void 0 : _d2.replace(/\s+/g, " ").trim();
+  if (!note) return description;
+  if (!description) return note;
+  return description + (sharing ? " \xB7 " + note : " (" + wish.note + ")");
 }
 async function shareShiftText(entries, wishes, range) {
   const { start, end } = range;
@@ -13107,16 +13371,17 @@ async function shareShiftText(entries, wishes, range) {
     const entry = shifts.get(key), wish = wanted.get(key);
     if (entry) {
       const type = sharedShiftType(entry), label = sharedShiftLabel(type);
-      if (["assenza", "ferie", "malattia"].includes(type)) rows.push(day + " \xB7 " + label);
+      if (["assenza", "ferie", "malattia"].includes(type)) rows.push(day + "  " + label);
       else {
         const from = shiftTime(entry.start_time), to2 = shiftTime(entry.end_time);
         const detail = [label, Cg(from, to2) || from || to2].filter(Boolean).join(" ");
-        rows.push([day, detail, workedStation(entry).replace(/\s+/g, " ").trim()].filter(Boolean).join(" \xB7 "));
+        const station = workedStation(entry).replace(/\s+/g, " ").trim();
+        rows.push(day + "  " + detail + (station ? " \xB7 " + station : ""));
       }
     }
     if (wish) {
       if (!entry) rows.push(day);
-      rows.push("Cerco: " + wishDescription(wish));
+      rows.push("  \u21B3 Cerco: " + wishDescription(wish, true));
     }
   }
   if (!rows.length) return "Nessun turno da condividere";
@@ -13124,6 +13389,7 @@ async function shareShiftText(entries, wishes, range) {
   const title = sameMonth && start === monthInterval(year, month).start && end === monthInterval(year, month).end ? "Turni di " + monthLabel(year, month) : "Turni dal " + compactDate(start) + " al " + compactDate(end);
   const text = [
     title,
+    "",
     ...rows,
     "",
     "Creato con TurnoPaga \u2014 di " + APP_AUTHORS,
@@ -15341,9 +15607,12 @@ function Ug() {
     const last = brushUndo[brushUndo.length - 1];
     if (last && !brushBatch.current) writeBrush(last.date, last.after, () => last.before, true);
   };
-  const openYearMonth = (nextYear, nextMonth) => {
+  const changeWorkMonth = (nextYear, nextMonth) => {
     setWorkMonth({ year: nextYear, month: nextMonth });
     setToday(/* @__PURE__ */ new Date());
+  };
+  const openYearMonth = (nextYear, nextMonth) => {
+    changeWorkMonth(nextYear, nextMonth);
     setYearView(null);
   };
   const openPattern = () => setPanel("pattern");
@@ -15480,8 +15749,10 @@ function Ug() {
           payroll: isPayroll,
           openYear: tab === "calendar" ? () => setYearView(year) : null,
           onChange: (year2, month2) => {
-            setToday(/* @__PURE__ */ new Date());
-            (isPayroll ? setPayMonth : setWorkMonth)({ year: year2, month: month2 });
+            if (isPayroll) {
+              setToday(/* @__PURE__ */ new Date());
+              setPayMonth({ year: year2, month: month2 });
+            } else changeWorkMonth(year2, month2);
           }
         }),
         tab === "recap" && h.jsx("p", { className: "tp-muted", children: "competenze di " + monthLabel(payroll.work.year, payroll.work.month) })
@@ -15496,6 +15767,7 @@ function Ug() {
         h.jsx(zg, {
           record: payroll.actual,
           calculation: payroll.estimate,
+          ticketRate: settings.ticket_value,
           onSave: (values) => savePayroll(payMonth.year, payMonth.month, values)
         }, payroll.key),
         h.jsx(PaySimulator, { payroll, entries, settings, extras }, "sim-" + payroll.key),
@@ -15560,7 +15832,11 @@ function Ug() {
             settings,
             calculation: workEstimate,
             onDayClick: brushType === null ? openDay : paintDay,
-            todayKey: localDateKey(today)
+            todayKey: localDateKey(today),
+            onMonthSwipe: (delta) => {
+              const next = adjacentMonth(year, month, delta);
+              changeWorkMonth(next.year, next.month);
+            }
           })
         ] })
       ] })),
@@ -15712,6 +15988,8 @@ function Ug() {
     }, day.date)
   ] });
 }
-Fp.createRoot(document.getElementById("root")).render(h.jsx(V.StrictMode, { children: h.jsx(Ug, {}) }));</script>
+__LOCALDB.ready.then(() => {
+  Fp.createRoot(document.getElementById("root")).render(h.jsx(V.StrictMode, { children: h.jsx(Ug, {}) }));
+});</script>
 </body>
 </html>
