@@ -605,13 +605,14 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   .tp-home-indicators .tp-card {padding: 6px 8px; gap: 2px}
   .tp-shortcuts button {min-height: 46px; padding-block: 3px; gap: 2px}
   .tp-shortcuts .tp-icon {width: 22px; height: 22px}
+  /* icona sopra e testo sotto: tutta la larghezza al testo, su una riga, stessa misura per tutte */
   .tp-home .tp-shortcuts button {
-    display: flex; flex-direction: row; justify-content: center; gap: 4px;
-    min-height: 0; height: clamp(36px, calc(25dvh - 121px), 88px); padding: 3px;
-    white-space: nowrap; overflow: hidden; font-size: min(.75rem, 3.3vw);
+    display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px;
+    min-height: 0; height: clamp(54px, calc(25dvh - 121px), 88px); padding: 3px 2px;
+    white-space: nowrap; overflow: hidden; font-size: min(.9375rem, 3.9vw); line-height: 1.15;
   }
-  .tp-home .tp-shortcuts .tp-icon {width: 16px; height: 16px; flex: none; border-radius: 4px}
-  .tp-home .tp-shortcuts .tp-icon svg {width: 12px; height: 12px}
+  .tp-home .tp-shortcuts .tp-icon {width: 28px; height: 28px; flex: none; border-radius: 8px}
+  .tp-home .tp-shortcuts .tp-icon svg {width: 18px; height: 18px}
   .tp-calendar {padding: 3px; margin-inline: -4px}
   .tp-calendar-grid {gap: 3px}
   .tp-calendar .calendar-day {min-height: 82px}
@@ -10784,12 +10785,21 @@ function PayrollHistory({ rows, month }) {
     className: "history-number",
     children: value == null ? "\u2014" : oe(value)
   }, index));
+  const { scroller, more, measure } = useScrollMore([rows]);
   return h.jsxs("section", {
-    className: "rounded-2xl border border-gray-200 bg-white p-6 shadow-sm",
+    className: "rounded-2xl border border-gray-200 bg-white p-6 shadow-sm tp-history",
     children: [
-      h.jsx("h3", { className: "mb-4 text-base font-bold text-gray-900", children: "Resoconto Storico Buste Paga" }),
-      rows.length ? h.jsx("div", {
-        className: "overflow-x-auto",
+      h.jsxs("div", { className: "tp-analytics-head", children: [
+        h.jsx("h3", { className: "text-base font-bold text-gray-900", children: "Resoconto Storico Buste Paga" }),
+        rows.length > 0 && h.jsx("p", { className: "tp-analytics-hint", style: { visibility: more ? "visible" : "hidden" }, children: "Scorri \u2192" })
+      ] }),
+      rows.length ? h.jsx("div", { className: "tp-analytics-frame", "data-more": more, children: h.jsx("div", {
+        className: "tp-analytics-scroll",
+        ref: scroller,
+        onScroll: measure,
+        tabIndex: 0,
+        role: "region",
+        "aria-label": "Scorrimento storico buste paga",
         children: h.jsxs("table", {
           className: "payroll-history w-full text-sm",
           "aria-label": "Resoconto Storico Buste Paga",
@@ -10807,7 +10817,7 @@ function PayrollHistory({ rows, month }) {
             }) })
           ]
         })
-      }) : h.jsx("p", { className: "text-sm text-gray-500", children: "Nessuna busta con dati nell\u2019anno selezionato." }),
+      }) }) : h.jsx("p", { className: "text-sm text-gray-500", children: "Nessuna busta con dati nell\u2019anno selezionato." }),
       rows.some((row) => {
         var _a, _b;
         return ((_a = row.actual) == null ? void 0 : _a.actual_gross) == null || ((_b = row.actual) == null ? void 0 : _b.actual_net) == null;
@@ -11399,22 +11409,9 @@ function AnalyticsLabel({ text, short, expanded, onToggle }) {
     ]
   });
 }
-function DailyAnalytics({ entries, withFixedPay, withholdingRate }) {
-  var _a, _b;
+function useScrollMore(deps) {
   const scroller = V.useRef(null);
   const [more, setMore] = V.useState(false);
-  const [openLabels, setOpenLabels] = V.useState({});
-  const activeLabel = (column, field) => {
-    const active = openLabels[column];
-    return active && entries.some((entry) => entry.date === active.date && field(entry) === active.text) ? active : null;
-  };
-  const stationLabel = activeLabel("station", (entry) => workedStation(entry).trim());
-  const holidayLabel = activeLabel("holiday", (entry) => entry.holiday_name);
-  const stationWidth = Math.max(84, (_a = stationLabel == null ? void 0 : stationLabel.width) != null ? _a : 0);
-  const holidayWidth = Math.max(54, (_b = holidayLabel == null ? void 0 : holidayLabel.width) != null ? _b : 0);
-  function labelToggle(column, date, text, width) {
-    setOpenLabels((labels) => ({ ...labels, [column]: width ? { date, text, width } : null }));
-  }
   const measure = V.useCallback(() => {
     const node = scroller.current;
     setMore(Boolean(node && node.scrollWidth - node.clientWidth - node.scrollLeft > 1));
@@ -11428,9 +11425,26 @@ function DailyAnalytics({ entries, withFixedPay, withholdingRate }) {
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
-    observer.observe(node.firstElementChild);
+    if (node.firstElementChild) observer.observe(node.firstElementChild);
     return () => observer.disconnect();
-  }, [entries, measure]);
+  }, [...deps, measure]);
+  return { scroller, more, measure };
+}
+function DailyAnalytics({ entries, withFixedPay, withholdingRate }) {
+  var _a, _b;
+  const { scroller, more, measure } = useScrollMore([entries]);
+  const [openLabels, setOpenLabels] = V.useState({});
+  const activeLabel = (column, field) => {
+    const active = openLabels[column];
+    return active && entries.some((entry) => entry.date === active.date && field(entry) === active.text) ? active : null;
+  };
+  const stationLabel = activeLabel("station", (entry) => workedStation(entry).trim());
+  const holidayLabel = activeLabel("holiday", (entry) => entry.holiday_name);
+  const stationWidth = Math.max(84, (_a = stationLabel == null ? void 0 : stationLabel.width) != null ? _a : 0);
+  const holidayWidth = Math.max(54, (_b = holidayLabel == null ? void 0 : holidayLabel.width) != null ? _b : 0);
+  function labelToggle(column, date, text, width) {
+    setOpenLabels((labels) => ({ ...labels, [column]: width ? { date, text, width } : null }));
+  }
   return h.jsxs("section", { className: "tp-card tp-panel tp-analytics", children: [
     h.jsxs("div", { className: "tp-analytics-head", children: [
       h.jsx("h3", { className: "tp-section-title", children: "Tabella Analitica Giornaliera" }),
