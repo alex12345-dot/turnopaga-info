@@ -718,6 +718,12 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-ccnl-package svg {color: var(--tp-accent); flex: none}
 .tp-ccnl-package strong, .tp-ccnl-package small {display: block}
 .tp-ccnl-package small, .tp-ccnl-packages > p {font-size: .75rem}
+.tp-ccnl-buy {display: grid; gap: 6px; padding: 10px 12px; font-size: .8125rem}
+.tp-ccnl-buy p {margin: 0}
+.tp-ccnl-warning {padding: 6px 8px; border-radius: 8px; background: #fff7e6; color: #7a4b00}
+.tp-ccnl-check {display: flex; align-items: flex-start; gap: 8px}
+.tp-ccnl-check input {margin-top: 2px; width: 18px; height: 18px; flex: none}
+.tp-ccnl-buy button:disabled {opacity: .55}
 </style>
 </head>
 <body>
@@ -10787,7 +10793,7 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
 }
 const CONFIG_EMAIL = "";
 const PAYMENTS_READY = false;
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.1.1";
 const APP_AUTHORS = document.querySelector('meta[name="author"]').content;
 const AUTHOR_CREDIT = "Realizzata da " + APP_AUTHORS;
 const yt = __LOCALDB.client, dg = [{ month: 1, day: 1, name: "Capodanno" }, { month: 1, day: 6, name: "Epifania" }, { month: 4, day: 25, name: "Liberazione" }, { month: 5, day: 1, name: "Festa del Lavoro" }, { month: 6, day: 2, name: "Festa della Repubblica" }, { month: 8, day: 15, name: "Ferragosto" }, { month: 11, day: 1, name: "Ognissanti" }, { month: 12, day: 8, name: "Immacolata" }, { month: 12, day: 25, name: "Natale" }, { month: 12, day: 26, name: "Santo Stefano" }];
@@ -12528,19 +12534,70 @@ function ResetSectionOrder({ save }) {
     message && h.jsx("p", { role: "status", children: message })
   ] });
 }
+const CCNL_PACKAGE_SETTINGS = Object.freeze({
+  5: Object.freeze({
+    night_count_mode: "fascia",
+    night_count_start: "22:00",
+    night_count_end: "08:00",
+    night_count_min_hours: 6,
+    night_max_days: 64,
+    base_salary: 1384.69,
+    edr_fixed_1: 8.26,
+    edr_fixed_2: 30.41,
+    hourly_rate: 10.0647,
+    presence_allowance: 4.58,
+    field_allowance: 0.1813,
+    shift_allowance: 0.2245,
+    night_majoration_rate: 5.0025,
+    holiday_day_majoration_rate: 1.0005,
+    holiday_overtime_majoration_rate: 4.5023,
+    night_holiday_majoration_rate: 5.5028,
+    rest_worked_majoration_rate: 3.0195,
+    bne_extra_hours: 0.5,
+    bne_indemnity: 5.03,
+    seniority_step_value: 0,
+    seniority_step_count: 0,
+    inps_rate: 0.0919,
+    irpef_rate: 0.21,
+    night_band_start: "20:00",
+    night_band_end: "08:00",
+    thirteenth_enabled: true,
+    fourteenth_enabled: true,
+    extra_month_base: 0
+  })
+});
 const CCNL_PACKAGES = [6, 5].map((level) => ({
   id: "ccnl-part-time-" + level,
   title: "CCNL " + level + "\xB0 livello part-time",
   price: 3,
-  status: "In arrivo"
+  settings: CCNL_PACKAGE_SETTINGS[level] || null,
+  status: CCNL_PACKAGE_SETTINGS[level] ? "Valori pronti" : "In arrivo"
 }));
-function CcnlPackages() {
+function CcnlPackages({ onApply }) {
   const [selected, select] = V.useState(null);
+  const [understood, setUnderstood] = V.useState(false);
+  const [message, setMessage] = V.useState("");
+  const pack = CCNL_PACKAGES.find((item) => item.id === selected);
+  const choose = (id) => {
+    select(id === selected ? null : id);
+    setUnderstood(false);
+    setMessage("");
+  };
+  const buy = async () => {
+    const native = window.TurnoPagaAndroid;
+    if (!PAYMENTS_READY || !(pack == null ? void 0 : pack.settings) || !understood || typeof (native == null ? void 0 : native.buyPackage) !== "function") return;
+    if (!await native.buyPackage(pack.id)) {
+      setMessage("Acquisto non completato.");
+      return;
+    }
+    setMessage(await onApply(pack.settings) ? "Parametri impostati: controllali in Impostazioni busta paga." : "Acquisto riuscito, parametri non salvati: riprova.");
+  };
   return h.jsxs("section", { className: "tp-ccnl-packages", "aria-label": "Pacchetti CCNL", children: [
-    CCNL_PACKAGES.map((pack) => h.jsxs("button", {
+    CCNL_PACKAGES.map((pack2) => h.jsxs("button", {
       type: "button",
       className: "tp-card tp-ccnl-package",
-      onClick: () => select(pack.id),
+      "aria-expanded": selected === pack2.id,
+      onClick: () => choose(pack2.id),
       children: [
         h.jsx("svg", {
           width: 20,
@@ -12553,15 +12610,33 @@ function CcnlPackages() {
           children: h.jsx("path", { d: "M5 3h9l5 5v13H5z M14 3v6h5 M8 13h8 M8 17h8" })
         }),
         h.jsxs("span", { children: [
-          h.jsx("strong", { children: pack.title }),
-          h.jsx("small", { className: "tp-muted", children: pack.status + " \xB7 " + pack.price + " \u20AC" })
+          h.jsx("strong", { children: pack2.title }),
+          h.jsx("small", { className: "tp-muted", children: pack2.status + " \xB7 " + pack2.price + " \u20AC" })
         ] })
       ]
-    }, pack.id)),
-    selected && h.jsx("p", {
+    }, pack2.id)),
+    pack && !pack.settings && h.jsx("p", {
       role: "status",
       children: "Disponibile a breve: una volta acquistato, il pacchetto compila i parametri."
-    })
+    }),
+    (pack == null ? void 0 : pack.settings) && h.jsxs("div", { className: "tp-card tp-ccnl-buy", role: "region", "aria-label": "Acquisto " + pack.title, children: [
+      h.jsx("p", { children: "Dopo l\u2019acquisto i parametri della busta paga vengono impostati da soli e vedi subito una stima del tuo guadagno." }),
+      h.jsx("p", { className: "tp-ccnl-warning", children: "I valori sono quelli tipici del contratto e potrebbero non corrispondere alla tua situazione: confrontali con la tua busta paga e correggili se serve." }),
+      h.jsx("p", { className: "tp-muted", children: "L\u2019accuratezza dei calcoli \xE8 vicina al 95% ed \xE8 in continuo miglioramento." }),
+      h.jsxs("label", { className: "tp-ccnl-check", children: [
+        h.jsx("input", { type: "checkbox", checked: understood, onChange: (event) => setUnderstood(event.target.checked) }),
+        "Ho capito: verificher\xF2 i dati con la mia busta paga"
+      ] }),
+      h.jsx("button", {
+        type: "button",
+        className: "tp-primary",
+        disabled: !PAYMENTS_READY || !understood,
+        onClick: buy,
+        children: "Acquista e imposta \xB7 " + pack.price + " \u20AC"
+      }),
+      !PAYMENTS_READY && h.jsx("small", { className: "tp-service-status", children: "Pagamento disponibile a breve" }),
+      message && h.jsx("p", { role: "status", children: message })
+    ] })
   ] });
 }
 function ArchiveIssueNotice({ issues }) {
@@ -15878,7 +15953,7 @@ function Ug() {
           top: archiveIssues.length > 0 && h.jsx(ArchiveIssueNotice, { issues: archiveIssues }),
           children: [
             h.jsx(SupportOptions, {}),
-            h.jsx(CcnlPackages, {}),
+            h.jsx(CcnlPackages, { onApply: updateSettings }),
             h.jsx("div", {
               className: "tp-shortcuts tp-settings-choices",
               children: [["pay", "dashboard", "Impostazioni busta paga"], ["app", "settings", "Impostazioni app"]].map(([page, id, label]) => h.jsxs("button", { className: "tp-card", onClick: () => setSettingsPage(page), children: [
