@@ -318,9 +318,18 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 [data-type=riposo] {--shift-bg:#cbd2df; --shift-text:#36465c; --shift-edge:#68778f}
 [data-type=ferie] {--shift-bg:#aee4ad; --shift-text:#23522a; --shift-edge:#4f8e51}
 [data-type=festivo] {--shift-bg:#eabaf7; --shift-text:#5e2e75; --shift-edge:#9251a6}
-:is([data-type=assenza], [data-type=malattia]) {--shift-bg:#ffc0cf; --shift-text:#782640; --shift-edge:#ab4968}
+[data-type=assenza], [data-type=malattia] {--shift-bg:#ffc0cf; --shift-text:#782640; --shift-edge:#ab4968}
+.tp-day-part {
+  display: inline-block; align-self: flex-start; max-width: 100%; padding: 2px 3px; border-radius: 4px;
+  background: var(--part-bg); color: var(--part-text); white-space: nowrap; font-size: .75rem; font-weight: 750; line-height: 1.15;
+}
+[data-part=mattina] {--part-bg:#ffe23d; --part-text:#453400}
+[data-part=centrale] {--part-bg:#c2410c; --part-text:#fff}
+[data-part=pomeriggio] {--part-bg:#6b21a8; --part-text:#fff}
+.tp-calendar .tp-day-part {font-size: .625rem}
 .tp-quick-fill {display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: 6px}
 .tp-quick-fill-types {display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; padding: 2px}
+.tp-quick-fill-parts {grid-column: 1 / -1}
 .tp-quick-fill-types:focus-visible {outline: 2px solid var(--tp-accent); outline-offset: -2px}
 .tp-quick-fill-types button {
   display: grid;
@@ -667,7 +676,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   [data-type=riposo] {--shift-bg:#2d3e56; --shift-text:#d6e2f2}
   [data-type=ferie] {--shift-bg:#204638; --shift-text:#b5efd5}
   [data-type=festivo] {--shift-bg:#412f63; --shift-text:#ead8ff}
-  [data-type=assenza] {--shift-bg:#532d42; --shift-text:#ffc9d9}
+  [data-type=assenza], [data-type=malattia] {--shift-bg:#532d42; --shift-text:#ffc9d9}
   .tp-calendar .tp-holiday-name {color: #ffbfcc}
 }
 
@@ -816,8 +825,9 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     seniority_step_value: 0,
     seniority_step_count: 0
   };
-  var TABLES = ["settings", "daily_entries", "monthly_records", "extra_items", "shift_patterns", "shift_wishes"];
-  var SHIFT_TYPES = ["6h", "7h", "8h", "8h_bne", "riposo", "ferie", "festivo", "assenza"];
+  var TABLES = ["settings", "daily_entries", "monthly_records", "extra_items", "shift_patterns", "shift_wishes", "day_parts"];
+  var SHIFT_TYPES = ["6h", "7h", "8h", "8h_bne", "riposo", "ferie", "festivo", "assenza", "malattia"];
+  var DAY_PARTS = ["mattina", "centrale", "pomeriggio"];
   var CLOCK_TIME = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
   var STORED_TIME = /^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$/;
   var MAX_AMOUNT = 1e6;
@@ -880,7 +890,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   function migrate(db) {
     if (!isObj(db) || !Array.isArray(db.settings)) return false;
     var changed = false;
-    for (var table of ["shift_patterns", "shift_wishes"]) {
+    for (var table of ["shift_patterns", "shift_wishes", "day_parts"]) {
       if (Object.prototype.hasOwnProperty.call(db, table)) continue;
       db[table] = [];
       changed = true;
@@ -979,6 +989,11 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   }
   function rowProblem(table, row) {
     var _a, _b;
+    if (table === "day_parts") {
+      if (typeof row.id !== "string" || !row.id.trim()) return "ID dell\u2019appunto non valido";
+      if (!row.date || !validHireDate(row.date)) return "data dell\u2019appunto non valida";
+      return DAY_PARTS.includes(row.part) ? "" : "appunto del giorno non valido";
+    }
     for (var key of TIMESTAMPS) {
       if (key in row && !validTimestamp(row[key])) return key + " non valido";
     }
@@ -1010,7 +1025,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     }
     if (table === "daily_entries") {
       if (!row.date || !validHireDate(row.date)) return "data del turno non valida";
-      if (!SHIFT_TYPES.includes(row.shift_type) && row.shift_type !== "malattia") return "tipo di turno non valido";
+      if (!SHIFT_TYPES.includes(row.shift_type)) return "tipo di turno non valido";
       for (var key of DAY_HOURS) {
         if (!numberIn(row[key], 0, 24)) return key + " deve essere un numero da 0 a 24";
       }
@@ -1073,6 +1088,9 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     if (!uniq(db.shift_wishes, function(r) {
       return r.date;
     })) return "due desideri nello stesso giorno";
+    if (!uniq(db.day_parts, function(r) {
+      return r.date;
+    })) return "due appunti nello stesso giorno";
     if (!uniq(db.monthly_records, function(r) {
       return r.year + "-" + r.month;
     })) return "due buste paga per lo stesso mese";
@@ -1108,7 +1126,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
       return reason;
     if (table === "monthly_records" && (!typed(["year", "month"], "number") || !typed(ACTUAL_AMOUNTS, "number", true) || !validActualTicketsCount(row.actual_tickets_count))) return reason;
     if (table === "extra_items" && (!typed(["name"], "string") || !typed(["is_percentage"], "boolean") || !numeric(["amount"]) || "sort_order" in row && !numeric(["sort_order"]))) return reason;
-    if (table === "shift_patterns" || table === "shift_wishes") return reason;
+    if (table === "shift_patterns" || table === "shift_wishes" || table === "day_parts") return reason;
     return "";
   }
   function validRecovery(recovery) {
@@ -1122,12 +1140,13 @@ body {background: var(--tp-bg); color: var(--tp-text)}
       monthly_records: "Busta",
       extra_items: "Voce extra",
       shift_patterns: "Schema turni",
-      shift_wishes: "Desiderio"
+      shift_wishes: "Desiderio",
+      day_parts: "Appunto del giorno"
     };
     for (var table of TABLES) {
       var usable = [];
       for (var row of db[table]) {
-        var label = labels[table] + " (" + (table === "daily_entries" ? row.date : row.id) + ")";
+        var label = labels[table] + " (" + (table === "daily_entries" || table === "day_parts" ? row.date : row.id) + ")";
         var warn = (message) => notices.push({ message: label + " \u2014 " + message });
         if (table === "extra_items" && typeof row.name === "string" && !row.name.trim()) {
           row.name = "Voce senza nome";
@@ -1154,7 +1173,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
           }
         }
         var reason = allowLegacyValues && table !== "settings" ? rowProblem(table, row) : "";
-        if (reason) notices.push({ message: label + " messa da parte: " + reason, table, row });
+        if (reason) notices.push({ message: label + (table === "day_parts" ? " messo" : " messa") + " da parte: " + reason, table, row });
         else usable.push(row);
       }
       db[table] = usable;
@@ -1443,9 +1462,9 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     this.single = true;
     return this;
   };
-  P.run = function() {
+  P.run = function(transaction) {
     var _a, _b, _c, _d, _e, _f, _g;
-    var db = load(), rows = db[this.t], self = this, out, t = now(), before;
+    var db = transaction != null ? transaction : load(), rows = db[this.t], self = this, out, t = now(), before;
     if (!rows) throw new Error("Tabella sconosciuta: " + this.t);
     function match(r2) {
       return self.filters.every(function(f) {
@@ -1475,7 +1494,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
       if (((_d = db.calendar_import) == null ? void 0 : _d.id) !== batch.id)
         throw new Error("L\u2019importazione \xE8 cambiata in un\u2019altra scheda.");
     }
-    if (this.t === "daily_entries" && ((_e = this.opts) == null ? void 0 : _e.replace) && rows.some((row2) => row2.id === this.payload.id && row2.date !== this.payload.date)) {
+    if ((this.t === "daily_entries" || this.t === "day_parts") && ((_e = this.opts) == null ? void 0 : _e.replace) && rows.some((row2) => row2.id === this.payload.id && row2.date !== this.payload.date)) {
       throw new Error("Impossibile annullare: un altro giorno usa gi\xE0 lo stesso ID.");
     }
     var dup = this.op === "insert" && this.t === "daily_entries" && rows.find(function(x) {
@@ -1485,7 +1504,10 @@ body {background: var(--tp-bg); color: var(--tp-text)}
       Object.assign(dup, this.payload, { updated_at: t });
       out = [dup];
     } else if (this.op === "insert") {
-      var r = ((_f = this.opts) == null ? void 0 : _f.replace) ? this.payload : Object.assign({ id: uid(), created_at: t, updated_at: t }, this.payload);
+      var r = ((_f = this.opts) == null ? void 0 : _f.replace) ? this.payload : Object.assign(
+        this.t === "day_parts" ? { id: uid() } : { id: uid(), created_at: t, updated_at: t },
+        this.payload
+      );
       if (this.t === "extra_items" && r.sort_order == null)
         r.sort_order = rows.reduce(function(m, x) {
           return Math.max(m, x.sort_order || 0);
@@ -1512,9 +1534,11 @@ body {background: var(--tp-bg); color: var(--tp-text)}
           return r2[k2] === p[k2];
         });
       });
-      if (ex) Object.assign(ex, p, { updated_at: t });
+      var timestamps = this.t === "day_parts" ? {} : { updated_at: t };
+      if (ex) Object.assign(ex, p, timestamps);
       else {
-        ex = Object.assign({ id: uid(), created_at: t, updated_at: t }, p);
+        var defaults = this.t === "day_parts" ? { id: uid() } : { id: uid(), created_at: t, updated_at: t };
+        ex = Object.assign(defaults, p);
         rows.push(ex);
       }
       out = [ex];
@@ -1533,8 +1557,10 @@ body {background: var(--tp-bg); color: var(--tp-text)}
       }
       if (this.t === "shift_wishes" && (!uniq(db.shift_wishes, (row2) => row2.date) || !uniq(db.shift_wishes, (row2) => row2.id)))
         throw new Error("Desiderio gi\xE0 presente.");
+      if (this.t === "day_parts" && (!uniq(db.day_parts, (row2) => row2.date) || !uniq(db.day_parts, (row2) => row2.id)))
+        throw new Error("Appunto del giorno gi\xE0 presente.");
       if (this.calendarBatch) db.calendar_import.days.push({ before: before != null ? before : null, after: out[0] });
-      save(db);
+      if (!transaction) save(db);
     }
     if (this.ord) {
       var k = this.ord.k, s = this.ord.asc ? 1 : -1;
@@ -1585,6 +1611,14 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     },
     appearancePresets: APPEARANCE_PRESETS,
     sectionGroups: SECTION_GROUPS,
+    writeBrushDay: function(queries) {
+      return withArchiveLock(function() {
+        var db = load();
+        var saved = Object.fromEntries(queries.map(([key, query]) => [key, query.run(db)]));
+        if (queries.some(([, query]) => query.op !== "select")) save(db);
+        return saved;
+      }, true);
+    },
     applyShiftPattern: function(entries, overwrite) {
       return withArchiveLock(function() {
         var _a, _b;
@@ -10800,7 +10834,8 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
   };
 }
 const CONFIG_EMAIL = "";
-const APP_VERSION = "1.1.4";
+const HELP_EMAIL = "segnalazioni.store@gmail.com";
+const APP_VERSION = "1.1.5";
 const APP_AUTHORS = document.querySelector('meta[name="author"]').content;
 const AUTHOR_CREDIT = "Realizzata da " + APP_AUTHORS;
 const yt = __LOCALDB.client, dg = [{ month: 1, day: 1, name: "Capodanno" }, { month: 1, day: 6, name: "Epifania" }, { month: 4, day: 25, name: "Liberazione" }, { month: 5, day: 1, name: "Festa del Lavoro" }, { month: 6, day: 2, name: "Festa della Repubblica" }, { month: 8, day: 15, name: "Ferragosto" }, { month: 11, day: 1, name: "Ognissanti" }, { month: 12, day: 8, name: "Immacolata" }, { month: 12, day: 25, name: "Natale" }, { month: 12, day: 26, name: "Santo Stefano" }];
@@ -11016,7 +11051,7 @@ function countNightDays(entries, settings, year) {
   return entries.filter((entry) => {
     if (!entry.date.startsWith(year + "-")) return false;
     if (settings.night_count_mode === "turni") return settings.night_count_types.includes(entry.shift_type);
-    if (entry.is_ferie || entry.is_absent || !(Number(entry.total_hours) > 0) || typeof entry.start_time !== "string" || typeof entry.end_time !== "string") return false;
+    if (entry.is_ferie || entry.is_absent || entry.shift_type === "malattia" || !(Number(entry.total_hours) > 0) || typeof entry.start_time !== "string" || typeof entry.end_time !== "string") return false;
     const { night } = romeShiftTimes(entry.date, entry.start_time, entry.end_time, entry.total_hours, band);
     return boundedNightHours(night, entry.total_hours) >= settings.night_count_min_hours;
   }).length;
@@ -11145,6 +11180,8 @@ function fo(a) {
       return "Festivo";
     case "assenza":
       return "Assenza";
+    case "malattia":
+      return "Malattia";
   }
 }
 function nh(a) {
@@ -11164,8 +11201,12 @@ function nh(a) {
     case "festivo":
       return "bg-purple-100 text-purple-800 border-purple-300";
     case "assenza":
+    case "malattia":
       return "bg-red-100 text-red-700 border-red-300";
   }
+}
+function hasDayBaseShare(entry) {
+  return entry.ticket_eligible || entry.shift_type === "malattia";
 }
 function oe(a) {
   return new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(a);
@@ -11212,6 +11253,17 @@ function _g() {
   }, [a]);
   return { settings: a, loading: s, error: l, updateSettings: m, reload: f };
 }
+function dayWriteQuery(table, date, draft, previous, { check = false, restore = false, calendarBatch } = {}) {
+  const query = yt.from(table);
+  if (check) query.expectDay(date, previous);
+  if (calendarBatch) query.recordCalendarImport(calendarBatch);
+  if (!draft) return (previous ? query.delete().eq("id", previous.id) : query.select().eq("date", date)).maybeSingle();
+  if (previous) {
+    const row = restore || table === "day_parts" ? draft : { ...draft, updated_at: (/* @__PURE__ */ new Date()).toISOString() };
+    return query.update(row, { replace: restore }).eq("id", previous.id).select().maybeSingle();
+  }
+  return query.insert(restore ? draft : { date, ...draft }, { replace: restore }).select().maybeSingle();
+}
 function xg() {
   const [s, o] = V.useState([]), [l, c] = V.useState(true), [f, m] = V.useState(null), g = V.useCallback(async () => {
     const { data: P, error: J } = await yt.from("daily_entries").select("*").order("date", { ascending: true });
@@ -11221,29 +11273,23 @@ function xg() {
   V.useEffect(() => {
     g();
   }, [g]);
-  const writeEntry = V.useCallback(async (date, draft, previous, { check = false, restore = false, calendarBatch } = {}) => {
-    if (!draft && !previous) return { entry: null, error: null };
-    const query = yt.from("daily_entries");
-    if (check) query.expectDay(date, previous);
-    if (calendarBatch) query.recordCalendarImport(calendarBatch);
-    if (!draft) query.delete().eq("id", previous.id);
-    else if (previous) {
-      const row = restore ? draft : { ...draft, updated_at: (/* @__PURE__ */ new Date()).toISOString() };
-      query.update(row, { replace: restore }).eq("id", previous.id).select().maybeSingle();
-    } else query.insert(restore ? draft : { date, ...draft }, { replace: restore }).select().maybeSingle();
-    const { data, error } = await query;
-    if (error) {
-      m(error.message);
-      return { entry: null, error: error.message };
-    }
-    const entry = draft ? data : null;
+  const replaceDay = V.useCallback((date, entry) => {
     o((rows) => {
       const others = rows.filter((row) => row.date !== date);
       return entry ? [...others, entry].sort((a, b) => a.date.localeCompare(b.date)) : others;
     });
-    return { entry, error: null };
   }, []);
-  return { entries: s, loading: l, error: f, writeEntry, reload: g, replaceEntries: o };
+  const writeEntry = V.useCallback(async (date, draft, previous, options) => {
+    if (!draft && !previous) return { entry: null, error: null };
+    const { data, error } = await dayWriteQuery("daily_entries", date, draft, previous, options);
+    if (error) {
+      m(error.message);
+      return { entry: null, error: error.message };
+    }
+    replaceDay(date, data);
+    return { entry: data, error: null };
+  }, [replaceDay]);
+  return { entries: s, loading: l, error: f, writeEntry, reload: g, replaceEntries: o, replaceDay };
 }
 function useShiftWishes() {
   const [wishes, setWishes] = V.useState(() => /* @__PURE__ */ new Map());
@@ -11269,6 +11315,26 @@ function useShiftWishes() {
     };
   };
   return { wishes, saveWish: save };
+}
+function useDayParts() {
+  const [dayParts, setDayParts] = V.useState(() => /* @__PURE__ */ new Map());
+  const [loading, setLoading] = V.useState(true);
+  const refresh = V.useCallback(async () => {
+    const { data } = await yt.from("day_parts").select("*");
+    if (data) setDayParts(new Map(data.map((row) => [row.date, row])));
+    setLoading(false);
+  }, []);
+  V.useEffect(() => {
+    refresh();
+  }, [refresh]);
+  useArchiveChanges(refresh);
+  const replacePart = (date, row) => setDayParts((current) => {
+    const next = new Map(current);
+    if (row) next.set(date, row);
+    else next.delete(date);
+    return next;
+  });
+  return { dayParts, loading, replacePart };
 }
 function usePayrollRecords() {
   const [records, setRecords] = V.useState([]);
@@ -11386,7 +11452,7 @@ function calendarCells(year, month) {
     return number >= 1 && number <= count ? number : null;
   });
 }
-function Pg({ year, month, entries, wishes, settings, calculation, onDayClick, onMonthSwipe, todayKey }) {
+function Pg({ year, month, entries, wishes, dayParts, settings, calculation, onDayClick, onMonthSwipe, todayKey }) {
   const touchStart = V.useRef(null);
   const count = lo(year, month);
   const byDate = new Map(entries.map((entry) => [entry.date, entry]));
@@ -11415,20 +11481,21 @@ function Pg({ year, month, entries, wishes, settings, calculation, onDayClick, o
     children: [
       Ng.map((label) => h.jsx("span", { className: "tp-weekday", children: label }, label)),
       calendarCells(year, month).map((number, index) => {
-        var _a, _b;
+        var _a, _b, _c;
         if (!number) return h.jsx("div", { "aria-hidden": true }, "empty-" + index);
         const date = vg(year, month, number);
         const today = date === todayKey;
         const entry = (_a = byDate.get(date)) != null ? _a : null;
+        const part = (_b = dayParts.get(date)) != null ? _b : null;
         const holiday = mo(date, year);
         const shift = entry && Oh(entry, settings);
         const worked = shift && !["riposo", "ferie", "assenza"].includes(entry.shift_type) && shift.total_hours > 0;
-        const gross = worked ? fixed + shift.daily_gross : 0;
+        const gross = worked || (entry == null ? void 0 : entry.shift_type) === "malattia" ? fixed + shift.daily_gross : 0;
         const time = entry && Cg(entry.start_time, entry.end_time);
         const station = (entry == null ? void 0 : entry.work_station) ? String(entry.work_station) : "";
         return h.jsxs("button", {
           className: jg("calendar-day", today && "calendar-today", holiday && "tp-weekend"),
-          onClick: () => onDayClick(date, entry),
+          onClick: () => onDayClick(date, entry, part),
           "aria-current": today ? "date" : void 0,
           "data-date": date,
           "data-type": entry == null ? void 0 : entry.shift_type,
@@ -11439,6 +11506,7 @@ function Pg({ year, month, entries, wishes, settings, calculation, onDayClick, o
               today && h.jsx("span", { className: "today-label", children: "Oggi" })
             ] }),
             entry && h.jsx(ShiftChip, { type: entry.shift_type }),
+            part && h.jsx(DayPartChip, { part: part.part, compact: true }),
             worked && time && h.jsxs("span", { className: "tp-cell-time tp-cell-line", title: time, children: [
               h.jsx("span", { children: entry.start_time.slice(0, 5) }),
               h.jsx("span", { className: "tp-time-separator", children: "\u2013" }),
@@ -11447,7 +11515,7 @@ function Pg({ year, month, entries, wishes, settings, calculation, onDayClick, o
             holiday && holiday.name !== "Domenica" && h.jsx(CalendarLabel, {
               className: "tp-cell-line tp-holiday-name",
               text: holiday.name,
-              short: (_b = shortCalendarHoliday[holiday.name]) != null ? _b : holiday.name
+              short: (_c = shortCalendarHoliday[holiday.name]) != null ? _c : holiday.name
             }),
             station && h.jsx(CalendarLabel, {
               className: "tp-cell-line tp-cell-wrap",
@@ -11626,7 +11694,7 @@ function DailyAnalytics({ entries, withFixedPay, withholdingRate }) {
               }, label))
             }) }),
             h.jsx("tbody", { children: entries.map((entry) => {
-              const gross = !entry.is_ferie && !entry.is_absent && entry.total_hours > 0 ? withFixedPay(entry.daily_gross) : entry.daily_gross;
+              const gross = hasDayBaseShare(entry) ? withFixedPay(entry.daily_gross) : entry.daily_gross;
               const net = gross * (1 - withholdingRate);
               const station = workedStation(entry).trim();
               const holiday = entry.holiday_name;
@@ -11788,7 +11856,9 @@ function NightHoursWheel({ value, totalHours, onChange }) {
     keepStepOffset: true
   });
 }
-const Ag = ["1B", "1A", "Imbarchi", "TRN", "FMN"], Ig = ["6h", "7h", "8h", "8h_bne", "riposo", "ferie", "festivo", "assenza"], ih = ["6h", "7h", "8h", "8h_bne"];
+const Ag = ["1B", "1A", "Imbarchi", "TRN", "FMN"], Ig = ["6h", "7h", "8h", "8h_bne", "riposo", "ferie", "festivo", "malattia"], ih = ["6h", "7h", "8h", "8h_bne"];
+const shiftChoices = (currentTypes) => currentTypes.includes("assenza") ? [...Ig, "assenza"] : Ig;
+const isDayOff = (type) => ["ferie", "assenza", "malattia"].includes(type);
 function fl(a, r) {
   const [s, o] = a.split(":").map(Number), l = s * 60 + o + r, c = Math.floor(l / 60) % 24, f = l % 60;
   return `${String(c).padStart(2, "0")}:${String(f).padStart(2, "0")}`;
@@ -11823,6 +11893,19 @@ function dayTypeDefaults(type, holiday, settings, start, end, night, auto) {
   };
 }
 function dayDraft(values) {
+  if (values.shift_type === "malattia") return {
+    ...values,
+    start_time: null,
+    end_time: null,
+    total_hours: 0,
+    night_hours: 0,
+    is_bne: false,
+    is_absent: false,
+    is_ferie: false,
+    is_rest_worked: false,
+    rest_worked_type: null,
+    work_station: null
+  };
   const timed = ih.includes(values.shift_type) || values.shift_type === "riposo" && values.is_rest_worked;
   return {
     ...values,
@@ -11836,8 +11919,8 @@ function workedTypeFromHours(hours) {
   const rounded = Math.round(hours * 2) / 2;
   return rounded <= 6 ? "6h" : rounded <= 7 ? "7h" : "8h";
 }
-function DayTypeChips({ selected, onSelect }) {
-  return h.jsx("div", { className: "tp-day-types", children: Ig.map((type) => h.jsx("button", {
+function DayTypeChips({ selected, onSelect, initialType }) {
+  return h.jsx("div", { className: "tp-day-types", children: shiftChoices([initialType]).map((type) => h.jsx("button", {
     type: "button",
     "data-type": type,
     "data-off": ih.includes(type) ? void 0 : "",
@@ -11887,6 +11970,7 @@ function $g({
   dailyBaseShare: o,
   dailySeniorityShare: l,
   dailyExtrasShare: c,
+  showWorkedShare,
   savedStations: f,
   frequentShifts: m = [],
   wish,
@@ -11935,7 +12019,7 @@ function $g({
   }
   const defaults = dayEditorValues(a);
   const initialType = a ? sharedShiftType(a) : "6h";
-  const daysOff = initialType === "ferie" || initialType === "assenza";
+  const daysOff = isDayOff(initialType);
   const [editedTimes, setEditedTimes] = V.useState(false);
   const [editedStation, setEditedStation] = V.useState(false);
   const w = f ? Object.entries(f).sort((q, Ue) => Ue[1] - q[1]).map(([q]) => q) : [], k = [.../* @__PURE__ */ new Set([...w, ...Ag])];
@@ -11959,7 +12043,7 @@ function $g({
     T(q);
     L(type.is_bne);
     le(type.is_holiday);
-    if (q === "ferie" || q === "assenza") he(false);
+    if (isDayOff(q)) he(false);
     setDayHours(q === "riposo" && ye ? 8 : type.total_hours);
   };
   function setDayHours(hours) {
@@ -12031,7 +12115,7 @@ function $g({
     rest_worked_type: ke,
     is_holiday: $e,
     is_ferie: N === "ferie",
-    is_absent: N === "assenza" || N === "malattia" && Boolean(a == null ? void 0 : a.is_absent),
+    is_absent: N === "assenza",
     ...editedStation || ae.trim() ? { work_station: ae.trim() || S || null } : {},
     notes: fe || null
   });
@@ -12091,7 +12175,8 @@ function $g({
   const nr = Math.max(0, estimate.total_hours - 6), rr = estimate.regular_pay, sr = estimate.night_majoration_pay;
   const Pn = estimate.holiday_majoration_pay, ir = estimate.rest_worked_majoration_pay, or = estimate.presence_allowance;
   const ar = estimate.field_allowance, On = estimate.shift_allowance, rn = estimate.bne_extra_pay + estimate.bne_indemnity;
-  const Rn = estimate.ticket_eligible ? o : 0, zt = estimate.ticket_eligible ? l : 0, Dt = estimate.ticket_eligible ? c : 0;
+  const paidDay = estimate.shift_type === "malattia" || showWorkedShare && estimate.ticket_eligible;
+  const Rn = paidDay ? o : 0, zt = paidDay ? l : 0, Dt = paidDay ? c : 0;
   const An = estimate.daily_gross + Rn + zt + Dt;
   const Vs = An * (1 - s.inps_rate - s.irpef_rate * Math.max(0, 1 - (Rn + zt + Dt) / Math.max(An, 0.01)));
   return h.jsxs("dialog", {
@@ -12211,7 +12296,7 @@ function $g({
           Ee && Ee.name !== "Domenica" && h.jsx("p", { className: "tp-muted text-sm", children: Ee.name }),
           h.jsxs("div", { children: [
             h.jsx("label", { className: "mb-2 block text-sm font-medium text-gray-700", children: "Tipologia turno" }),
-            h.jsx(DayTypeChips, { selected: [N], onSelect: Bs })
+            h.jsx(DayTypeChips, { selected: [N], onSelect: Bs, initialType })
           ] }),
           h.jsx(QuickDayShifts, { shifts: Ve, start: O, end: J, onSelect: er }),
           re && h.jsx(DayTimeWheels, {
@@ -12284,7 +12369,7 @@ function $g({
             ] })
           ] }),
           re && h.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [h.jsx(El, { value: U, onChange: Kr, min: 0, max: 12, step: 0.5, format: (q) => `${dt(q, 3)} h`, label: "Ore totali", compact: true, includeCurrentValue: true }), h.jsx(NightHoursWheel, { value: nightHours, totalHours: U, onChange: I })] }),
-          h.jsxs("div", { className: "space-y-2", children: [h.jsx("label", { className: "block text-sm font-medium text-gray-700", children: "Flag e maggiorazioni" }), h.jsxs("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [h.jsxs("label", { className: "flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2", children: [h.jsx("input", { type: "checkbox", checked: ne, onChange: (q) => L(q.target.checked), className: "h-4 w-4 rounded text-blue-600 focus:ring-blue-500" }), h.jsx("span", { className: "text-sm text-gray-700", children: "BNE (pausa non effettuata)" })] }), h.jsxs("label", { className: "flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2", children: [h.jsx("input", { type: "checkbox", checked: $e, onChange: (q) => le(q.target.checked), className: "h-4 w-4 rounded text-blue-600 focus:ring-blue-500" }), h.jsx("span", { className: "text-sm text-gray-700", children: "Festivo" })] }), h.jsxs("label", { className: "flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2", children: [h.jsx("input", { type: "checkbox", checked: ye, onChange: (q) => changeRestWorked(q.target.checked), className: "h-4 w-4 rounded text-blue-600 focus:ring-blue-500" }), h.jsx("span", { className: "text-sm text-gray-700", children: "Riposo saltato" })] }), ye && h.jsxs("select", { value: ke, onChange: (q) => Ae(q.target.value), className: "rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700", children: [h.jsx("option", { value: "R1", children: "R1" }), h.jsx("option", { value: "R2", children: "R2" })] })] })] }),
+          h.jsxs("div", { className: "space-y-2", children: [h.jsx("label", { className: "block text-sm font-medium text-gray-700", children: "Flag e maggiorazioni" }), h.jsxs("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [h.jsxs("label", { className: "flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2", children: [h.jsx("input", { type: "checkbox", checked: ne, disabled: N === "malattia", onChange: (q) => L(q.target.checked), className: "h-4 w-4 rounded text-blue-600 focus:ring-blue-500" }), h.jsx("span", { className: "text-sm text-gray-700", children: "BNE (pausa non effettuata)" })] }), h.jsxs("label", { className: "flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2", children: [h.jsx("input", { type: "checkbox", checked: $e, onChange: (q) => le(q.target.checked), className: "h-4 w-4 rounded text-blue-600 focus:ring-blue-500" }), h.jsx("span", { className: "text-sm text-gray-700", children: "Festivo" })] }), h.jsxs("label", { className: "flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2", children: [h.jsx("input", { type: "checkbox", checked: ye, disabled: N === "malattia", onChange: (q) => changeRestWorked(q.target.checked), className: "h-4 w-4 rounded text-blue-600 focus:ring-blue-500" }), h.jsx("span", { className: "text-sm text-gray-700", children: "Riposo saltato" })] }), ye && h.jsxs("select", { value: ke, onChange: (q) => Ae(q.target.value), className: "rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700", children: [h.jsx("option", { value: "R1", children: "R1" }), h.jsx("option", { value: "R2", children: "R2" })] })] })] }),
           h.jsxs("div", { children: [h.jsx("label", { className: "mb-1.5 block text-sm font-medium text-gray-700", children: "Note" }), h.jsx("textarea", { value: fe, onChange: (q) => pe(q.target.value), rows: 2, className: "w-full rounded-lg border border-gray-200 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500", placeholder: "Note opzionali..." })] }),
           h.jsxs("div", { className: "rounded-xl bg-gradient-to-br from-blue-50 to-cyan-50 p-4", children: [h.jsxs("div", { className: "mb-3 flex items-center justify-between", children: [h.jsxs("div", { children: [h.jsx("p", { className: "text-xs font-medium uppercase tracking-wide text-blue-700", children: "Stima giornaliera completa" }), h.jsx("p", { className: "mt-0.5 text-2xl font-bold text-blue-900", children: oe(An) })] }), An > 0 && h.jsxs("div", { className: "text-right", children: [h.jsx("p", { className: "text-xs font-medium text-blue-600", children: "Netto stimato" }), h.jsx("p", { className: "text-lg font-bold text-blue-800", children: oe(Vs) })] })] }), An > 0 && h.jsxs("div", { className: "space-y-1 border-t border-blue-100 pt-2", children: [Rn > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Quota retribuzione fissa (base + EDR)" }), h.jsx("span", { className: "tabular-nums", children: oe(Rn) })] }), nr > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsxs("span", { children: ["Eccedenza ore (", nr, "h \xD7 tariffa)"] }), h.jsx("span", { className: "tabular-nums", children: oe(rr) })] }), estimate.night_hours > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsxs("span", { children: ["Maggiorazione notturna (", dt(estimate.night_hours, 2), " h)"] }), h.jsx("span", { className: "tabular-nums", children: oe(sr) })] }), Pn > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Maggiorazione festivo" }), h.jsx("span", { className: "tabular-nums", children: oe(Pn) })] }), ir > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Maggiorazione riposo saltato" }), h.jsx("span", { className: "tabular-nums", children: oe(ir) })] }), or > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Indennit\xE0 di presenza" }), h.jsx("span", { className: "tabular-nums", children: oe(or) })] }), ar > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Indennit\xE0 di campo" }), h.jsx("span", { className: "tabular-nums", children: oe(ar) })] }), On > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Indennit\xE0 turni" }), h.jsx("span", { className: "tabular-nums", children: oe(On) })] }), rn > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "BNE (ore extra + indennit\xE0)" }), h.jsx("span", { className: "tabular-nums", children: oe(rn) })] }), zt > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Scatti di anzianit\xE0 (quota)" }), h.jsx("span", { className: "tabular-nums", children: oe(zt) })] }), Dt > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Voci extra (quota)" }), h.jsx("span", { className: "tabular-nums", children: oe(Dt) })] })] })] })
         ]
@@ -12395,7 +12480,24 @@ function readAutoInput() {
     return {};
   }
 }
-function AutoParamsSettings({ hireDate, stepCount, changeHireDate, apply, wizard = false }) {
+function PayrollHelpLink() {
+  const subject = "TurnoPaga - Aiuto per impostare la busta paga";
+  const body = [
+    "Ciao, mi aiutate a impostare la busta paga in TurnoPaga?",
+    "",
+    "Contratto e livello:",
+    "Full-time o part-time:",
+    "Data di assunzione:",
+    "",
+    "(Facoltativo: allega una busta paga, coprendo nome, codice fiscale e IBAN.)"
+  ].join("\r\n");
+  return h.jsx("a", {
+    className: "action-button",
+    href: "mailto:" + HELP_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body),
+    children: "Aiutami a impostare la busta paga"
+  });
+}
+function AutoParamsSettings({ hireDate, stepCount, changeHireDate, apply }) {
   const saved = V.useMemo(readAutoInput, []);
   const [section, setSection] = V.useState(CCNL.sections[saved.section] ? saved.section : "gestori");
   const [status, setStatus] = V.useState(null);
@@ -12411,7 +12513,7 @@ function AutoParamsSettings({ hireDate, stepCount, changeHireDate, apply, wizard
   };
   const options = (entries) => entries.map(([value, label]) => h.jsx("option", { value, children: label }, value));
   const yesNo = options([["no", "No"], ["yes", "S\xEC"]]);
-  async function submit(event) {
+  function submit(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     try {
@@ -12437,12 +12539,8 @@ function AutoParamsSettings({ hireDate, stepCount, changeHireDate, apply, wizard
         }));
       } catch {
       }
-      if (wizard) {
-        if (!await apply(params)) setStatus({ error: true, text: "Salvataggio non riuscito. Riprova." });
-      } else {
-        apply(params);
-        setStatus({ text: "Parametri compilati. Controlla i valori e premi Salva." });
-      }
+      apply(params);
+      setStatus({ text: "Parametri compilati. Controlla i valori e premi Salva." });
     } catch (error) {
       setStatus({ error: true, text: error.message });
     }
@@ -12486,7 +12584,7 @@ function AutoParamsSettings({ hireDate, stepCount, changeHireDate, apply, wizard
         field("Scalo a pi\xF9 di 20 km dal centro citt\xE0?", "select", { name: "farAirport", defaultValue: saved.farAirport === "yes" ? "yes" : "no", children: yesNo })
       ] }),
       h.jsx("p", { className: "text-xs text-gray-500", children: "Con la RAL, la base mensile \xE8 ricavata in modo che il totale annuo (14 mensilit\xE0 con scatti, pi\xF9 l'EDR) torni alla RAL. Indica anche il livello per calcolare EDR e importo degli scatti. Se inserisci la data di assunzione, gli scatti si calcolano a bienni interi." }),
-      h.jsx("button", { type: "submit", className: "action-button", children: wizard ? "Salva e continua" : "Compila i parametri" }),
+      h.jsx("button", { type: "submit", className: "action-button", children: "Compila i parametri" }),
       status && h.jsx("p", {
         role: status.error ? "alert" : "status",
         className: status.error ? "text-sm text-red-700" : "text-sm text-gray-700",
@@ -12495,7 +12593,6 @@ function AutoParamsSettings({ hireDate, stepCount, changeHireDate, apply, wizard
       h.jsx("p", { className: "text-xs text-gray-500", children: `Valori indicativi da CCNL Trasporto Aereo (${contract.vigenza}). Controlla con la tua busta paga o chiedi la configurazione assistita. ${contract.fonte}. Minimi in vigore ${contract.decorrenzaMinimi}.` })
     ]
   });
-  if (wizard) return form;
   return h.jsx("div", { className: "support-options", children: h.jsxs("details", {
     className: "tp-card",
     children: [
@@ -12695,11 +12792,12 @@ function CcnlPackagePurchase({ pack, billing, onApply }) {
     feedback && h.jsx("p", { role: "status", children: feedback })
   ] });
 }
-function CcnlPackages({ billing, onApply }) {
+function CcnlPackages({ billing, onApply, fifthFirst = false }) {
   const [selected, select] = V.useState(null);
   const pack = CCNL_PACKAGES.find((item) => item.id === selected);
+  const offers = fifthFirst ? CCNL_PACKAGES.slice().reverse() : CCNL_PACKAGES;
   return h.jsxs("section", { className: "tp-ccnl-packages", "aria-label": "Pacchetti CCNL", children: [
-    CCNL_PACKAGES.map((offer) => h.jsxs("button", {
+    offers.map((offer) => h.jsxs("button", {
       type: "button",
       className: "tp-card tp-ccnl-package",
       "aria-expanded": selected === offer.id,
@@ -12865,7 +12963,7 @@ function NightCounterSettings({ settings, change, sectionRef }) {
         })
       ] }) : h.jsxs("fieldset", { className: "tp-choices", children: [
         h.jsx("legend", { children: "Tipi di turno da contare" }),
-        h.jsx("div", { className: "tp-fields", children: Ig.map((type) => h.jsxs("label", { children: [
+        h.jsx("div", { className: "tp-fields", children: shiftChoices(types).map((type) => h.jsxs("label", { children: [
           h.jsx("input", { type: "checkbox", checked: types.includes(type), onChange: (event) => change("night_count_types", event.target.checked ? [...types, type] : types.filter((item) => item !== type)) }),
           fo(type)
         ] }, type)) })
@@ -13510,11 +13608,12 @@ function entriesInPeriod(entries, { start, end }) {
   return entries.filter((entry) => entry.date >= start && entry.date <= end);
 }
 function sharedShiftType(entry) {
-  return entry.is_absent && entry.shift_type !== "malattia" ? "assenza" : entry.is_ferie ? "ferie" : entry.shift_type;
+  if (entry.shift_type === "malattia" || entry.shift_type === "assenza") return entry.shift_type;
+  return entry.is_absent ? "assenza" : entry.is_ferie ? "ferie" : entry.shift_type;
 }
 function sharedShiftLabel(type) {
   var _a;
-  return (_a = fo(type)) != null ? _a : type === "malattia" ? "Malattia" : "Turno";
+  return (_a = fo(type)) != null ? _a : "Turno";
 }
 function compactDate(key) {
   const [year, month, day] = key.split("-");
@@ -13694,11 +13793,15 @@ function PanelDialog({ title, close, children, fullScreen = false }) {
     ]
   });
 }
-function WelcomeWizard({ close, save }) {
+function WelcomeWizard({ close, save, billing }) {
   const [step, setStep] = V.useState(1);
-  const [hireDate, setHireDate] = V.useState("");
+  const applyPackage = V.useCallback(async (params) => {
+    const saved = await save({ ...params, onboarding_done: true });
+    if (saved) setStep(3);
+    return saved;
+  }, [save]);
   return h.jsx(PanelDialog, {
-    title: ["Benvenuto in TurnoPaga", "I tuoi parametri CCNL", "Pronto"][step - 1],
+    title: ["Benvenuto in TurnoPaga", "Imposta la busta paga", "Pronto"][step - 1],
     close,
     fullScreen: true,
     children: [
@@ -13708,17 +13811,12 @@ function WelcomeWizard({ close, save }) {
         h.jsx("p", { children: "Organizza i turni e consulta la stima della tua busta. I dati restano sul tuo telefono." }),
         h.jsx("button", { className: "action-button", onClick: () => setStep(2), children: "Inizia" })
       ] }, "welcome"),
-      step === 2 && h.jsx(AutoParamsSettings, {
-        wizard: true,
-        hireDate,
-        changeHireDate: setHireDate,
-        stepCount: 0,
-        apply: async (params) => {
-          const saved = await save({ ...params, hire_date: hireDate, onboarding_done: true });
-          if (saved) setStep(3);
-          return saved;
-        }
-      }, "params"),
+      step === 2 && h.jsxs("div", { className: "tp-flow", children: [
+        h.jsx("p", { children: "Scegli il tuo contratto oppure fatti aiutare da noi. Puoi farlo anche dopo, in Impostazioni." }),
+        h.jsx(CcnlPackages, { billing, onApply: applyPackage, fifthFirst: true }),
+        h.jsx(PayrollHelpLink, {}),
+        h.jsx("button", { className: "tp-secondary", onClick: close, children: "Continua senza impostare" })
+      ] }, "params"),
       step === 3 && h.jsxs("div", { className: "tp-welcome", children: [
         h.jsx("span", { className: "tp-welcome-icon", children: h.jsx(dh, { size: 32 }) }),
         h.jsx("p", { children: "Parametri salvati. Puoi modificarli in Impostazioni e aggiungere i turni dal calendario." }),
@@ -14065,9 +14163,10 @@ function calendarImportRows(events, range, settings) {
   }
   for (const { title, start, end, allDay, review } of events) {
     if (!calendarEventInWindow({ start, end, allDay }, window2)) continue;
+    const text = calendarSearchText(title);
+    const sick = text.includes("malattia");
     if (allDay) {
-      const text = calendarSearchText(title);
-      const type = text.includes("ferie") ? "ferie" : text.includes("riposo") ? "riposo" : /malattia|assenza|permesso/.test(text) ? "assenza" : null;
+      const type = sick ? "malattia" : text.includes("ferie") ? "ferie" : text.includes("riposo") ? "riposo" : /assenza|permesso/.test(text) ? "assenza" : null;
       for (let day = Math.max(start, window2.start); day < Math.min(end, window2.until); day += CALENDAR_DAY) {
         const date = new Date(day).toISOString().slice(0, 10);
         add({
@@ -14089,6 +14188,10 @@ function calendarImportRows(events, range, settings) {
       const elapsed = Math.min(to2 - from, CALENDAR_DAY);
       if (elapsed <= 0) {
         add({ date, start, title, review, detail: startTime, reason: "Durata mancante o non valida" });
+        continue;
+      }
+      if (sick) {
+        add({ date, start, title, review, detail: "Giornata di malattia", draft: entryFromPattern(date, { type: "malattia" }, settings) });
         continue;
       }
       const endTime = new Date(calendarWallTime(from + elapsed, CALENDAR_ZONE)).toISOString().slice(11, 16);
@@ -14787,7 +14890,7 @@ function ShiftPattern({ initialRange, entries, settings, patterns, addPattern, r
           className: "tp-input",
           value: step.type,
           onChange: (event) => changeStep(index, { type: event.target.value }),
-          children: Ig.map((type) => h.jsx("option", { value: type, children: fo(type) }, type))
+          children: shiftChoices([step.type]).map((type) => h.jsx("option", { value: type, children: fo(type) }, type))
         })] }),
         h.jsx("button", {
           type: "button",
@@ -14884,16 +14987,18 @@ const SECTION_COLORS = {
   stations: "amber",
   pattern: "rose"
 };
-const shiftLabel = (type) => {
-  var _a;
-  return (_a = { "8h_bne": "BNE", malattia: "Malattia" }[type]) != null ? _a : Rh(type) ? type : fo(type);
-};
+const shiftLabel = (type) => type === "8h_bne" ? "BNE" : Rh(type) ? type : fo(type);
 function sectionIcon(id) {
   if (id === "home") return h.jsx(HomeIcon, {});
   if (id === "pattern") return h.jsx(em, { size: 18 });
   return Ih[id].icon;
 }
 const shiftShortLabel = (type) => ({ riposo: "Rip", assenza: "Ass", ferie: "Fer", festivo: "Fest", malattia: "Mal" })[type];
+const DAY_PART_LABELS = {
+  mattina: ["Mattina", "Matt."],
+  centrale: ["Centrale", "Centr."],
+  pomeriggio: ["Pomeriggio", "Pom."]
+};
 const cellEuro = (value) => Math.round(value).toLocaleString("it-IT") + "\xA0\u20AC";
 function ShiftChip({ type, legend = false }) {
   var _a;
@@ -14904,6 +15009,20 @@ function ShiftChip({ type, legend = false }) {
     "data-type": type,
     title: (_a = fo(type)) != null ? _a : label,
     children: short ? [h.jsx("span", { className: "tp-label-full", children: label }, "f"), h.jsx("span", { className: "tp-label-short", "aria-hidden": "true", children: short }, "s")] : label
+  });
+}
+function DayPartChip({ part, compact = false }) {
+  const [label, short] = DAY_PART_LABELS[part];
+  return h.jsx("span", {
+    className: "tp-day-part",
+    "data-part": part,
+    title: label,
+    role: compact ? "img" : void 0,
+    "aria-label": compact ? label : void 0,
+    children: compact ? [
+      h.jsx("span", { className: "tp-label-full", "aria-hidden": "true", children: label }, "full"),
+      h.jsx("span", { className: "tp-label-short", "aria-hidden": "true", children: short }, "short")
+    ] : label
   });
 }
 function QuickFill({ type, select, undo, canUndo, writing, error }) {
@@ -14918,6 +15037,17 @@ function QuickFill({ type, select, undo, canUndo, writing, error }) {
       h.jsx("button", { "aria-pressed": type === "clear", onClick: () => select("clear"), children: "Cancella" })
     ] }),
     h.jsx("button", { className: "tp-secondary", disabled: !canUndo || writing, onClick: undo, children: "Annulla" }),
+    h.jsx("div", {
+      className: "tp-quick-fill-types tp-quick-fill-parts",
+      role: "group",
+      "aria-label": "Appunti del giorno",
+      children: Object.keys(DAY_PART_LABELS).map((part) => h.jsx("button", {
+        type: "button",
+        "aria-pressed": type === part,
+        onClick: () => select(part),
+        children: h.jsx(DayPartChip, { part })
+      }, part))
+    }),
     error && h.jsx("p", { className: "tp-form-error", role: "alert", children: error })
   ] });
 }
@@ -15537,11 +15667,12 @@ function Ug() {
     [storedSettings, archiveIssues]
   );
   const recoveredRows = __LOCALDB.recoveryNotices();
-  const { entries, loading: entriesLoading, writeEntry, replaceEntries } = xg();
+  const { entries, loading: entriesLoading, writeEntry, replaceEntries, replaceDay } = xg();
   const { wishes, saveWish } = useShiftWishes();
+  const { dayParts, loading: partsLoading, replacePart } = useDayParts();
   const { records, loading: recordsLoading, save: savePayroll } = usePayrollRecords();
   const { items: extras, loading: extrasLoading, addItem, updateItem, deleteItem } = bg();
-  const loading = settingsLoading || entriesLoading || recordsLoading || extrasLoading;
+  const loading = settingsLoading || entriesLoading || recordsLoading || extrasLoading || partsLoading;
   const data = V.useMemo(() => settings && payrollData(entries, records, settings, extras), [entries, records, settings, extras]);
   const reminders = useShiftReminders(entriesLoading ? null : settings, entries, patterns, updateSettings);
   const saveShift = async (date, draft, previous, options) => {
@@ -15616,9 +15747,9 @@ function Ug() {
   useArchiveChanges(refreshPatterns);
   V.useEffect(() => {
     if (!loading && settings && wizard === null) {
-      setWizard(archiveIssues.length === 0 && entries.length === 0 && records.length === 0 && extras.length === 0 && __LOCALDB.isUnconfigured(settings));
+      setWizard(archiveIssues.length === 0 && entries.length === 0 && records.length === 0 && extras.length === 0 && dayParts.size === 0 && __LOCALDB.isUnconfigured(settings));
     }
-  }, [loading, settings, entries.length, records.length, extras.length, wizard, archiveIssues]);
+  }, [loading, settings, entries.length, records.length, extras.length, dayParts.size, wizard, archiveIssues]);
   V.useEffect(() => {
     var _a, _b;
     if (wizard === false) try {
@@ -15750,17 +15881,27 @@ function Ug() {
     }
     const batch = brushBatch.current;
     const operation = batch.tail.then(async () => {
-      const before = batch.savedDays.has(date) ? batch.savedDays.get(date) : previous;
-      const draft = makeDraft(before);
-      if (!draft && !before) return;
-      const { entry, error } = await saveShift(date, draft, before, { check: true, restore: undoing });
-      if (error) {
-        setBrushError(error);
-        return;
+      const current = { ...previous, ...batch.savedDays.get(date) };
+      const changes = makeDraft(current);
+      const keys = Object.keys(changes);
+      if (!keys.some((key) => changes[key] || current[key])) return;
+      const before = Object.fromEntries(keys.map((key) => [key, current[key]]));
+      const queries = keys.map((key) => [key, dayWriteQuery(
+        key === "entry" ? "daily_entries" : "day_parts",
+        date,
+        changes[key],
+        before[key],
+        { check: true, restore: undoing }
+      )]);
+      const after = await __LOCALDB.writeBrushDay(queries);
+      batch.savedDays.set(date, { ...batch.savedDays.get(date), ...after });
+      if (before.entry || after.entry) {
+        replaceDay(date, after.entry);
+        if (after.entry) reminders.askPermission();
       }
-      batch.savedDays.set(date, entry);
+      if (before.part || after.part) replacePart(date, after.part);
       if (session === brushSession.current) {
-        setBrushUndo((stack) => undoing ? stack.slice(0, -1) : [...stack, { date, before, after: entry }]);
+        setBrushUndo((stack) => undoing ? stack.slice(0, -1) : [...stack, { date, before, after }]);
       }
     }).catch((error) => setBrushError(error.message));
     batch.tail = operation;
@@ -15770,12 +15911,15 @@ function Ug() {
       setBrushWriting(false);
     });
   };
-  const paintDay = (date, entry) => {
-    writeBrush(date, entry, (before) => {
-      if (brushType === "clear") return null;
-      const defaults = dayEditorValues(before);
+  const paintDay = (date, entry, part) => {
+    writeBrush(date, { entry, part }, (before) => {
+      var _a;
+      if (brushType === "clear") return { entry: null, part: null };
+      if (Object.prototype.hasOwnProperty.call(DAY_PART_LABELS, brushType))
+        return { part: ((_a = before.part) == null ? void 0 : _a.part) === brushType ? null : { part: brushType } };
+      const defaults = dayEditorValues(before.entry);
       const type = dayTypeDefaults(brushType, mo(date, year), settings, defaults.start_time, defaults.end_time, defaults.night_hours, true);
-      return dayDraft({ ...defaults, ...type });
+      return { entry: dayDraft({ ...defaults, ...type }) };
     });
   };
   const undoBrush = () => {
@@ -16004,6 +16148,7 @@ function Ug() {
             month,
             entries: monthEntries,
             wishes,
+            dayParts,
             settings,
             calculation: workEstimate,
             onDayClick: brushType === null ? openDay : paintDay,
@@ -16057,6 +16202,7 @@ function Ug() {
             })
           ]
         }),
+        settingsPage === "pay" && h.jsx(PayrollHelpLink, {}),
         settingsPage === "pay" && h.jsx(Lg, {
           settings,
           archiveIssues,
@@ -16100,7 +16246,7 @@ function Ug() {
       ] })
     ] }),
     backupFile,
-    wizard && h.jsx(WelcomeWizard, { close: closeWizard, save: updateSettings }),
+    wizard && h.jsx(WelcomeWizard, { close: closeWizard, save: updateSettings, billing }),
     panel === "pattern" && h.jsx(ShiftPattern, {
       initialRange: monthInterval(panelMonth.year, panelMonth.month),
       entries,
@@ -16133,9 +16279,10 @@ function Ug() {
       entry: day.entry,
       date: day.date,
       settings,
-      dailyBaseShare: workEstimate.worked_days > 0 ? workEstimate.fixed_monthly_total / lo(year, month) : 0,
-      dailySeniorityShare: workEstimate.worked_days > 0 ? workEstimate.seniority_total / lo(year, month) : 0,
-      dailyExtrasShare: workEstimate.worked_days > 0 ? workEstimate.extra_items_total / lo(year, month) : 0,
+      showWorkedShare: workEstimate.entries.some(hasDayBaseShare),
+      dailyBaseShare: workEstimate.fixed_monthly_total / lo(year, month),
+      dailySeniorityShare: workEstimate.seniority_total / lo(year, month),
+      dailyExtrasShare: workEstimate.extra_items_total / lo(year, month),
       savedStations: entries.reduce((stations, entry) => {
         var _a, _b;
         const station = (_a = entry.work_station) == null ? void 0 : _a.trim();
