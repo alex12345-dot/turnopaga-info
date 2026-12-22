@@ -436,8 +436,6 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-settings :is(input:not([type=checkbox]), select), .tp-settings button {min-height: 44px}
 .tp-settings .setting-check {min-height: 44px}
 .tp-settings-head {display: flex; align-items: center; flex-wrap: wrap; gap: 12px}
-.tp-shortcuts.tp-settings-choices {grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 24rem}
-.tp-settings-choices button {aspect-ratio: 1}
 .tp-night-settings {scroll-margin-top: calc(132px + var(--sa-top))}
 .tp-analytics-head {display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px}
 .tp-analytics-hint {flex: none; color: var(--tp-muted); font-size: .75rem}
@@ -733,14 +731,17 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-ccnl-check input {margin-top: 2px; width: 18px; height: 18px; flex: none}
 .tp-ccnl-buy button:disabled {opacity: .55}
 /* Impostazioni: i due pulsanti come le scorciatoie della Home (icona colorata sopra, testo sotto, centrati) */
-.tp-shortcuts.tp-settings-choices {max-width: 24rem; width: 100%; margin-inline: auto}
+.tp-shortcuts.tp-settings-choices {grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 24rem; width: 100%; margin-inline: auto}
 .tp-settings-choices button {
-  aspect-ratio: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px;
-  min-height: 0; height: auto; padding: 8px; text-align: center;
-  white-space: nowrap; overflow: hidden; font-size: min(1rem, 4.2vw); line-height: 1.2;
+  aspect-ratio: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px;
+  min-width: 0; min-height: 0; height: auto; padding: 4px; text-align: center;
+  font-size: min(.875rem, 3.75vw); line-height: 1.15;
 }
-.tp-settings-choices .tp-icon {width: 44px; height: 44px; flex: none; border-radius: 12px}
-.tp-settings-choices .tp-icon svg {width: 26px; height: 26px}
+.tp-settings-choices button > span:last-child {width: 100%; overflow-wrap: break-word}
+.tp-settings-choices .tp-icon {width: 36px; height: 36px; flex: none; border-radius: 10px}
+.tp-settings-choices .tp-icon svg {width: 22px; height: 22px}
+.tp-payroll-file-list {list-style: disc; padding-left: 1.25rem; overflow-wrap: anywhere; word-break: break-word}
+.tp-payroll-file-list li + li {margin-top: .375rem}
 </style>
 </head>
 <body>
@@ -10835,7 +10836,7 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
 }
 const CONFIG_EMAIL = "";
 const HELP_EMAIL = "segnalazioni.store@gmail.com";
-const APP_VERSION = "1.1.5";
+const APP_VERSION = "1.1.6";
 const APP_AUTHORS = document.querySelector('meta[name="author"]').content;
 const AUTHOR_CREDIT = "Realizzata da " + APP_AUTHORS;
 const yt = __LOCALDB.client, dg = [{ month: 1, day: 1, name: "Capodanno" }, { month: 1, day: 6, name: "Epifania" }, { month: 4, day: 25, name: "Liberazione" }, { month: 5, day: 1, name: "Festa del Lavoro" }, { month: 6, day: 2, name: "Festa della Repubblica" }, { month: 8, day: 15, name: "Ferragosto" }, { month: 11, day: 1, name: "Ognissanti" }, { month: 12, day: 8, name: "Immacolata" }, { month: 12, day: 25, name: "Natale" }, { month: 12, day: 26, name: "Santo Stefano" }];
@@ -12681,8 +12682,8 @@ function ResetSectionOrder({ save }) {
     message && h.jsx("p", { role: "status", children: message })
   ] });
 }
-const CCNL_PACKAGE_SETTINGS = Object.freeze({
-  5: Object.freeze({
+const CCNL_PACKAGE_SETTINGS = (() => {
+  const sixth = Object.freeze({
     night_count_mode: "fascia",
     night_count_start: "20:00",
     night_count_end: "08:00",
@@ -12711,15 +12712,29 @@ const CCNL_PACKAGE_SETTINGS = Object.freeze({
     thirteenth_enabled: true,
     fourteenth_enabled: true,
     extra_month_base: 0
-  })
-});
+  });
+  return Object.freeze({
+    6: sixth,
+    5: Object.freeze({
+      ...sixth,
+      base_salary: 1448.14,
+      edr_fixed_2: 31.94,
+      hourly_rate: 10.5231,
+      night_majoration_rate: 5.2317,
+      holiday_day_majoration_rate: 1.0463,
+      holiday_overtime_majoration_rate: 4.7085,
+      night_holiday_majoration_rate: 5.7549,
+      rest_worked_majoration_rate: 3.1569,
+      bne_indemnity: 5.26
+    })
+  });
+})();
 const CCNL_PACKAGES = [6, 5].map((level) => ({
   id: "ccnl-part-time-" + level,
   title: "CCNL " + level + "\xB0 livello part-time",
   price: 3,
   productId: "ccnl_" + level + "_parttime",
-  settings: CCNL_PACKAGE_SETTINGS[level] || null,
-  status: CCNL_PACKAGE_SETTINGS[level] ? "Valori pronti" : "In arrivo"
+  settings: CCNL_PACKAGE_SETTINGS[level]
 }));
 const CCNL_PAYMENT_PENDING = "Pagamento in attesa: i parametri arriveranno appena Google lo conferma.";
 function CcnlPackagePurchase({ pack, billing, onApply }) {
@@ -12783,7 +12798,7 @@ function CcnlPackagePurchase({ pack, billing, onApply }) {
     ] }),
     h.jsx("button", {
       type: "button",
-      className: "tp-primary",
+      className: "action-button",
       disabled: !understood || !owned && (!price || pending),
       onClick: buy,
       children: owned ? "Gi\xE0 acquistato \xB7 applica i valori" : "Acquista e imposta \xB7 " + (price || pack.price + " \u20AC")
@@ -12815,15 +12830,11 @@ function CcnlPackages({ billing, onApply, fifthFirst = false }) {
         }),
         h.jsxs("span", { children: [
           h.jsx("strong", { children: offer.title }),
-          h.jsx("small", { className: "tp-muted", children: offer.status + " \xB7 " + (billingPrice(billing, offer.productId) || offer.price + " \u20AC") })
+          h.jsx("small", { className: "tp-muted", children: "Valori pronti \xB7 " + (billingPrice(billing, offer.productId) || offer.price + " \u20AC") })
         ] })
       ]
     }, offer.id)),
-    pack && !pack.settings && h.jsx("p", {
-      role: "status",
-      children: "Disponibile a breve: una volta acquistato, il pacchetto compila i parametri."
-    }),
-    (pack == null ? void 0 : pack.settings) && h.jsx(CcnlPackagePurchase, { billing, pack, onApply }, pack.id)
+    pack && h.jsx(CcnlPackagePurchase, { billing, pack, onApply }, pack.id)
   ] });
 }
 function ArchiveIssueNotice({ issues }) {
@@ -12900,7 +12911,7 @@ function Lg({ settings: a, archiveIssues, onSave: r, extraItems: s, onAddExtra: 
         }
       }),
       h.jsx(NightCounterSettings, { settings: f, change: $, sectionRef: nightSettings }),
-      h.jsxs(ReorderSections, { ...reorder, group: "contractFields", className: "grid grid-cols-1 gap-6 lg:grid-cols-2", children: [h.jsxs(Jn, { title: "Retribuzione Fissa Mensile", children: [h.jsx(De, { label: "Retribuzione base mensile", value: f.base_salary, onChange: (L) => $("base_salary", L), unit: "\u20AC", step: "any", hint: "CCNL Trasporto Aereo" }), h.jsx(De, { label: "EDR quota fissa 1", value: f.edr_fixed_1, onChange: (L) => $("edr_fixed_1", L), unit: "\u20AC", step: "0.01", hint: "Quota fissa mensile" }), h.jsx(De, { label: "EDR quota fissa 2", value: f.edr_fixed_2, onChange: (L) => $("edr_fixed_2", L), unit: "\u20AC", step: "0.01", hint: "Quota fissa mensile" }), h.jsxs("div", { className: "flex items-center justify-between rounded-lg bg-blue-50 px-3 py-2.5", children: [h.jsx("span", { className: "text-sm font-medium text-blue-700", children: "Totale fisso mensile" }), h.jsx("span", { className: "text-lg font-bold tabular-nums text-blue-900", children: oe(ne) })] })] }), h.jsxs(Jn, { title: "Tariffe e Indennit\xE0", children: [h.jsx(De, { label: "Tariffa base oraria", value: f.hourly_rate, onChange: (L) => $("hourly_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Straordinario ordinario" }), h.jsx(De, { label: "Indennit\xE0 di presenza", value: f.presence_allowance, onChange: (L) => $("presence_allowance", L), unit: "\u20AC/giorno", step: "0.0001", hint: "Per giorno lavorato" }), h.jsx(De, { label: "Indennit\xE0 di campo", value: f.field_allowance, onChange: (L) => $("field_allowance", L), unit: "\u20AC/giorno", step: "0.0001", hint: "Solo presenza sul campo" }), h.jsx(De, { label: "Indennit\xE0 turni", value: f.shift_allowance, onChange: (L) => $("shift_allowance", L), unit: "\u20AC/giorno", step: "0.0001", hint: "Solo presenza sul campo" })] }), h.jsxs(Jn, { title: "Maggiorazioni Notturne e Festive", children: [h.jsx(De, { label: "Maggiorazione notturna", value: f.night_majoration_rate, onChange: (L) => $("night_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: `Fascia notturna ${f.night_band_start}\u2013${f.night_band_end}` }), h.jsx(De, { label: "Maggiorazione festivo diurno", value: f.holiday_day_majoration_rate, onChange: (L) => $("holiday_day_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Ore diurne in festivo" }), h.jsx(De, { label: "Straordinario festivo", value: f.holiday_overtime_majoration_rate, onChange: (L) => $("holiday_overtime_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Ore eccedenti in festivo" }), h.jsx(De, { label: "Notturno domenicale/festivo", value: f.night_holiday_majoration_rate, onChange: (L) => $("night_holiday_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Ore notturne in festivo" })] }), h.jsxs(Jn, { title: "Riposo Saltato e BNE", children: [h.jsx(De, { label: "Maggiorazione riposo saltato", value: f.rest_worked_majoration_rate, onChange: (L) => $("rest_worked_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Maggiorazione sulla tariffa base" }), h.jsx(De, { label: "Ore extra BNE", value: f.bne_extra_hours, onChange: (L) => $("bne_extra_hours", L), unit: "h", step: "0.1", hint: "da accordo aziendale" }), h.jsx(De, { label: "Indennit\xE0 BNE", value: f.bne_indemnity, onChange: (L) => $("bne_indemnity", L), unit: "\u20AC", step: "0.0001", hint: "da accordo aziendale" })] }), h.jsxs(Jn, { title: "Scatti di Anzianit\xE0", children: [h.jsx(De, { label: "Valore singolo scatto", value: f.seniority_step_value, onChange: (L) => $("seniority_step_value", L), unit: "\u20AC", step: "0.01", hint: "Importo di un singolo scatto" }), h.jsx(De, { label: "Numero scatti maturati", value: f.seniority_step_count, onChange: (L) => $("seniority_step_count", L), unit: "scatti", step: "1", hint: "Numero totale accumulato" }), h.jsxs("div", { className: "flex items-center justify-between rounded-lg bg-blue-50 px-3 py-2.5", children: [h.jsx("span", { className: "text-sm font-medium text-blue-700", children: "Totale anzianit\xE0 mensile" }), h.jsx("span", { className: "text-lg font-bold tabular-nums text-blue-900", children: oe(I) })] })] }), h.jsxs(Jn, { title: "Ticket Restaurant", children: [h.jsx(De, { label: "Valore singolo ticket", value: f.ticket_value, onChange: (L) => $("ticket_value", L), unit: "\u20AC", step: "0.01", hint: "Uno per ogni giorno di presenza in servizio (esclusi ferie, riposi e assenze). Valore da accordo aziendale." })] }), h.jsxs(Jn, { title: "Trattenute e Limiti", children: [h.jsx(De, { label: "Trattenute INPS (previdenziali)", value: percentInput(f.inps_rate), onChange: (L) => $("inps_rate", percentRate(L)), unit: "%", step: "0.01", hint: "Sul totale lordo mensile" }), h.jsx(De, { label: "Trattenute IRPEF (fiscali)", value: percentInput(f.irpef_rate), onChange: (L) => $("irpef_rate", percentRate(L)), unit: "%", step: "0.01", hint: "Stima senza addizionali regionali/comunali e senza misure sul cuneo fiscale." }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-1 block text-sm font-medium text-gray-700", children: "Fascia notturna: inizio" }), h.jsxs("div", { className: "flex items-center gap-2", children: [h.jsx("input", { type: "time", "aria-label": "Inizio fascia delle maggiorazioni", value: f.night_band_start, onChange: (L) => $("night_band_start", L.target.value), className: "w-full rounded-lg border border-gray-200 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "shrink-0 text-xs font-medium text-gray-500", children: "ora" })] }), h.jsx("p", { className: "mt-1 text-xs text-gray-400", children: "Le ore nella fascia danno diritto alla maggiorazione notturna" })] }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-1 block text-sm font-medium text-gray-700", children: "Fascia notturna: fine" }), h.jsxs("div", { className: "flex items-center gap-2", children: [h.jsx("input", { type: "time", "aria-label": "Fine fascia delle maggiorazioni", value: f.night_band_end, onChange: (L) => $("night_band_end", L.target.value), className: "w-full rounded-lg border border-gray-200 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "shrink-0 text-xs font-medium text-gray-500", children: "ora" })] }), h.jsx("p", { className: "mt-1 text-xs text-gray-400", children: "Pu\xF2 oltrepassare la mezzanotte (es. 06:00)" })] })] })] }),
+      h.jsxs(ReorderSections, { ...reorder, group: "contractFields", className: "grid grid-cols-1 gap-6 lg:grid-cols-2", children: [h.jsxs(Jn, { title: "Retribuzione Fissa Mensile", children: [h.jsx(De, { label: "Retribuzione base mensile", value: f.base_salary, onChange: (L) => $("base_salary", L), unit: "\u20AC", step: "any", hint: "CCNL Trasporto Aereo" }), h.jsx(De, { label: "EDR quota fissa 1", value: f.edr_fixed_1, onChange: (L) => $("edr_fixed_1", L), unit: "\u20AC", step: "0.01", hint: "Quota fissa mensile" }), h.jsx(De, { label: "EDR quota fissa 2", value: f.edr_fixed_2, onChange: (L) => $("edr_fixed_2", L), unit: "\u20AC", step: "0.01", hint: "Quota fissa mensile" }), h.jsxs("div", { className: "flex items-center justify-between rounded-lg bg-blue-50 px-3 py-2.5", children: [h.jsx("span", { className: "text-sm font-medium text-blue-700", children: "Totale fisso mensile" }), h.jsx("span", { className: "text-lg font-bold tabular-nums text-blue-900", children: oe(ne) })] })] }), h.jsxs(Jn, { title: "Tariffe e Indennit\xE0", children: [h.jsx(De, { label: "Tariffa base oraria", value: f.hourly_rate, onChange: (L) => $("hourly_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Straordinario ordinario" }), h.jsx(De, { label: "Indennit\xE0 di presenza", value: f.presence_allowance, onChange: (L) => $("presence_allowance", L), unit: "\u20AC/giorno", step: "0.0001", hint: "Per giorno lavorato" }), h.jsx(De, { label: "Indennit\xE0 di campo", value: f.field_allowance, onChange: (L) => $("field_allowance", L), unit: "\u20AC/giorno", step: "0.0001", hint: "Solo presenza sul campo" }), h.jsx(De, { label: "Indennit\xE0 turni", value: f.shift_allowance, onChange: (L) => $("shift_allowance", L), unit: "\u20AC/giorno", step: "0.0001", hint: "Solo presenza sul campo" })] }), h.jsxs(Jn, { title: "Maggiorazioni Notturne e Festive", children: [h.jsx(De, { label: "Maggiorazione notturna", value: f.night_majoration_rate, onChange: (L) => $("night_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: `Fascia notturna ${f.night_band_start}\u2013${f.night_band_end}` }), h.jsx(De, { label: "Maggiorazione festivo diurno", value: f.holiday_day_majoration_rate, onChange: (L) => $("holiday_day_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Ore diurne in festivo" }), h.jsx(De, { label: "Straordinario festivo", value: f.holiday_overtime_majoration_rate, onChange: (L) => $("holiday_overtime_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Ore eccedenti in festivo" }), h.jsx(De, { label: "Notturno domenicale/festivo", value: f.night_holiday_majoration_rate, onChange: (L) => $("night_holiday_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Ore notturne in festivo" })] }), h.jsxs(Jn, { title: "Riposo Saltato e BNE", children: [h.jsx(De, { label: "Maggiorazione riposo saltato", value: f.rest_worked_majoration_rate, onChange: (L) => $("rest_worked_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Maggiorazione sulla tariffa base" }), h.jsx(De, { label: "Ore extra BNE", value: f.bne_extra_hours, onChange: (L) => $("bne_extra_hours", L), unit: "h", step: "0.1", hint: "da accordo aziendale" }), h.jsx(De, { label: "Indennit\xE0 BNE", value: f.bne_indemnity, onChange: (L) => $("bne_indemnity", L), unit: "\u20AC", step: "0.0001", hint: "da accordo aziendale" })] }), h.jsxs(Jn, { title: "Scatti di Anzianit\xE0", children: [h.jsx(De, { label: "Valore singolo scatto", value: f.seniority_step_value, onChange: (L) => $("seniority_step_value", L), unit: "\u20AC", step: "0.01", hint: "Importo di un singolo scatto" }), h.jsx(De, { label: "Numero scatti maturati", value: f.seniority_step_count, onChange: (L) => $("seniority_step_count", L), unit: "scatti", step: "1", hint: "Numero totale accumulato" }), h.jsxs("div", { className: "flex items-center justify-between rounded-lg bg-blue-50 px-3 py-2.5", children: [h.jsx("span", { className: "text-sm font-medium text-blue-700", children: "Totale anzianit\xE0 mensile" }), h.jsx("span", { className: "text-lg font-bold tabular-nums text-blue-900", children: oe(I) })] })] }), h.jsxs(Jn, { title: "Ticket Restaurant", children: [h.jsx(De, { label: "Valore singolo ticket", value: f.ticket_value, onChange: (L) => $("ticket_value", L), unit: "\u20AC", step: "0.01", hint: "Uno per ogni giorno di presenza in servizio (esclusi ferie, riposi e assenze). Valore da accordo aziendale." }), h.jsx(De, { label: "Ticket mensili", value: f.ticket_monthly_count, onChange: (value) => $("ticket_monthly_count", value), unit: "ticket", step: "1" })] }), h.jsxs(Jn, { title: "Trattenute e Limiti", children: [h.jsx(De, { label: "Trattenute INPS (previdenziali)", value: percentInput(f.inps_rate), onChange: (L) => $("inps_rate", percentRate(L)), unit: "%", step: "0.01", hint: "Sul totale lordo mensile" }), h.jsx(De, { label: "Trattenute IRPEF (fiscali)", value: percentInput(f.irpef_rate), onChange: (L) => $("irpef_rate", percentRate(L)), unit: "%", step: "0.01", hint: "Stima senza addizionali regionali/comunali e senza misure sul cuneo fiscale." }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-1 block text-sm font-medium text-gray-700", children: "Fascia notturna: inizio" }), h.jsxs("div", { className: "flex items-center gap-2", children: [h.jsx("input", { type: "time", "aria-label": "Inizio fascia delle maggiorazioni", value: f.night_band_start, onChange: (L) => $("night_band_start", L.target.value), className: "w-full rounded-lg border border-gray-200 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "shrink-0 text-xs font-medium text-gray-500", children: "ora" })] }), h.jsx("p", { className: "mt-1 text-xs text-gray-400", children: "Le ore nella fascia danno diritto alla maggiorazione notturna" })] }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-1 block text-sm font-medium text-gray-700", children: "Fascia notturna: fine" }), h.jsxs("div", { className: "flex items-center gap-2", children: [h.jsx("input", { type: "time", "aria-label": "Fine fascia delle maggiorazioni", value: f.night_band_end, onChange: (L) => $("night_band_end", L.target.value), className: "w-full rounded-lg border border-gray-200 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "shrink-0 text-xs font-medium text-gray-500", children: "ora" })] }), h.jsx("p", { className: "mt-1 text-xs text-gray-400", children: "Pu\xF2 oltrepassare la mezzanotte (es. 06:00)" })] })] })] }),
       h.jsx(ExtraMonthSettings, { settings: f, change: $ }),
       h.jsxs("div", { className: "rounded-xl border border-gray-200 bg-white p-5 shadow-sm", children: [h.jsx("h3", { className: "mb-4 text-sm font-bold uppercase tracking-wide text-gray-500", children: "Voci Extra" }), extraError && h.jsx("p", { className: "tp-form-error", role: "alert", children: extraError }), h.jsx("p", { className: "mb-4 text-xs text-gray-400", children: "Aggiungi voci personalizzate (indennit\xE0, bonus, rimborsi). Le voci in percentuale si calcolano sul lordo totale." }), s.length > 0 && h.jsx("div", { className: "mb-4 space-y-2", children: s.map((L) => h.jsxs("div", { className: "flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2", children: [h.jsx(Jp, { size: 14, className: "shrink-0 text-gray-300" }), h.jsx("input", { type: "text", value: L.name, onChange: (ye) => updateExtra(L.id, { name: ye.target.value }), className: "min-w-0 flex-1 rounded border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-gray-900 hover:border-gray-200 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsxs("div", { className: "flex items-center gap-1", children: [h.jsx(NumericField, { step: "0.01", value: L.amount, "aria-label": "Importo " + L.name, onValue: (amount) => updateExtra(L.id, { amount }), onInvalid: () => updateExtra(L.id, { amount: NaN }), className: "w-20 rounded border border-gray-200 px-2 py-1 text-sm tabular-nums text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("button", { onClick: () => updateExtra(L.id, { is_percentage: !L.is_percentage }), className: `rounded px-2 py-1 text-xs font-bold transition-colors ${L.is_percentage ? "bg-blue-100 text-blue-700" : "bg-gray-200 text-gray-600"}`, children: L.is_percentage ? "%" : "\u20AC" })] }), h.jsx("button", { onClick: () => c(L.id), className: "shrink-0 rounded p-1 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600", children: h.jsx(nm, { size: 16 }) })] }, L.id)) }), h.jsxs("div", { className: "flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-gray-300 px-3 py-2.5", children: [h.jsx("input", { type: "text", value: k, onChange: (L) => N(L.target.value), placeholder: "Nome voce extra...", className: "flex-1 rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx(NumericField, { step: "0.01", value: T, blankZero: true, "aria-label": "Importo nuova voce extra", onValue: O, onInvalid: () => O(""), placeholder: "0.00", className: "w-20 rounded-lg border border-gray-200 px-3 py-1.5 text-sm tabular-nums text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("button", { onClick: () => J(!P), className: `rounded-lg px-3 py-1.5 text-sm font-bold transition-colors ${P ? "bg-blue-100 text-blue-700" : "bg-gray-200 text-gray-600"}`, children: P ? "%" : "\u20AC" }), h.jsxs("button", { onClick: G, disabled: !k.trim(), className: "flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-40", children: [h.jsx(lh, { size: 14 }), " Aggiungi"] })] })] }),
       h.jsxs(Jn, { title: "Ferie e permessi", children: [
@@ -13096,20 +13107,23 @@ function sheetColumn(index) {
   }
   return column;
 }
-function sheetXML(rows) {
+function sheetXML(rows, { widths = [], percentCells = /* @__PURE__ */ new Set() } = {}) {
+  const columns = widths.map((width, index) => '<col min="' + (index + 1) + '" max="' + (index + 1) + '" width="' + width + '" customWidth="1"/>').join("");
   const data = rows.map((row, rowIndex) => {
     const number = rowIndex + 1;
     const cells = row.map((value, index) => {
       if (value == null) return "";
       const ref = sheetColumn(index) + number;
-      if (Number.isFinite(value)) return '<c r="' + ref + '"><v>' + value + "</v></c>";
+      if (Number.isFinite(value)) {
+        return '<c r="' + ref + '"' + (percentCells.has(ref) ? ' s="1"' : "") + "><v>" + value + "</v></c>";
+      }
       if (typeof value === "number") throw new Error("Importo o numero non finito nel foglio Excel.");
       if (typeof value === "boolean") return '<c r="' + ref + '" t="b"><v>' + Number(value) + "</v></c>";
       return '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + xmlText(value) + "</t></is></c>";
     }).join("");
     return '<row r="' + number + '">' + cells + "</row>";
   }).join("");
-  return '<worksheet xmlns="' + XLSX_MAIN + '"><sheetData>' + data + "</sheetData></worksheet>";
+  return '<worksheet xmlns="' + XLSX_MAIN + '">' + (columns ? "<cols>" + columns + "</cols>" : "") + "<sheetData>" + data + "</sheetData></worksheet>";
 }
 const CRC32_TABLE = Uint32Array.from({ length: 256 }, (_, value) => {
   for (let bit = 0; bit < 8; bit++) value = value >>> 1 ^ (value & 1 ? 3988292384 : 0);
@@ -13172,14 +13186,22 @@ function xlsxWorkbook(sheets) {
   const types = [];
   const links = [];
   const names = [];
-  const files = sheets.map(([name, rows], index) => {
+  const files = sheets.map(([name, rows, options], index) => {
     const id = index + 1;
     const target = "worksheets/sheet" + id + ".xml";
     types.push('<Override PartName="/xl/' + target + '" ContentType="' + XLSX_TYPE + '.worksheet+xml"/>');
     links.push('<Relationship Id="rId' + id + '" Type="' + XLSX_REL + '/worksheet" Target="' + target + '"/>');
     names.push('<sheet name="' + xmlText(name) + '" sheetId="' + id + '" r:id="rId' + id + '"/>');
-    return ["xl/" + target, sheetXML(rows)];
+    return ["xl/" + target, sheetXML(rows, options)];
   });
+  if (sheets.some(([, , options]) => {
+    var _a;
+    return (_a = options == null ? void 0 : options.percentCells) == null ? void 0 : _a.size;
+  })) {
+    types.push('<Override PartName="/xl/styles.xml" ContentType="' + XLSX_TYPE + '.styles+xml"/>');
+    links.push('<Relationship Id="rIdStyles" Type="' + XLSX_REL + '/styles" Target="styles.xml"/>');
+    files.push(["xl/styles.xml", '<styleSheet xmlns="' + XLSX_MAIN + '"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.00#############%"/></numFmts><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']);
+  }
   return storedZip([
     ["[Content_Types].xml", '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="' + XLSX_TYPE + '.sheet.main+xml"/>' + types.join("") + "</Types>"],
     ["_rels/.rels", '<Relationships xmlns="' + PACKAGE_REL + '"><Relationship Id="rId1" Type="' + XLSX_REL + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
@@ -13187,6 +13209,405 @@ function xlsxWorkbook(sheets) {
     ["xl/_rels/workbook.xml.rels", '<Relationships xmlns="' + PACKAGE_REL + '">' + links.join("") + "</Relationships>"],
     ...files
   ]);
+}
+const PAYROLL_FILE_FIELDS = [
+  ["Contatore notturni"],
+  ["night_count_mode", "Criterio di conteggio", "", "mode"],
+  ["night_count_start", "Inizio fascia del contatore", "ora", "time"],
+  ["night_count_end", "Fine fascia del contatore", "ora", "time"],
+  ["night_count_min_hours", "Ore minime nella fascia", "h"],
+  ["night_count_types", "Tipi di turno da contare", "", "types"],
+  ["night_max_days", "Soglia di giorni notturni annui", "giorni", "integer"],
+  ["Retribuzione Fissa Mensile"],
+  ["base_salary", "Retribuzione base mensile", "\u20AC"],
+  ["edr_fixed_1", "EDR quota fissa 1", "\u20AC"],
+  ["edr_fixed_2", "EDR quota fissa 2", "\u20AC"],
+  ["Tariffe e Indennit\xE0"],
+  ["hourly_rate", "Tariffa base oraria", "\u20AC/h"],
+  ["presence_allowance", "Indennit\xE0 di presenza", "\u20AC/giorno"],
+  ["field_allowance", "Indennit\xE0 di campo", "\u20AC/giorno"],
+  ["shift_allowance", "Indennit\xE0 turni", "\u20AC/giorno"],
+  ["Maggiorazioni Notturne e Festive"],
+  ["night_majoration_rate", "Maggiorazione notturna", "\u20AC/h"],
+  ["holiday_day_majoration_rate", "Maggiorazione festivo diurno", "\u20AC/h"],
+  ["holiday_overtime_majoration_rate", "Straordinario festivo", "\u20AC/h"],
+  ["night_holiday_majoration_rate", "Notturno domenicale/festivo", "\u20AC/h"],
+  ["Riposo Saltato e BNE"],
+  ["rest_worked_majoration_rate", "Maggiorazione riposo saltato", "\u20AC/h"],
+  ["bne_extra_hours", "Ore extra BNE", "h"],
+  ["bne_indemnity", "Indennit\xE0 BNE", "\u20AC"],
+  ["Scatti di Anzianit\xE0"],
+  ["seniority_step_value", "Valore singolo scatto", "\u20AC"],
+  ["seniority_step_count", "Numero scatti maturati", "scatti", "integer"],
+  ["Ticket Restaurant"],
+  ["ticket_value", "Valore singolo ticket", "\u20AC"],
+  ["ticket_monthly_count", "Ticket mensili", "ticket", "integer"],
+  ["Trattenute e Limiti"],
+  ["inps_rate", "Trattenute INPS (previdenziali)", "%", "percent"],
+  ["irpef_rate", "Trattenute IRPEF (fiscali)", "%", "percent"],
+  ["night_band_start", "Fascia notturna: inizio", "ora", "time"],
+  ["night_band_end", "Fascia notturna: fine", "ora", "time"],
+  ["Tredicesima e quattordicesima"],
+  ["hire_date", "Data di assunzione", "", "date"],
+  ["thirteenth_enabled", "Tredicesima", "", "boolean"],
+  ["fourteenth_enabled", "Quattordicesima", "", "boolean"],
+  ["extra_month_base", "Base mensile aggiuntiva", "\u20AC"],
+  ["Ferie e permessi"],
+  ["annual_vacation_days", "Giorni di ferie annui spettanti", "giorni"],
+  ["annual_rol_hours", "Ore di permesso (ROL) annue spettanti", "ore"]
+];
+const PAYROLL_FILE_HEADER = ["Voce", "Valore", "Unit\xE0", "Come compilare", "Codice (non modificare)"];
+const PAYROLL_FILE_BY_CODE = new Map(PAYROLL_FILE_FIELDS.filter((row) => row.length > 1).map((row) => [row[0], row]));
+const PAYROLL_NIGHT_MODES = { fascia: "Per fascia oraria", turni: "Per tipo di turno" };
+const PAYROLL_FILE_HINTS = {
+  mode: Object.values(PAYROLL_NIGHT_MODES).join(" / "),
+  time: "Orario (es. 22:00)",
+  types: "Etichette separate da virgola (es. Turno 6h, Turno 8h)",
+  percent: "Percentuale (es. 9,19% oppure 9,19)",
+  date: "Data (es. 15/07/2026)",
+  boolean: "S\xEC / No",
+  integer: "Numero intero"
+};
+const PAYROLL_FILE_LIMIT = 2 * 1024 * 1024;
+const PAYROLL_ZIP_ENTRY_LIMIT = 10 * 1024 * 1024;
+function shiftPayrollDecimal(value, places) {
+  const [digits, exponent = "0"] = String(value).split("e");
+  return Number(digits + "e" + (Number(exponent) + places));
+}
+function payrollFileValue(value, type) {
+  if (value === "" || value == null) return "";
+  if (type === "mode") return PAYROLL_NIGHT_MODES[value];
+  if (type === "types") return Array.isArray(value) ? value.map(fo).join(", ") : "";
+  if (type === "boolean") return value ? "S\xEC" : "No";
+  if (type === "percent") return shiftPayrollDecimal(value, 2);
+  return value;
+}
+function payrollWorkbook(settings) {
+  const percentCells = /* @__PURE__ */ new Set();
+  const rows = [
+    ["Impostazioni busta paga"],
+    ["Compila solo la colonna Valore. Le caselle vuote non cambiano nulla."],
+    PAYROLL_FILE_HEADER
+  ];
+  for (const [code, label, unit, type] of PAYROLL_FILE_FIELDS) {
+    if (!label) {
+      rows.push([code]);
+      continue;
+    }
+    const stored = settings[code];
+    let value = stored === 0 ? "" : payrollFileValue(stored, type);
+    if (type === "percent" && value > 0 && value < 1) {
+      percentCells.add("B" + (rows.length + 1));
+      value = stored;
+    }
+    rows.push([label, value, unit, PAYROLL_FILE_HINTS[type] || "Numero (es. 10,50)", code]);
+  }
+  return xlsxWorkbook([["Busta paga", rows, { widths: [41, 31, 12, 57, 34], percentCells }]]);
+}
+function payrollZip(bytes) {
+  const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const u16 = (at2) => data.getUint16(at2, true);
+  const u32 = (at2) => data.getUint32(at2, true);
+  const badZip = () => new Error("Archivio Excel danneggiato o incompleto.");
+  let end = bytes.length - 22;
+  while (end >= Math.max(0, bytes.length - 22 - 65535) && (u32(end) !== 101010256 || end + 22 + u16(end + 20) !== bytes.length)) end--;
+  if (end < 0 || bytes.length - end > 22 + 65535 || u16(end + 4) || u16(end + 6) || u16(end + 8) !== u16(end + 10)) throw badZip();
+  const start = u32(end + 16);
+  if (start + u32(end + 12) !== end) throw badZip();
+  const decoder = new TextDecoder();
+  const entries = /* @__PURE__ */ new Map();
+  let at = start;
+  for (let i = 0; i < u16(end + 10); i++) {
+    if (at + 46 > end || u32(at) !== 33639248) throw badZip();
+    const flags = u16(at + 8), method = u16(at + 10), crc = u32(at + 16);
+    const length = u32(at + 20), size = u32(at + 24);
+    const nameLength = u16(at + 28), local = u32(at + 42), nameEnd = at + 46 + nameLength;
+    const next = nameEnd + u16(at + 30) + u16(at + 32);
+    if (next > end || local + 30 > start || u32(local) !== 67324752) throw badZip();
+    if (size > PAYROLL_ZIP_ENTRY_LIMIT) throw new Error("Una voce del file Excel supera 10 MB.");
+    const name = decoder.decode(bytes.subarray(at + 46, nameEnd));
+    const offset = local + 30 + u16(local + 26) + u16(local + 28);
+    if (!name || entries.has(name) || offset + length > start || u16(local + 8) !== method) throw badZip();
+    entries.set(name, { flags, method, crc, length, size, offset });
+    at = next;
+  }
+  if (at !== end) throw badZip();
+  return async (name) => {
+    const entry = entries.get(name);
+    if (!entry || entry.flags & 1) throw badZip();
+    const { method, crc, length, size, offset } = entry;
+    let plain = bytes.subarray(offset, offset + length);
+    if (method === 8) {
+      let inflate;
+      try {
+        inflate = new DecompressionStream("deflate-raw");
+      } catch {
+        throw new Error("Questo telefono non legge il file Excel compresso: aggiorna Android System WebView o Chrome, oppure salva il file come CSV");
+      }
+      const reader = new Blob([plain]).stream().pipeThrough(inflate).getReader();
+      plain = new Uint8Array(size);
+      let written = 0;
+      try {
+        for (; ; ) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (written + value.length > size) {
+            await reader.cancel();
+            throw badZip();
+          }
+          plain.set(value, written);
+          written += value.length;
+        }
+      } catch {
+        throw badZip();
+      }
+      if (written !== size) throw badZip();
+    } else if (method !== 0) {
+      throw new Error("Compressione del file Excel non supportata.");
+    }
+    if (plain.length !== size || zipCRC32(plain) !== crc) throw badZip();
+    const xml = new DOMParser().parseFromString(decoder.decode(plain), "application/xml");
+    if (xml.doctype || xml.getElementsByTagNameNS("*", "parsererror").length) throw badZip();
+    return xml.documentElement;
+  };
+}
+const xlsxChildren = (node, name) => Array.from((node == null ? void 0 : node.children) || []).filter((child) => child.localName === name);
+const xlsxChild = (node, name) => xlsxChildren(node, name)[0];
+function xlsxRichText(node) {
+  return Array.from((node == null ? void 0 : node.children) || []).map((child) => {
+    var _a;
+    return child.localName === "t" ? child.textContent : child.localName === "r" ? (_a = xlsxChild(child, "t")) == null ? void 0 : _a.textContent : "";
+  }).join("");
+}
+function xlsxPart(source, relationship) {
+  const target = relationship == null ? void 0 : relationship.getAttribute("Target");
+  if (!target || relationship.getAttribute("TargetMode") === "External") {
+    throw new Error("Relazione del file Excel mancante o non valida.");
+  }
+  const base = new URL(source, "https://xlsx.invalid/");
+  const url = new URL(target, base);
+  if (url.origin !== base.origin || url.search || url.hash) throw new Error("Relazione del file Excel non valida.");
+  return decodeURIComponent(url.pathname.slice(1));
+}
+function xlsxRows(sheet, sharedStrings) {
+  return xlsxChildren(xlsxChild(sheet, "sheetData"), "row").map((row) => {
+    var _a, _b, _c;
+    const values = [];
+    let column = 0;
+    for (const cell of xlsxChildren(row, "c")) {
+      const ref = cell.getAttribute("r");
+      if (ref) {
+        const letters = (_a = /^([A-Z]{1,3})[0-9]+$/i.exec(ref)) == null ? void 0 : _a[1];
+        if (!letters) throw new Error("Riferimento di cella Excel non valido.");
+        column = Array.from(letters.toUpperCase()).reduce((value2, letter) => value2 * 26 + letter.charCodeAt(0) - 64, 0) - 1;
+      }
+      const type = cell.getAttribute("t") || "n";
+      const raw = (_b = xlsxChild(cell, "v")) == null ? void 0 : _b.textContent;
+      let value = raw;
+      if (type === "inlineStr") value = xlsxRichText(xlsxChild(cell, "is"));
+      else if (raw != null && raw.trim() !== "") {
+        const token = raw.trim();
+        if (type === "s") value = /^\d+$/.test(token) ? (_c = sharedStrings[Number(token)]) != null ? _c : NaN : NaN;
+        else if (type === "b") value = token === "0" ? false : token === "1" ? true : NaN;
+        else if (type === "n") value = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(token) ? Number(token) : NaN;
+        else if (type === "e") value = NaN;
+      }
+      values[column++] = value;
+    }
+    return values;
+  });
+}
+function payrollHeader(rows) {
+  for (const [index, row] of rows.entries()) {
+    let code = -1, value = -1;
+    for (const column of Object.keys(row)) {
+      const cell = row[column];
+      if (typeof cell !== "string") continue;
+      const label = cell.trim();
+      if (label === PAYROLL_FILE_HEADER[4] && code === -1) code = Number(column);
+      if (label === PAYROLL_FILE_HEADER[1] && value === -1) value = Number(column);
+    }
+    if (code !== -1 && value !== -1) return { index, code, value, rows };
+  }
+  return null;
+}
+async function payrollXlsxRows(bytes) {
+  var _a, _b;
+  const read = payrollZip(bytes);
+  const relations = (xml) => xlsxChildren(xml, "Relationship");
+  const findType = (links2, type) => links2.find((rel) => {
+    var _a2;
+    return (_a2 = rel.getAttribute("Type")) == null ? void 0 : _a2.endsWith("/" + type);
+  });
+  const workbook = xlsxPart("", findType(relations(await read("_rels/.rels")), "officeDocument"));
+  const slash = workbook.lastIndexOf("/") + 1;
+  const links = relations(await read(workbook.slice(0, slash) + "_rels/" + workbook.slice(slash) + ".rels"));
+  const sharedPart = findType(links, "sharedStrings");
+  const strings = sharedPart ? xlsxChildren(await read(xlsxPart(workbook, sharedPart)), "si").map(xlsxRichText) : [];
+  for (const sheet of xlsxChildren(xlsxChild(await read(workbook), "sheets"), "sheet")) {
+    const id = (_a = Array.from(sheet.attributes).find((attr) => attr.localName === "id")) == null ? void 0 : _a.value;
+    const link = links.find((rel) => rel.getAttribute("Id") === id);
+    if (!((_b = link == null ? void 0 : link.getAttribute("Type")) == null ? void 0 : _b.endsWith("/worksheet"))) continue;
+    const table = payrollHeader(xlsxRows(await read(xlsxPart(workbook, link)), strings));
+    if (table) return table;
+  }
+}
+function payrollCsvRows(text, separator) {
+  const rows = [];
+  let row = [], field = "", quoted = false, closed = false;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (quoted) {
+      if (char !== '"') field += char;
+      else if (text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else {
+        quoted = false;
+        closed = true;
+      }
+    } else if (char === separator || char === "\n" || char === "\r") {
+      row.push(field);
+      field = "";
+      closed = false;
+      if (char !== separator) {
+        rows.push(row);
+        row = [];
+        if (char === "\r" && text[i + 1] === "\n") i++;
+      }
+    } else if (char === '"' && !field.trim() && !closed) {
+      field = "";
+      quoted = true;
+    } else if (closed && char === " ") {
+      continue;
+    } else if (char === '"' || closed) {
+      return null;
+    } else field += char;
+  }
+  if (quoted) return null;
+  rows.push([...row, field]);
+  return rows;
+}
+function payrollCsvTable(bytes) {
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    text = new TextDecoder("windows-1252").decode(bytes);
+  }
+  if (/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text)) return null;
+  for (const separator of [";", ",", "	"]) {
+    const rows = payrollCsvRows(text, separator);
+    const table = rows && payrollHeader(rows);
+    if (table) return table;
+  }
+}
+function payrollNumber(value, unit) {
+  if (Number.isFinite(value)) return value;
+  let text = typeof value === "string" ? value.trim() : "";
+  if (unit === "%" || unit.startsWith("\u20AC")) {
+    const suffix = unit === "%" ? "%" : "\u20AC";
+    if (text.endsWith(suffix)) text = text.slice(0, -1).trimEnd();
+  }
+  if (/^[+-]?\d{1,3}(?:\.\d{3})+,\d+$/.test(text)) text = text.replace(/\./g, "").replace(",", ".");
+  else if (/^[+-]?\d+,\d+$/.test(text)) text = text.replace(",", ".");
+  else if (/^[+-]?\d+\.\d{3}$/.test(text)) throw new Error("Numero ambiguo: usa la virgola per i decimali.");
+  if (/^[+-]?\d+(?:\.\d+)?$/.test(text) && Number.isFinite(Number(text))) return Number(text);
+  throw new Error("Inserisci un numero valido.");
+}
+function parsePayrollValue(value, unit, type) {
+  const text = String(value).trim();
+  const lower = text.toLowerCase();
+  if (type === "boolean") {
+    if (typeof value === "boolean") return value;
+    if (["si", "s\xEC", "s", "vero"].includes(lower)) return true;
+    if (["no", "n", "falso"].includes(lower)) return false;
+    throw new Error("Inserisci S\xEC o No.");
+  }
+  if (type === "mode") {
+    const mode = Object.keys(PAYROLL_NIGHT_MODES).find((key) => PAYROLL_NIGHT_MODES[key].toLowerCase() === lower);
+    if (mode) return mode;
+    throw new Error("Scegli Per fascia oraria o Per tipo di turno.");
+  }
+  if (type === "types") {
+    const labels = new Map(shiftChoices(["assenza"]).map((key) => [fo(key).toLowerCase(), key]));
+    return lower.split(",").map((label) => {
+      const key = labels.get(label.trim());
+      if (key) return key;
+      throw new Error("Usa le etichette dei turni, separate da virgola.");
+    });
+  }
+  if (type === "time") {
+    const match = /^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/.exec(text);
+    if (match) return match[1].padStart(2, "0") + ":" + match[2];
+    if (typeof value === "number" && value >= 0 && value < 1) {
+      const minutes = Math.min(1439, Math.floor(value * 1440 + 1e-8));
+      return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+    }
+    throw new Error("Inserisci un orario valido (HH:MM).");
+  }
+  if (type === "date") {
+    const italian = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+    let key = italian ? [italian[3], italian[2], italian[1]].join("-") : text;
+    const serialDay = typeof value === "number" ? Math.floor(value) : NaN;
+    if (serialDay >= 0 && serialDay <= 2958465 && serialDay !== 60) {
+      const days = serialDay >= 61 ? serialDay - 1 : serialDay;
+      key = advanceCivilDate(new Date(Date.UTC(1899, 11, 31)), days).toISOString().slice(0, 10);
+    }
+    if (civilDate(key)) return key;
+    throw new Error("Inserisci una data valida (GG/MM/AAAA).");
+  }
+  const number = payrollNumber(value, unit);
+  if (type !== "percent" || typeof value === "number" && number > 0 && number < 1) return number;
+  return shiftPayrollDecimal(number, -2);
+}
+function payrollPatchIssues(settings, patch) {
+  return __LOCALDB.settingIssues({ ...settings, ...patch }).map(({ key, message }) => {
+    const field = PAYROLL_FILE_BY_CODE.get(key);
+    return field ? field[1] + " \u2014 " + message.split(" \u2014 ").slice(1).join(" \u2014 ") : message;
+  });
+}
+async function parsePayrollFile(input, settings) {
+  var _a;
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  if (bytes.length > PAYROLL_FILE_LIMIT) return { errors: ["Il file supera 2 MB."] };
+  try {
+    const table = bytes[0] === 80 && bytes[1] === 75 ? await payrollXlsxRows(bytes) : payrollCsvTable(bytes);
+    if (!table) return { errors: ["File Excel o CSV non riconosciuto. Usa un file con le intestazioni del modello."] };
+    const patch = /* @__PURE__ */ Object.create(null), errors = [], seen = /* @__PURE__ */ new Set();
+    for (const row of table.rows.slice(table.index + 1)) {
+      const code = String((_a = row[table.code]) != null ? _a : "").trim();
+      if (!code) continue;
+      const field = PAYROLL_FILE_BY_CODE.get(code);
+      if (!field) {
+        errors.push("Codice sconosciuto: " + code);
+        continue;
+      }
+      const [, label, unit, type] = field;
+      if (seen.has(code)) {
+        errors.push(label + " \u2014 codice duplicato.");
+        continue;
+      }
+      seen.add(code);
+      const value = row[table.value];
+      if (value == null || typeof value === "string" && !value.trim()) continue;
+      try {
+        patch[code] = parsePayrollValue(value, unit, type);
+      } catch (error) {
+        errors.push(label + " \u2014 " + error.message);
+      }
+    }
+    if (!settings) {
+      const { data } = await yt.from("settings").select("*").order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (!data) return { errors: ["Impossibile leggere le impostazioni attuali."] };
+      settings = data;
+    }
+    errors.push(...payrollPatchIssues(settings, patch));
+    return errors.length ? { errors } : { patch };
+  } catch (error) {
+    const invalidFormat = error instanceof RangeError || error instanceof TypeError || error instanceof URIError || error instanceof DOMException;
+    return { errors: [invalidFormat ? "File Excel o CSV danneggiato o incompleto." : error.message] };
+  }
 }
 function downloadExcel({ entries, settings, extras, data, patterns, selectedYear }) {
   const rows = data.history(null, selectedYear);
@@ -13791,6 +14212,138 @@ function PanelDialog({ title, close, children, fullScreen = false }) {
       ] }),
       h.jsx("div", { className: "tp-dialog-body", children })
     ]
+  });
+}
+function PayrollFileIcon() {
+  return h.jsx("svg", {
+    width: 18,
+    height: 18,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": true,
+    children: h.jsx("path", { d: "M5 3h9l5 5v13H5z M14 3v6h5 M12 18v-6m-2.5 2.5 2.5-2.5 2.5 2.5" })
+  });
+}
+function PayrollFileDialog({ settings, save, openPayroll, close }) {
+  const fileInput = V.useRef(null);
+  const [busy, setBusy] = V.useState(false);
+  const [result, setResult] = V.useState(null);
+  const [saveError, setSaveError] = V.useState("");
+  const [downloadFailed, setDownloadFailed] = V.useState(false);
+  const [savedCount, setSavedCount] = V.useState(0);
+  const changes = PAYROLL_FILE_FIELDS.filter(([code]) => (result == null ? void 0 : result.patch) && Object.prototype.hasOwnProperty.call(result.patch, code) && JSON.stringify(result.patch[code]) !== JSON.stringify(settings[code]));
+  async function choose(event) {
+    const input = event.currentTarget;
+    const file = input.files[0];
+    input.value = "";
+    if (!file || busy) return;
+    setResult(null);
+    setSaveError("");
+    setBusy(true);
+    try {
+      if (file.size > PAYROLL_FILE_LIMIT) {
+        setResult({ errors: ["Il file supera 2 MB."] });
+        return;
+      }
+      const bytes = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reader.onabort = reject;
+        reader.readAsArrayBuffer(file);
+      });
+      setResult(await parsePayrollFile(bytes, settings));
+    } catch {
+      setResult({ errors: ["Impossibile leggere il file selezionato."] });
+    } finally {
+      setBusy(false);
+    }
+  }
+  function download() {
+    try {
+      setDownloadFailed(!saveDownload("turnopaga-busta-paga.xlsx", XLSX_TYPE + ".sheet", payrollWorkbook(settings)));
+    } catch {
+      setDownloadFailed(true);
+    }
+  }
+  async function apply() {
+    if (busy || !changes.length) return;
+    const patch = Object.fromEntries(changes.map(([code]) => [code, result.patch[code]]));
+    const issues = payrollPatchIssues(settings, patch);
+    if (issues.length) {
+      setResult({ errors: issues });
+      return;
+    }
+    setBusy(true);
+    setSaveError("");
+    try {
+      if (!await save(patch)) throw new Error();
+      setSavedCount(changes.length);
+    } catch {
+      setSaveError("Impostazioni non salvate. Riprova.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const showValue = (value, type) => {
+    const formatted = payrollFileValue(value, type);
+    if (formatted === "" || formatted == null) return "\u2014";
+    return typeof formatted === "number" ? String(formatted).replace(".", ",") + (type === "percent" ? " %" : "") : formatted;
+  };
+  return h.jsx(PanelDialog, {
+    title: "Carica file busta paga",
+    close: () => {
+      if (!busy) close();
+    },
+    children: h.jsxs("div", { className: "tp-flow tp-payroll-file", children: [
+      savedCount ? h.jsxs(V.Fragment, { children: [
+        h.jsx("p", { role: "status", children: "Impostazioni aggiornate: " + savedCount + " voci" }),
+        h.jsx("button", { className: "action-button", onClick: openPayroll, children: "Apri impostazioni busta paga" })
+      ] }) : h.jsxs(V.Fragment, { children: [
+        h.jsx("p", { children: "Scarica il modello Excel con le tue impostazioni e compila la colonna Valore." }),
+        h.jsx("p", { children: "Scegli il file Excel o CSV per controllare le modifiche prima di applicarle." }),
+        h.jsx("input", { type: "file", ref: fileInput, hidden: true, onChange: choose }),
+        h.jsxs("div", { className: "tp-actions", children: [
+          h.jsx("button", { className: "action-button", disabled: busy, onClick: () => fileInput.current.click(), children: "Scegli il file" }),
+          h.jsx("button", { className: "tp-secondary", disabled: busy, onClick: download, children: "Scarica il modello" })
+        ] }),
+        downloadFailed && h.jsx(FileSaveError, {}),
+        (result == null ? void 0 : result.errors) && h.jsx("ul", {
+          role: "alert",
+          className: "tp-payroll-file-list tp-form-error",
+          children: result.errors.map((message, index) => h.jsx("li", { children: message }, index))
+        }),
+        (result == null ? void 0 : result.patch) && !changes.length && h.jsx("p", {
+          role: "status",
+          children: "Il file non contiene valori diversi da quelli attuali"
+        }),
+        changes.length > 0 && h.jsxs(V.Fragment, { children: [
+          h.jsx("ul", {
+            className: "tp-payroll-file-list",
+            "aria-label": "Modifiche alle impostazioni",
+            children: changes.map(([code, label, , type]) => h.jsx("li", {
+              children: label + ": " + showValue(settings[code], type) + " \u2192 " + showValue(result.patch[code], type)
+            }, code))
+          }),
+          h.jsxs("div", { className: "tp-actions", children: [
+            h.jsx("button", { className: "action-button", disabled: busy, onClick: apply, children: "Applica" }),
+            h.jsx("button", {
+              className: "tp-secondary",
+              disabled: busy,
+              onClick: () => {
+                setResult(null);
+                setSaveError("");
+              },
+              children: "Annulla"
+            })
+          ] })
+        ] }),
+        saveError && h.jsx("p", { role: "alert", className: "tp-form-error", children: saveError })
+      ] })
+    ] })
   });
 }
 function WelcomeWizard({ close, save, billing }) {
@@ -16195,9 +16748,16 @@ function Ug() {
             h.jsx(CcnlPackages, { billing, onApply: updateSettings }),
             h.jsx("div", {
               className: "tp-shortcuts tp-settings-choices",
-              children: [["pay", "dashboard", "Impostazioni busta paga"], ["app", "settings", "Impostazioni app"]].map(([page, id, label]) => h.jsxs("button", { className: "tp-card", "aria-label": label, onClick: () => setSettingsPage(page), children: [
-                h.jsx("span", { className: "tp-icon tp-" + SECTION_COLORS[id], children: sectionIcon(id) }),
-                h.jsxs("span", { "aria-hidden": true, children: ["Impostazioni", h.jsx("br", {}), label.replace(/^Impostazioni /, "")] })
+              children: [
+                ["pay", "dashboard", "Impostazioni busta paga"],
+                ["app", "settings", "Impostazioni app"],
+                ["file", null, "Carica file busta paga"]
+              ].map(([page, id, label]) => h.jsxs("button", { className: "tp-card", onClick: () => id ? setSettingsPage(page) : setPanel("payroll-file"), children: [
+                h.jsx("span", {
+                  className: "tp-icon tp-" + (id ? SECTION_COLORS[id] : "amber"),
+                  children: id ? sectionIcon(id) : h.jsx(PayrollFileIcon, {})
+                }),
+                h.jsx("span", { children: label })
               ] }, page))
             })
           ]
@@ -16267,6 +16827,15 @@ function Ug() {
     }),
     panel === "share" && h.jsx(ShareShifts, { year, month, entries, wishes: [...wishes.values()], settings, updateSettings, close: () => setPanel(null) }),
     panel === "calendar-import" && h.jsx(CalendarImport, { entries, settings, writeEntry: saveShift, replaceEntries, close: () => setPanel(null) }),
+    panel === "payroll-file" && h.jsx(PayrollFileDialog, {
+      settings: storedSettings,
+      save: updateSettings,
+      close: () => setPanel(null),
+      openPayroll: () => {
+        setPanel(null);
+        setSettingsPage("pay");
+      }
+    }),
     panel === "backup" && h.jsx(PanelDialog, {
       title: "Backup",
       close: () => setPanel(null),
