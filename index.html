@@ -30,6 +30,24 @@ html.tp-native {--sa-top: 0px; --sa-bottom: 0px; --sa-left: 0px; --sa-right: 0px
 .setting-check{display:flex;align-items:center;gap:.5rem}
 .action-button{display:inline-flex;padding:.5rem .875rem;border-radius:.5rem;background:#1d4ed8;color:#fff;font-size:.875rem;font-weight:600}
 .action-button:hover{background:#1e40af}
+.action-button.tp-payroll-help {position: relative; background: #c81e1e; color: #fff}
+/* Solo opacita': lampeggia senza ridisegnare la pagina a ogni fotogramma. */
+.action-button.tp-payroll-help::after {
+  content: "";
+  position: absolute;
+  top: -5px; right: -5px; bottom: -5px; left: -5px;
+  border: 3px solid #ef4444;
+  border-radius: .8rem;
+  pointer-events: none;
+  animation: tp-payroll-help-pulse 1.6s ease-in-out infinite;
+}
+@keyframes tp-payroll-help-pulse {
+  0%, 100% { opacity: 0 }
+  50% { opacity: 1 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .action-button.tp-payroll-help::after { animation: none }
+}
 .action-button:disabled{background:#e5e7eb;color:#4b5563;cursor:default}
 body{background:#f9fafb;color:#111827}
 :focus-visible{outline:2px solid #2563eb;outline-offset:2px}
@@ -238,6 +256,9 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-balance div {display: grid; gap: 2px}
 .tp-balance dt {color: var(--tp-muted); font-size: .75rem}
 .tp-balance dd {font-size: 1rem; font-weight: 800}
+.tp-pay-lines {display: grid; gap: 4px; font-size: .8125rem}
+.tp-pay-lines div {display: flex; justify-content: space-between; gap: 8px}
+.tp-pay-lines dd {font-variant-numeric: tabular-nums; white-space: nowrap}
 .tp-shortcuts {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px}
 .tp-shortcuts button {display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 72px; padding: 7px 3px; font-size: .75rem; font-weight: 750}
 .tp-icon {display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--tp-icon-bg); color: var(--tp-icon-text)}
@@ -397,6 +418,49 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-calendar .tp-shift-chip {overflow: visible; text-overflow: clip}
 .tp-cell-time {font-weight: 750}
 .tp-cell-extra {margin-top: auto; color: var(--tp-muted)}
+.tp-calendar .calendar-day[data-shift-color], .tp-color-preview[data-shift-color] {
+  border: 3px solid var(--shift-edge, var(--tp-border));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55);
+}
+.tp-calendar .calendar-day[data-shift-color] {padding-inline: 2px}
+@media (max-width: 359px) {
+  .tp-calendar .calendar-day[data-shift-color] {padding-inline: 0}
+}
+.tp-calendar .calendar-day[data-shift-color]:not(:focus) {outline: none}
+.tp-calendar .calendar-day[data-shift-color]:focus {outline: 1px solid currentColor; outline-offset: -5px}
+.tp-calendar .calendar-day[data-shift-color] .today-label {background: var(--shift-text); color: var(--shift-bg)}
+.tp-calendar .calendar-day[data-shift-color] .tp-wish-dot {background: currentColor}
+.tp-shift-chip[data-shift-color] {padding-left: 0; padding-right: 0}
+.tp-year-day[data-shift-color] {border: 1px solid var(--shift-edge); line-height: 12px}
+.tp-year-day[data-shift-color][data-wish] {box-shadow: inset 0 -1px currentColor}
+.tp-year-day[data-shift-color][aria-current="date"] {box-shadow: none; text-decoration: underline}
+.tp-year-day[data-shift-color][aria-current="date"][data-wish] {box-shadow: inset 0 -1px currentColor}
+.tp-shift-colors ul {border: 1px solid var(--tp-border); border-radius: 8px}
+.tp-shift-colors li + li {border-top: 1px solid var(--tp-border)}
+.tp-color-row {
+  display: grid; grid-template-columns: 28px minmax(0,1fr) auto; gap: 8px; align-items: center;
+  width: 100%; min-height: 40px; padding: 4px 8px; text-align: left; font-size: .875rem;
+}
+.tp-color-row-choice {font-size: .75rem; color: var(--tp-muted)}
+.tp-color-preview {
+  width: 28px; height: 23px; border-radius: 5px;
+  background: var(--shift-bg, var(--tp-subtle));
+  border: 1px solid var(--tp-border); border-top: 3px solid var(--shift-edge, var(--tp-border));
+}
+.tp-shift-palette {display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px}
+.tp-color-option {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  min-height: 38px; padding: 4px 8px; border: 1px solid var(--shift-edge, var(--tp-border)); border-radius: 8px;
+  background: var(--shift-bg, var(--tp-subtle)); color: var(--shift-text, var(--tp-text));
+  text-align: left; font-size: .875rem; font-weight: 700;
+}
+.tp-color-option[aria-pressed=true] {box-shadow: inset 0 0 0 1px currentColor}
+@media (min-width: 640px) {
+  .tp-calendar .calendar-day[data-shift-color] {padding-inline: 6px}
+}
+@media (min-width: 900px) {
+  .tp-year-day[data-shift-color] {line-height: 17px}
+}
 .tp-service > summary, .tp-service-preview {display: flex; align-items: center; gap: 12px; min-height: 44px; list-style: none}
 .tp-service-preview {padding: .75rem 1rem}
 .tp-service > summary::-webkit-details-marker {display: none}
@@ -762,7 +826,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     recap: "chart vacation history nights attendance daily totals statistics",
     stations: "month year",
     settings: "support packages choices",
-    app: "appearance reminders data about",
+    app: "appearance colors reminders data about",
     contract: "automatic night parameters extraMonths extras vacation",
     contractFields: "fixed rates premiums rest seniority tickets deductions"
   });
@@ -798,7 +862,16 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     background: "default",
     surface_color: "default",
     text_color: "default",
-    section_order: {}
+    section_order: {},
+    shift_colors: {},
+    standard_day_hours: 6,
+    excess_hourly_rate: 0,
+    excess_difference_rate: 0,
+    excess_majoration_rate: 0,
+    sunday_day_majoration_rate: 0,
+    sunday_day_ccnl_rate: 0,
+    presence_post2015_allowance: 0,
+    presence_post2015_unit: "giorno"
   };
   var DEFAULT_SETTINGS = {
     ...SETTINGS_MIGRATIONS,
@@ -828,6 +901,27 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   };
   var TABLES = ["settings", "daily_entries", "monthly_records", "extra_items", "shift_patterns", "shift_wishes", "day_parts"];
   var SHIFT_TYPES = ["6h", "7h", "8h", "8h_bne", "riposo", "ferie", "festivo", "assenza", "malattia"];
+  var SHIFT_PALETTE = Object.freeze({
+    red: { name: "Rosso", bg: "#b91c1c", text: "#ffffff" },
+    coral: { name: "Corallo", bg: "#fb7185", text: "#101010" },
+    orange: { name: "Arancio", bg: "#f97316", text: "#101010" },
+    ochre: { name: "Ocra", bg: "#854d0e", text: "#ffffff" },
+    yellow: { name: "Giallo", bg: "#facc15", text: "#101010" },
+    cream: { name: "Crema", bg: "#fff1ad", text: "#101010" },
+    lime: { name: "Lime", bg: "#a3e635", text: "#101010" },
+    mint: { name: "Menta", bg: "#86efac", text: "#101010" },
+    green: { name: "Verde", bg: "#15803d", text: "#ffffff" },
+    teal: { name: "Petrolio", bg: "#0f766e", text: "#ffffff" },
+    turquoise: { name: "Turchese", bg: "#22d3ee", text: "#101010" },
+    sky: { name: "Azzurro", bg: "#93c5fd", text: "#101010" },
+    blue: { name: "Blu", bg: "#1d4ed8", text: "#ffffff" },
+    navy: { name: "Blu notte", bg: "#172554", text: "#ffffff" },
+    violet: { name: "Viola", bg: "#7e22ce", text: "#ffffff" },
+    lavender: { name: "Lavanda", bg: "#d1aef5", text: "#101010" },
+    fuchsia: { name: "Fucsia", bg: "#be185d", text: "#ffffff" },
+    slate: { name: "Ardesia", bg: "#64748b", text: "#ffffff" }
+  });
+  var MAX_SHIFT_COLORS = 200;
   var DAY_PARTS = ["mattina", "centrale", "pomeriggio"];
   var CLOCK_TIME = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
   var STORED_TIME = /^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$/;
@@ -845,6 +939,14 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     hourly_rate: "Tariffa base oraria",
     presence_allowance: "Indennit\xE0 di presenza",
     field_allowance: "Indennit\xE0 di campo",
+    standard_day_hours: "Ore giornaliere ordinarie",
+    excess_hourly_rate: "Eccedenza ore normali",
+    excess_difference_rate: "Diff. retrib. eccedenza PT",
+    excess_majoration_rate: "Magg. ordinaria 15%",
+    sunday_day_majoration_rate: "Maggiorazione diurna domenicale",
+    sunday_day_ccnl_rate: "Magg. diurna dom. 10% CCNL",
+    presence_post2015_allowance: "Indennit\xE0 h presenza GG post 2015",
+    presence_post2015_unit: "Indennit\xE0 post 2015: calcolo",
     shift_allowance: "Indennit\xE0 turni",
     ticket_value: "Valore singolo ticket",
     ticket_monthly_count: "Ticket mensili",
@@ -868,7 +970,8 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     annual_rol_hours: "Ore di permesso (ROL) annue spettanti",
     night_count_start: "Inizio fascia del conteggio",
     night_count_end: "Fine fascia del conteggio",
-    night_count_min_hours: "Ore minime del conteggio"
+    night_count_min_hours: "Ore minime del conteggio",
+    shift_colors: "Colori dei turni"
   };
   function now() {
     return (/* @__PURE__ */ new Date()).toISOString();
@@ -921,6 +1024,16 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   function matches(value, regex) {
     return typeof value === "string" && regex.test(value);
   }
+  function validShiftColors(colors) {
+    if (!isObj(colors)) return false;
+    var prototype = Object.getPrototypeOf(colors);
+    if (prototype !== Object.prototype && prototype !== null) return false;
+    var entries = Object.entries(colors);
+    return entries.length <= MAX_SHIFT_COLORS && entries.every(function([key, color]) {
+      var times = key.split("-");
+      return (SHIFT_TYPES.includes(key) || times.length === 2 && times.every((time) => matches(time, CLOCK_TIME))) && typeof color === "string" && (color === "default" || Object.prototype.hasOwnProperty.call(SHIFT_PALETTE, color));
+    });
+  }
   function optional(value, valid) {
     return value == null || valid(value);
   }
@@ -949,12 +1062,13 @@ body {background: var(--tp-bg); color: var(--tp-text)}
           irpef_rate: 1,
           bne_extra_hours: 24,
           night_count_min_hours: 24,
+          standard_day_hours: 24,
           night_max_days: 366,
           ticket_monthly_count: 31,
           annual_vacation_days: 366,
           annual_rol_hours: 8784
         }[key]) != null ? _a : MAX_AMOUNT;
-        var positive = key === "night_count_min_hours";
+        var positive = key === "night_count_min_hours" || key === "standard_day_hours";
         var integer = ["night_max_days", "ticket_monthly_count", "seniority_step_count"].includes(key);
         var range = key === "inps_rate" || key === "irpef_rate" ? "da 0 a 100%" : (positive ? "maggiore di 0 e fino a " : "da 0 a ") + max;
         check(
@@ -969,6 +1083,11 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     for (var time of ["night_band_start", "night_band_end", "night_count_start", "night_count_end"])
       check(time, matches(settings[time], CLOCK_TIME), "inserisci un orario valido (HH:MM)");
     check("hire_date", validHireDate(settings.hire_date), "inserisci una data valida");
+    check(
+      "presence_post2015_unit",
+      ["giorno", "ora"].includes(settings.presence_post2015_unit),
+      "scegli Per giorno di presenza o Per ora lavorata"
+    );
     for (var [field, presets] of Object.entries(APPEARANCE_PRESETS)) {
       check(field, typeof settings[field] === "string" && Object.prototype.hasOwnProperty.call(presets, settings[field]), "colore non valido");
     }
@@ -976,6 +1095,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     check("section_order", isObj(order) && Object.entries(order).every(function([group, ids]) {
       return Object.prototype.hasOwnProperty.call(SECTION_GROUPS, group) && Array.isArray(ids) && new Set(ids).size === ids.length && ids.every((id) => SECTION_GROUPS[group].split(" ").includes(id));
     }), "ordine delle sezioni non valido");
+    check("shift_colors", validShiftColors(settings.shift_colors), "usa fino a 200 orari o tipi di turno con un colore valido");
     check("night_count_mode", ["fascia", "turni"].includes(settings.night_count_mode), "criterio notturni non valido");
     var types = settings.night_count_types;
     check("night_count_types", Array.isArray(types) && types.every(function(type) {
@@ -1157,7 +1277,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
         for (var key of values) {
           var value = row[key];
           if (allowLegacyValues && value === null && table !== "monthly_records" || typeof value === "number" && !Number.isFinite(value)) {
-            row[key] = key === "night_count_min_hours" ? DEFAULT_SETTINGS[key] : 0;
+            row[key] = key === "night_count_min_hours" || key === "standard_day_hours" ? DEFAULT_SETTINGS[key] : 0;
             warn((SETTING_LABELS[key] || key) + " ripristinato a " + row[key]);
           }
         }
@@ -1464,7 +1584,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     return this;
   };
   P.run = function(transaction) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i;
     var db = transaction != null ? transaction : load(), rows = db[this.t], self = this, out, t = now(), before;
     if (!rows) throw new Error("Tabella sconosciuta: " + this.t);
     function match(r2) {
@@ -1518,13 +1638,24 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     } else if (this.op === "update") {
       out = rows.filter(match);
       if (!out.length) throw new Error("dato non piu' presente (modificato in un'altra scheda?): ricarica la pagina");
-      if ((_g = this.opts) == null ? void 0 : _g.replace) {
+      if (((_g = this.opts) == null ? void 0 : _g.mergeShiftColors) && !validShiftColors(this.payload.shift_colors))
+        throw new Error("Colori dei turni non validi.");
+      if ((_h = this.opts) == null ? void 0 : _h.onlyNewShiftColor) {
+        var current = out[0].shift_colors;
+        var key = Object.keys(this.payload.shift_colors)[0];
+        if (!validShiftColors(current) || Object.prototype.hasOwnProperty.call(current, key) || Object.keys(current).length >= MAX_SHIFT_COLORS) return null;
+      }
+      if ((_i = this.opts) == null ? void 0 : _i.replace) {
         rows[rows.indexOf(out[0])] = this.payload;
         out = [this.payload];
       } else {
         out.forEach(function(r2) {
-          var _a2;
-          var patch = ((_a2 = self.opts) == null ? void 0 : _a2.mergeSectionOrder) ? { ...self.payload, section_order: { ...r2.section_order, ...self.payload.section_order } } : self.payload;
+          var _a2, _b2;
+          var patch = { ...self.payload };
+          if ((_a2 = self.opts) == null ? void 0 : _a2.mergeSectionOrder)
+            patch.section_order = { ...r2.section_order, ...patch.section_order };
+          if ((_b2 = self.opts) == null ? void 0 : _b2.mergeShiftColors)
+            patch.shift_colors = { ...r2.shift_colors, ...patch.shift_colors };
           Object.assign(r2, patch);
         });
       }
@@ -1607,10 +1738,12 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     },
     isUnconfigured: function(settings) {
       return settings.night_count_types.length === 0 && Object.keys(DEFAULT_SETTINGS).every(function(key) {
-        return ["night_count_types", "shift_reminders", "station_reminder", "hours_reminder", "write_calendar_id", "section_order"].includes(key) || Object.prototype.hasOwnProperty.call(APPEARANCE_PRESETS, key) || settings[key] === DEFAULT_SETTINGS[key];
+        return ["night_count_types", "shift_reminders", "station_reminder", "hours_reminder", "write_calendar_id", "section_order", "shift_colors"].includes(key) || Object.prototype.hasOwnProperty.call(APPEARANCE_PRESETS, key) || settings[key] === DEFAULT_SETTINGS[key];
       });
     },
     appearancePresets: APPEARANCE_PRESETS,
+    shiftPalette: SHIFT_PALETTE,
+    maxShiftColors: MAX_SHIFT_COLORS,
     sectionGroups: SECTION_GROUPS,
     writeBrushDay: function(queries) {
       return withArchiveLock(function() {
@@ -1712,7 +1845,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     }
     var legacy = Array.isArray(db == null ? void 0 : db.settings) && db.settings.every((row) => isObj(row) && !Object.prototype.hasOwnProperty.call(row, "background"));
     migrate(db);
-    var why = structureProblem(db) || identityProblem(db) || ("archive_recovery" in db && !validRecovery(db.archive_recovery) ? "dati di recupero non validi" : "") || (legacy ? rowProblems(db, legacyTypeProblem) : "");
+    var why = structureProblem(db) || identityProblem(db) || (db.settings.some((row) => !validShiftColors(row.shift_colors)) ? "colori dei turni non validi" : "") || ("archive_recovery" in db && !validRecovery(db.archive_recovery) ? "dati di recupero non validi" : "") || (legacy ? rowProblems(db, legacyTypeProblem) : "");
     if (!why) {
       recoverRows(db, legacy, true);
       why = rowProblems(db, rowProblem);
@@ -10834,9 +10967,8 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
     extra_month_base: section === "handlers" ? baseWithSteps : 0
   };
 }
-const CONFIG_EMAIL = "";
-const HELP_EMAIL = "segnalazioni.store@gmail.com";
-const APP_VERSION = "1.1.6";
+const CONTACT_EMAIL = "TurnoPaga@gmail.com";
+const APP_VERSION = "1.1.7";
 const APP_AUTHORS = document.querySelector('meta[name="author"]').content;
 const AUTHOR_CREDIT = "Realizzata da " + APP_AUTHORS;
 const yt = __LOCALDB.client, dg = [{ month: 1, day: 1, name: "Capodanno" }, { month: 1, day: 6, name: "Epifania" }, { month: 4, day: 25, name: "Liberazione" }, { month: 5, day: 1, name: "Festa del Lavoro" }, { month: 6, day: 2, name: "Festa della Repubblica" }, { month: 8, day: 15, name: "Ferragosto" }, { month: 11, day: 1, name: "Ognissanti" }, { month: 12, day: 8, name: "Immacolata" }, { month: 12, day: 25, name: "Natale" }, { month: 12, day: 26, name: "Santo Stefano" }];
@@ -11064,47 +11196,137 @@ function workedShift(entry) {
 function workedStation(entry) {
   return entry.work_station && workedShift(entry) ? entry.work_station : "";
 }
+const NEW_PAY_LINES = [
+  ["excess_hourly_pay", "Eccedenza ore normali"],
+  ["excess_difference_pay", "Diff. retrib. eccedenza PT"],
+  ["excess_majoration_pay", "Magg. ordinaria 15%"],
+  ["sunday_day_majoration_pay", "Maggiorazione diurna domenicale"],
+  ["sunday_day_ccnl_pay", "Magg. diurna dom. 10% CCNL"],
+  ["presence_post2015_pay", "Indennit\xE0 h presenza GG post 2015"]
+];
+function variablePayLines(pay, excessLabel, nightLabel, holidayLabel) {
+  var _a, _b, _c, _d2, _e;
+  const [excess, difference, majoration, sunday, sundayCcnl, post2015] = NEW_PAY_LINES.map(([key, label]) => [label, pay[key]]);
+  return [
+    [excessLabel, pay.base_excess_pay],
+    excess,
+    difference,
+    majoration,
+    [nightLabel, pay.night_majoration_pay],
+    [holidayLabel, pay.other_holiday_pay],
+    sunday,
+    sundayCcnl,
+    ["Maggiorazione riposo saltato", pay.rest_worked_majoration_pay],
+    ["Indennit\xE0 di presenza", (_a = pay.presence_allowance_total) != null ? _a : pay.presence_allowance],
+    post2015,
+    ["Indennit\xE0 di campo", (_b = pay.field_allowance_total) != null ? _b : pay.field_allowance],
+    ["Indennit\xE0 turni", (_c = pay.shift_allowance_total) != null ? _c : pay.shift_allowance],
+    ["BNE (ore extra + indennit\xE0)", ((_d2 = pay.bne_extra_pay_total) != null ? _d2 : pay.bne_extra_pay) + ((_e = pay.bne_indemnity_total) != null ? _e : pay.bne_indemnity)]
+  ];
+}
+function monthlyPayLines(pay, extra, nightBand) {
+  return [
+    ["Retribuzione fissa mensile (base + EDR)", pay.fixed_monthly_total],
+    ...extra ? [[extraMonthLabel(extra), extra.amount]] : [],
+    ...variablePayLines(
+      pay,
+      "Eccedenze ore oltre " + dt(pay.standard_day_hours, 4) + "h",
+      nightBand ? "Maggiorazione notturna (" + nightBand + ")" : "Maggiorazione notturna",
+      "Maggiorazione festivi"
+    ),
+    ["Scatti di anzianit\xE0", pay.seniority_total],
+    ["Voci extra", pay.extra_items_total]
+  ];
+}
+function displayedPayLines(lines, total) {
+  const visible = lines.filter(([, amount]) => amount !== 0);
+  const cents = (amount) => Math.sign(amount) * Math.round((Math.abs(amount) + 1e-10) * 100);
+  const adjustment = cents(total) - visible.reduce((sum, [, amount]) => sum + cents(amount), 0);
+  if (adjustment) visible.push(["Arrotondamento", adjustment / 100]);
+  return visible;
+}
+function PayLineList({ lines, signed = false, label }) {
+  return h.jsx("dl", {
+    className: "tp-pay-lines",
+    "aria-label": label,
+    children: lines.map(([name, value]) => h.jsxs("div", { children: [
+      h.jsx("dt", { children: name }),
+      h.jsx("dd", { children: (signed && value > 0 ? "+" : "") + oe(value) })
+    ] }, name))
+  });
+}
+function splitShiftPayHours([first, second], hours, night) {
+  const elapsed = first.minutes + second.minutes;
+  const inBand = first.night + second.night;
+  const firstHours = first.minutes / 60, secondHours = second.minutes / 60;
+  night = Math.min(night, firstHours + secondHours);
+  const day = Math.max(0, Math.min(hours, firstHours + secondHours) - night);
+  const preferredNight = night * (inBand ? first.night / inBand : first.minutes / elapsed);
+  const firstNight = Math.max(night - secondHours, Math.min(preferredNight, firstHours));
+  const preferredDay = day * (elapsed > inBand ? (first.minutes - first.night) / (elapsed - inBand) : first.minutes / elapsed);
+  const firstDay = Math.max(day - (secondHours - (night - firstNight)), Math.min(preferredDay, firstHours - firstNight));
+  return { night, day, firstNight, firstDay };
+}
 function Oh(entry, settings) {
-  var _a, _b;
+  var _a, _b, _c, _d2, _e, _f, _g2, _h2;
   const worked = workedShift(entry);
   const hours = worked ? entry.total_hours : 0;
   let night = (_a = entry[simulatedNightHours]) != null ? _a : boundedNightHours(entry.night_hours, hours);
   const date = entry.date;
   const holiday = mo(date, Number(date.slice(0, 4)));
   const holidayStart = Boolean(entry.is_holiday || holiday);
+  const sundayStart = (holiday == null ? void 0 : holiday.name) === "Domenica" && entry.shift_type !== "festivo";
   const segments = shiftSegments(entry.start_time, entry.end_time, hours, settings.night_band_start, settings.night_band_end);
   let holidayNight = holidayStart ? night : 0;
   let holidayDay = holidayStart ? Math.max(0, hours - night) : 0;
+  let sundayDay = sundayStart ? holidayDay : 0;
+  let festiveDayBeforeSunday = 0;
   let holidayDates = worked && holidayStart ? [date] : [];
   if (segments.length === 2) {
     const next = advanceCivilDate(civilDate(date), 1).toISOString().slice(0, 10);
-    const holidayEnd = mo(next, Number(next.slice(0, 4))) !== null;
-    if (holidayStart !== holidayEnd) {
+    const nextHoliday = mo(next, Number(next.slice(0, 4)));
+    const holidayEnd = nextHoliday !== null;
+    const sundayEnd = (nextHoliday == null ? void 0 : nextHoliday.name) === "Domenica";
+    if (holidayStart !== holidayEnd || sundayStart || sundayEnd) {
       const clockHours = (segments[0].minutes + segments[1].minutes) / 60;
       const real = hours === clockHours ? null : romeShiftTimes(date, entry.start_time, entry.end_time, hours, settings);
       const split = (real == null ? void 0 : real.segments.length) === 2 && real.hours === hours && real.hours !== real.clockHours ? real.segments : segments;
-      const [festive, ordinary] = holidayStart ? split : [split[1], split[0]];
-      const elapsed = split[0].minutes + split[1].minutes;
-      const inBand = split[0].night + split[1].night;
-      const festiveHours = festive.minutes / 60, ordinaryHours = ordinary.minutes / 60;
-      const elapsedHours = festiveHours + ordinaryHours;
-      night = Math.min(night, elapsedHours);
-      const day = Math.max(0, Math.min(hours, elapsedHours) - night);
-      const preferredNight = night * (inBand ? festive.night / inBand : festive.minutes / elapsed);
-      holidayNight = Math.max(night - ordinaryHours, Math.min(preferredNight, festiveHours));
-      const preferredDay = day * (elapsed > inBand ? (festive.minutes - festive.night) / (elapsed - inBand) : festive.minutes / elapsed);
-      holidayDay = Math.max(day - (ordinaryHours - (night - holidayNight)), Math.min(preferredDay, festiveHours - holidayNight));
-      holidayDates = holidayNight + holidayDay > 0 ? [holidayStart ? date : next] : [];
-    } else if (holidayEnd) holidayDates.push(next);
+      if (holidayStart !== holidayEnd) {
+        const parts = splitShiftPayHours(holidayStart ? split : [split[1], split[0]], hours, night);
+        night = parts.night;
+        holidayNight = parts.firstNight;
+        holidayDay = parts.firstDay;
+        sundayDay = sundayStart || sundayEnd ? holidayDay : 0;
+        holidayDates = holidayNight + holidayDay > 0 ? [holidayStart ? date : next] : [];
+      } else {
+        const startsSunday = sundayStart && !sundayEnd;
+        const parts = splitShiftPayHours(startsSunday ? split : [split[1], split[0]], hours, night);
+        sundayDay = parts.firstDay;
+        if (sundayEnd) festiveDayBeforeSunday = Math.max(0, parts.day - sundayDay);
+      }
+    }
+    if (holidayStart && holidayEnd) holidayDates.push(next);
   }
-  const standardHours = 6;
+  const standardHours = (_b = settings.standard_day_hours) != null ? _b : 6;
   const restWorked = worked && Boolean(entry.is_rest_worked);
   const bne = worked && Boolean(entry.is_bne);
-  const regular = Math.max(0, hours - standardHours) * settings.hourly_rate;
+  const excessHours = Math.max(0, hours - standardHours);
+  const customExcess = settings.excess_hourly_rate > 0;
+  const baseExcessPay = customExcess ? 0 : excessHours * settings.hourly_rate;
+  const excessHourlyPay = customExcess ? excessHours * settings.excess_hourly_rate : 0;
+  const excessDifferencePay = excessHours * ((_c = settings.excess_difference_rate) != null ? _c : 0);
+  const excessMajorationPay = excessHours * ((_d2 = settings.excess_majoration_rate) != null ? _d2 : 0);
+  const regular = baseExcessPay + excessHourlyPay + excessDifferencePay + excessMajorationPay;
   const nightPay = (night - holidayNight) * settings.night_majoration_rate + holidayNight * settings.night_holiday_majoration_rate;
-  const holidayPay = Math.min(standardHours, holidayDay) * settings.holiday_day_majoration_rate + Math.max(0, holidayDay - standardHours) * settings.holiday_overtime_majoration_rate;
+  const ordinaryHolidayHours = Math.min(standardHours, holidayDay);
+  const ccnlHours = settings.sunday_day_ccnl_rate > 0 ? Math.min(sundayDay, Math.max(0, ordinaryHolidayHours - festiveDayBeforeSunday)) : 0;
+  const otherHolidayPay = (ordinaryHolidayHours - ccnlHours) * settings.holiday_day_majoration_rate + Math.max(0, holidayDay - standardHours) * settings.holiday_overtime_majoration_rate;
+  const sundayMajorationPay = sundayDay * ((_e = settings.sunday_day_majoration_rate) != null ? _e : 0);
+  const sundayCcnlPay = ccnlHours * ((_f = settings.sunday_day_ccnl_rate) != null ? _f : 0);
+  const holidayPay = otherHolidayPay + sundayMajorationPay + sundayCcnlPay;
   const restPay = restWorked ? Math.max(0, hours - holidayNight) * settings.rest_worked_majoration_rate : 0;
   const presence = worked ? settings.presence_allowance : 0;
+  const post2015Pay = worked ? ((_g2 = settings.presence_post2015_allowance) != null ? _g2 : 0) * (settings.presence_post2015_unit === "ora" ? hours : 1) : 0;
   const field = worked ? settings.field_allowance : 0;
   const shift = worked ? settings.shift_allowance : 0;
   const bneHours = bne ? settings.bne_extra_hours * settings.hourly_rate : 0;
@@ -11117,22 +11339,32 @@ function Oh(entry, settings) {
     end_time: entry.end_time,
     total_hours: hours,
     night_hours: night,
+    standard_day_hours: standardHours,
+    excess_hours: excessHours,
     regular_pay: regular,
+    base_excess_pay: baseExcessPay,
+    excess_hourly_pay: excessHourlyPay,
+    excess_difference_pay: excessDifferencePay,
+    excess_majoration_pay: excessMajorationPay,
     night_majoration_pay: nightPay,
     holiday_majoration_pay: holidayPay,
     rest_worked_majoration_pay: restPay,
     presence_allowance: presence,
+    other_holiday_pay: otherHolidayPay,
+    sunday_day_majoration_pay: sundayMajorationPay,
+    sunday_day_ccnl_pay: sundayCcnlPay,
+    presence_post2015_pay: post2015Pay,
     field_allowance: field,
     shift_allowance: shift,
     bne_extra_pay: bneHours,
     bne_indemnity: bnePay,
-    daily_gross: regular + nightPay + holidayPay + restPay + presence + field + shift + bneHours + bnePay,
+    daily_gross: regular + nightPay + holidayPay + restPay + presence + field + shift + bneHours + bnePay + post2015Pay,
     ticket_eligible: worked,
     is_bne: bne,
     is_rest_worked: restWorked,
     rest_worked_type: entry.rest_worked_type,
     is_holiday: holidayStart,
-    holiday_name: (_b = holiday == null ? void 0 : holiday.name) != null ? _b : null,
+    holiday_name: (_h2 = holiday == null ? void 0 : holiday.name) != null ? _h2 : null,
     holiday_dates_worked: holidayDates,
     is_ferie: entry.is_ferie || entry.shift_type === "ferie",
     is_absent: entry.is_absent || entry.shift_type === "assenza",
@@ -11146,9 +11378,54 @@ function payrollWithholdings(gross, fixed, settings) {
   return { inps, irpef, total: inps + irpef };
 }
 function yg(a, r, s = [], extraMonthPay = 0) {
-  const o = a.map((R) => Oh(R, r)).sort((R, W) => R.date.localeCompare(W.date)), l = o.filter((R) => !R.is_ferie && !R.is_absent && R.total_hours > 0).length, c = o.filter((R) => R.is_ferie).length, f = o.filter((R) => R.is_absent).length, m = o.filter((R) => R.shift_type === "riposo" && !R.is_rest_worked).length, g = o.filter((R) => R.is_holiday).length, y = o.filter((R) => R.is_bne).length, v = o.filter((R) => R.is_rest_worked).length, w = o.reduce((R, W) => R + W.total_hours, 0), k = o.reduce((R, W) => R + W.night_hours, 0), N = o.reduce((R, W) => R + W.regular_pay, 0), T = o.reduce((R, W) => R + W.night_majoration_pay, 0), O = o.reduce((R, W) => R + W.holiday_majoration_pay, 0), P = o.reduce((R, W) => R + W.rest_worked_majoration_pay, 0), J = o.reduce((R, W) => R + W.presence_allowance, 0), $ = o.reduce((R, W) => R + W.field_allowance, 0), U = o.reduce((R, W) => R + W.shift_allowance, 0), F = o.reduce((R, W) => R + W.bne_extra_pay, 0), G = o.reduce((R, W) => R + W.bne_indemnity, 0), I = o.filter((R) => R.ticket_eligible).length, ne = I * r.ticket_value, L = r.seniority_step_value * r.seniority_step_count, ye = r.base_salary + r.edr_fixed_1 + r.edr_fixed_2, he = N + T + O + P + J + $ + U + F + G, ke = ye + he + L, Ae = s.reduce((R, W) => W.is_percentage ? R + ke * (W.amount / 100) : R + W.amount, 0), Ce = ke + Ae + extraMonthPay;
+  var _a;
+  const o = a.map((entry) => Oh(entry, r)).sort((first, second) => first.date.localeCompare(second.date));
+  const sum = (key) => o.reduce((total, entry) => total + entry[key], 0);
+  const itemTotals = {};
+  for (const [key] of NEW_PAY_LINES) itemTotals[key] = sum(key);
+  const l = o.filter((R) => !R.is_ferie && !R.is_absent && R.total_hours > 0).length, c = o.filter((R) => R.is_ferie).length, f = o.filter((R) => R.is_absent).length, m = o.filter((R) => R.shift_type === "riposo" && !R.is_rest_worked).length, g = o.filter((R) => R.is_holiday).length, y = o.filter((R) => R.is_bne).length, v = o.filter((R) => R.is_rest_worked).length, w = o.reduce((R, W) => R + W.total_hours, 0), k = o.reduce((R, W) => R + W.night_hours, 0), N = o.reduce((R, W) => R + W.regular_pay, 0), T = o.reduce((R, W) => R + W.night_majoration_pay, 0), O = o.reduce((R, W) => R + W.holiday_majoration_pay, 0), P = o.reduce((R, W) => R + W.rest_worked_majoration_pay, 0), J = o.reduce((R, W) => R + W.presence_allowance, 0), $ = o.reduce((R, W) => R + W.field_allowance, 0), U = o.reduce((R, W) => R + W.shift_allowance, 0), F = o.reduce((R, W) => R + W.bne_extra_pay, 0), G = o.reduce((R, W) => R + W.bne_indemnity, 0), I = o.filter((R) => R.ticket_eligible).length, ne = I * r.ticket_value, L = r.seniority_step_value * r.seniority_step_count, ye = r.base_salary + r.edr_fixed_1 + r.edr_fixed_2, he = N + T + O + P + J + $ + U + F + G + sum("presence_post2015_pay"), ke = ye + he + L, Ae = s.reduce((R, W) => W.is_percentage ? R + ke * (W.amount / 100) : R + W.amount, 0), Ce = ke + Ae + extraMonthPay;
   const { inps: Ee, irpef: $e, total: le } = payrollWithholdings(Ce, ye, r), ve = Ce - le;
-  return { entries: o, total_days: o.length, worked_days: l, ferie_days: c, absent_days: f, rest_days: m, holiday_days: g, total_hours: w, night_hours: k, bne_count: y, rest_worked_count: v, regular_pay: N, night_majoration_pay: T, holiday_majoration_pay: O, rest_worked_majoration_pay: P, presence_allowance_total: J, field_allowance_total: $, shift_allowance_total: U, bne_extra_pay_total: F, bne_indemnity_total: G, base_salary: ye, fixed_monthly_total: ye, seniority_total: L, extra_items_total: Ae, variable_pay: he, estimated_gross: Ce, inps_rate: r.inps_rate, irpef_rate: r.irpef_rate, inps_withholdings: Ee, irpef_withholdings: $e, estimated_withholdings: le, estimated_net: ve, tickets_count: I, tickets_value: ne };
+  return {
+    ...itemTotals,
+    standard_day_hours: (_a = r.standard_day_hours) != null ? _a : 6,
+    excess_hours: sum("excess_hours"),
+    base_excess_pay: sum("base_excess_pay"),
+    other_holiday_pay: sum("other_holiday_pay"),
+    entries: o,
+    total_days: o.length,
+    worked_days: l,
+    ferie_days: c,
+    absent_days: f,
+    rest_days: m,
+    holiday_days: g,
+    total_hours: w,
+    night_hours: k,
+    bne_count: y,
+    rest_worked_count: v,
+    regular_pay: N,
+    night_majoration_pay: T,
+    holiday_majoration_pay: O,
+    rest_worked_majoration_pay: P,
+    presence_allowance_total: J,
+    field_allowance_total: $,
+    shift_allowance_total: U,
+    bne_extra_pay_total: F,
+    bne_indemnity_total: G,
+    base_salary: ye,
+    fixed_monthly_total: ye,
+    seniority_total: L,
+    extra_items_total: Ae,
+    variable_pay: he,
+    estimated_gross: Ce,
+    inps_rate: r.inps_rate,
+    irpef_rate: r.irpef_rate,
+    inps_withholdings: Ee,
+    irpef_withholdings: $e,
+    estimated_withholdings: le,
+    estimated_net: ve,
+    tickets_count: I,
+    tickets_value: ne
+  };
 }
 function Rh(a) {
   switch (a) {
@@ -11494,19 +11771,21 @@ function Pg({ year, month, entries, wishes, dayParts, settings, calculation, onD
         const gross = worked || (entry == null ? void 0 : entry.shift_type) === "malattia" ? fixed + shift.daily_gross : 0;
         const time = entry && Cg(entry.start_time, entry.end_time);
         const station = (entry == null ? void 0 : entry.work_station) ? String(entry.work_station) : "";
+        const color = shiftColor(settings.shift_colors, entry);
         return h.jsxs("button", {
           className: jg("calendar-day", today && "calendar-today", holiday && "tp-weekend"),
           onClick: () => onDayClick(date, entry, part),
           "aria-current": today ? "date" : void 0,
           "data-date": date,
           "data-type": entry == null ? void 0 : entry.shift_type,
+          ...shiftColorProps(color),
           children: [
             h.jsxs("span", { className: "tp-day-heading", children: [
               h.jsx("span", { children: number }),
               wishes.has(date) && h.jsx("span", { className: "tp-wish-dot", role: "img", "aria-label": "Cosa cerchi", title: "Cosa cerchi" }),
               today && h.jsx("span", { className: "today-label", children: "Oggi" })
             ] }),
-            entry && h.jsx(ShiftChip, { type: entry.shift_type }),
+            entry && h.jsx(ShiftChip, { type: entry.shift_type, color }),
             part && h.jsx(DayPartChip, { part: part.part, compact: true }),
             worked && time && h.jsxs("span", { className: "tp-cell-time tp-cell-line", title: time, children: [
               h.jsx("span", { children: entry.start_time.slice(0, 5) }),
@@ -11542,7 +11821,8 @@ function Pg({ year, month, entries, wishes, dayParts, settings, calculation, onD
 }
 function recapDetails({ calculation: a, year: s, month: o, nightDaysCount: l, nightMaxDays: c, nightBand, history: history2, selectedMonth, extraMonth }) {
   const f = a.estimated_gross, N = lo(s, o), T = a.fixed_monthly_total / N, O = a.seniority_total / N, P = a.extra_items_total / N, J = f > 0 ? a.estimated_withholdings / f : 0, F = c - l, G = c > 0 ? l / c * 100 : 0;
-  return [h.jsx(PayrollHistory, { rows: history2, month: selectedMonth }), h.jsxs("section", { className: "rounded-2xl border border-gray-200 bg-white p-6 shadow-sm", children: [h.jsxs("h3", { className: "mb-4 flex items-center gap-2 text-base font-bold text-gray-900", children: ["Contatore Notturni Annuali"] }), h.jsxs("div", { className: "flex items-center gap-6", children: [h.jsxs("div", { className: "flex items-center gap-3", children: [h.jsx("div", { className: "flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100", children: h.jsx(Ds, { size: 22, className: "text-indigo-700" }) }), h.jsxs("div", { children: [h.jsx("p", { className: "text-3xl font-bold text-gray-900", children: l }), h.jsxs("p", { className: "text-xs text-gray-500", children: ["giorni effettuati nel ", s] })] })] }), h.jsx("div", { className: "h-12 w-px bg-gray-200" }), h.jsxs("div", { children: [h.jsx("p", { className: "text-lg font-semibold text-gray-700", children: c }), h.jsx("p", { className: "text-xs text-gray-500", children: "soglia annua configurata" })] }), h.jsx("div", { className: "h-12 w-px bg-gray-200" }), h.jsxs("div", { children: [h.jsx("p", { className: `text-lg font-semibold ${F < 10 ? "text-red-600" : "text-emerald-600"}`, children: F }), h.jsx("p", { className: "text-xs text-gray-500", children: "giorni alla soglia" })] })] }), h.jsxs("div", { className: "mt-4", children: [h.jsxs("div", { className: "flex justify-between text-xs text-gray-500 mb-1", children: [h.jsx("span", { children: "Utilizzo" }), h.jsxs("span", { children: [dt(G, 0), "%"] })] }), h.jsx("div", { className: "h-2 w-full rounded-full bg-gray-100", children: h.jsx("div", { className: `h-2 rounded-full transition-all ${G > 85 ? "bg-red-500" : G > 60 ? "bg-amber-500" : "bg-emerald-500"}`, style: { width: `${Math.min(G, 100)}%` } }) })] }), G > 85 && h.jsxs("p", { className: "mt-3 flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700", children: [h.jsx("span", { className: "text-base", children: "!" }), " Soglia dei giorni notturni prossima o raggiunta."] })] }), h.jsxs("section", { className: "rounded-2xl border border-gray-200 bg-white p-6 shadow-sm", children: [h.jsxs("h3", { className: "mb-4 flex items-center gap-2 text-base font-bold text-gray-900", children: ["Dettaglio Sintetico delle Presenze"] }), h.jsxs("div", { className: "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6", children: [h.jsx(Fr, { label: "Giorni lavorati", value: a.worked_days }), h.jsx(Fr, { label: "Ore totali", value: dt(a.total_hours) }), h.jsx(Fr, { label: "Ore notturne", value: dt(a.night_hours) }), h.jsx(Fr, { label: "Riposi saltati", value: a.rest_worked_count }), h.jsx(Fr, { label: "BNE", value: a.bne_count }), h.jsx(Fr, { label: "Festivit\xE0", value: a.holiday_days })] }), h.jsx("div", { className: "mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4", children: Rg(a).map(({ type: I, count: ne }) => h.jsxs("div", { className: `rounded-lg border px-3 py-2 text-center ${nh(I)}`, children: [h.jsx("p", { className: "text-xs font-medium", children: fo(I) }), h.jsx("p", { className: "text-lg font-bold", children: ne })] }, I)) }), h.jsx("div", { className: "mt-4 overflow-x-auto", children: h.jsx("table", { className: "w-full text-sm", children: h.jsxs("tbody", { className: "divide-y divide-gray-100", children: [h.jsx(At, { label: "Retribuzione fissa mensile (base + EDR)", value: a.fixed_monthly_total }), extraMonth && h.jsx(At, { label: extraMonthLabel(extraMonth), value: extraMonth.amount }), h.jsx(At, { label: "Eccedenze ore oltre 6h", value: a.regular_pay }), h.jsx(At, { label: "Maggiorazione notturna (" + nightBand + ")", value: a.night_majoration_pay }), h.jsx(At, { label: "Maggiorazione festivi", value: a.holiday_majoration_pay }), h.jsx(At, { label: "Maggiorazione riposo saltato", value: a.rest_worked_majoration_pay }), h.jsx(At, { label: "Indennit\xE0 di presenza", value: a.presence_allowance_total }), h.jsx(At, { label: "Indennit\xE0 di campo", value: a.field_allowance_total }), h.jsx(At, { label: "Indennit\xE0 turni", value: a.shift_allowance_total }), h.jsx(At, { label: "BNE (ore extra + indennit\xE0)", value: a.bne_extra_pay_total + a.bne_indemnity_total }), a.seniority_total > 0 && h.jsx(At, { label: "Scatti di anzianit\xE0", value: a.seniority_total }), a.extra_items_total > 0 && h.jsx(At, { label: "Voci extra", value: a.extra_items_total }), h.jsxs("tr", { className: "border-t-2 border-gray-200", children: [h.jsx("td", { className: "py-2 pr-4 font-bold text-gray-900", children: "Totale lordo stimato" }), h.jsx("td", { className: "py-2 text-right font-bold text-blue-700", children: oe(a.estimated_gross) })] })] }) }) })] }), h.jsx(DailyAnalytics, { entries: a.entries, withFixedPay: (gross) => T + gross + O + P, withholdingRate: J }), h.jsxs("section", { className: "rounded-2xl border border-gray-200 bg-gradient-to-br from-gray-900 to-blue-900 p-6 shadow-lg", children: [h.jsxs("h3", { className: "mb-4 flex items-center gap-2 text-base font-bold text-white", children: ["Prospetto Finale"] }), h.jsxs("div", { className: "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4", children: [h.jsx(oo, { label: "Totale lordo", value: oe(a.estimated_gross), sublabel: `Fisso ${oe(a.fixed_monthly_total)} + Variabile ${oe(a.variable_pay)} + Anzianit\xE0 ${oe(a.seniority_total)} + Extra ${oe(a.extra_items_total)}${extraMonth ? " + " + extraMonth.label + " " + oe(extraMonth.amount) : ""}` }), h.jsx(oo, { label: "Trattenute (stima)", value: oe(a.estimated_withholdings), sublabel: `INPS ${oe(a.inps_withholdings)} + IRPEF ${oe(a.irpef_withholdings)}` }), h.jsx(oo, { label: "Netto stimato", value: oe(a.estimated_net), sublabel: "in bonifico", highlight: true }), h.jsx(oo, { label: "Ticket Restaurant", value: oe(a.tickets_value), sublabel: `${a.tickets_count} buoni pasto` })] }), h.jsx("div", { className: "mt-5 overflow-hidden rounded-xl bg-white/10", children: h.jsxs("table", { className: "w-full text-sm", children: [h.jsx("thead", { children: h.jsxs("tr", { className: "border-b border-white/20 text-left text-xs uppercase tracking-wide text-blue-200", children: [h.jsx("th", { className: "px-4 py-2 font-medium", children: "Voce" }), h.jsx("th", { className: "px-4 py-2 text-right font-medium", children: "Importo" })] }) }), h.jsxs("tbody", { className: "divide-y divide-white/10", children: [h.jsx(It, { label: "Retribuzione fissa mensile (base + EDR)", value: a.fixed_monthly_total }), extraMonth && h.jsx(It, { label: extraMonthLabel(extraMonth), value: extraMonth.amount }), h.jsx(It, { label: "Eccedenze ore oltre 6h", value: a.regular_pay }), h.jsx(It, { label: "Maggiorazione notturna (" + nightBand + ")", value: a.night_majoration_pay }), h.jsx(It, { label: "Maggiorazione festivi", value: a.holiday_majoration_pay }), h.jsx(It, { label: "Maggiorazione riposo saltato", value: a.rest_worked_majoration_pay }), h.jsx(It, { label: "Indennit\xE0 di presenza", value: a.presence_allowance_total }), h.jsx(It, { label: "Indennit\xE0 di campo", value: a.field_allowance_total }), h.jsx(It, { label: "Indennit\xE0 turni", value: a.shift_allowance_total }), h.jsx(It, { label: "BNE (ore extra + indennit\xE0)", value: a.bne_extra_pay_total + a.bne_indemnity_total }), a.seniority_total > 0 && h.jsx(It, { label: "Scatti di anzianit\xE0", value: a.seniority_total }), a.extra_items_total > 0 && h.jsx(It, { label: "Voci extra", value: a.extra_items_total }), h.jsxs("tr", { className: "border-t-2 border-white/30 bg-white/5", children: [h.jsx("td", { className: "px-4 py-2.5 font-bold text-white", children: "Totale lordo" }), h.jsx("td", { className: "px-4 py-2.5 text-right font-bold text-white tabular-nums", children: oe(a.estimated_gross) })] }), h.jsxs("tr", { className: "text-red-300", children: [h.jsxs("td", { className: "px-4 py-2", children: ["Trattenute INPS (", dt(a.inps_rate * 100, 2), "%)"] }), h.jsxs("td", { className: "px-4 py-2 text-right tabular-nums", children: ["-", oe(a.inps_withholdings)] })] }), h.jsxs("tr", { className: "text-red-300", children: [h.jsxs("td", { className: "px-4 py-2", children: ["Trattenute IRPEF (", dt(a.irpef_rate * 100, 0), "%)"] }), h.jsxs("td", { className: "px-4 py-2 text-right tabular-nums", children: ["-", oe(a.irpef_withholdings)] })] }), h.jsxs("tr", { className: "border-t border-white/20 bg-emerald-500/10", children: [h.jsx("td", { className: "px-4 py-2.5 font-bold text-emerald-300", children: "Netto in bonifico" }), h.jsx("td", { className: "px-4 py-2.5 text-right font-bold text-emerald-300 tabular-nums", children: oe(a.estimated_net) })] }), h.jsxs("tr", { className: "bg-amber-500/10", children: [h.jsxs("td", { className: "px-4 py-2.5 font-bold text-amber-300", children: ["Ticket Restaurant (", a.tickets_count, " buoni)"] }), h.jsx("td", { className: "px-4 py-2.5 text-right font-bold text-amber-300 tabular-nums", children: oe(a.tickets_value) })] })] })] }) })] })];
+  const payLines = displayedPayLines(monthlyPayLines(a, extraMonth, nightBand), f);
+  return [h.jsx(PayrollHistory, { rows: history2, month: selectedMonth }), h.jsxs("section", { className: "rounded-2xl border border-gray-200 bg-white p-6 shadow-sm", children: [h.jsxs("h3", { className: "mb-4 flex items-center gap-2 text-base font-bold text-gray-900", children: ["Contatore Notturni Annuali"] }), h.jsxs("div", { className: "flex items-center gap-6", children: [h.jsxs("div", { className: "flex items-center gap-3", children: [h.jsx("div", { className: "flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100", children: h.jsx(Ds, { size: 22, className: "text-indigo-700" }) }), h.jsxs("div", { children: [h.jsx("p", { className: "text-3xl font-bold text-gray-900", children: l }), h.jsxs("p", { className: "text-xs text-gray-500", children: ["giorni effettuati nel ", s] })] })] }), h.jsx("div", { className: "h-12 w-px bg-gray-200" }), h.jsxs("div", { children: [h.jsx("p", { className: "text-lg font-semibold text-gray-700", children: c }), h.jsx("p", { className: "text-xs text-gray-500", children: "soglia annua configurata" })] }), h.jsx("div", { className: "h-12 w-px bg-gray-200" }), h.jsxs("div", { children: [h.jsx("p", { className: `text-lg font-semibold ${F < 10 ? "text-red-600" : "text-emerald-600"}`, children: F }), h.jsx("p", { className: "text-xs text-gray-500", children: "giorni alla soglia" })] })] }), h.jsxs("div", { className: "mt-4", children: [h.jsxs("div", { className: "flex justify-between text-xs text-gray-500 mb-1", children: [h.jsx("span", { children: "Utilizzo" }), h.jsxs("span", { children: [dt(G, 0), "%"] })] }), h.jsx("div", { className: "h-2 w-full rounded-full bg-gray-100", children: h.jsx("div", { className: `h-2 rounded-full transition-all ${G > 85 ? "bg-red-500" : G > 60 ? "bg-amber-500" : "bg-emerald-500"}`, style: { width: `${Math.min(G, 100)}%` } }) })] }), G > 85 && h.jsxs("p", { className: "mt-3 flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700", children: [h.jsx("span", { className: "text-base", children: "!" }), " Soglia dei giorni notturni prossima o raggiunta."] })] }), h.jsxs("section", { className: "rounded-2xl border border-gray-200 bg-white p-6 shadow-sm", children: [h.jsxs("h3", { className: "mb-4 flex items-center gap-2 text-base font-bold text-gray-900", children: ["Dettaglio Sintetico delle Presenze"] }), h.jsxs("div", { className: "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6", children: [h.jsx(Fr, { label: "Giorni lavorati", value: a.worked_days }), h.jsx(Fr, { label: "Ore totali", value: dt(a.total_hours) }), h.jsx(Fr, { label: "Ore notturne", value: dt(a.night_hours) }), h.jsx(Fr, { label: "Riposi saltati", value: a.rest_worked_count }), h.jsx(Fr, { label: "BNE", value: a.bne_count }), h.jsx(Fr, { label: "Festivit\xE0", value: a.holiday_days })] }), h.jsx("div", { className: "mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4", children: Rg(a).map(({ type: I, count: ne }) => h.jsxs("div", { className: `rounded-lg border px-3 py-2 text-center ${nh(I)}`, children: [h.jsx("p", { className: "text-xs font-medium", children: fo(I) }), h.jsx("p", { className: "text-lg font-bold", children: ne })] }, I)) }), h.jsx("div", { className: "mt-4 overflow-x-auto", children: h.jsx("table", { className: "w-full text-sm", children: h.jsxs("tbody", { className: "divide-y divide-gray-100", children: [...payLines.map(([label, value]) => h.jsx(At, { label, value }, label)), h.jsxs("tr", { className: "border-t-2 border-gray-200", children: [h.jsx("td", { className: "py-2 pr-4 font-bold text-gray-900", children: "Totale lordo stimato" }), h.jsx("td", { className: "py-2 text-right font-bold text-blue-700", children: oe(a.estimated_gross) })] })] }) }) })] }), h.jsx(DailyAnalytics, { entries: a.entries, withFixedPay: (gross) => T + gross + O + P, withholdingRate: J }), h.jsxs("section", { className: "rounded-2xl border border-gray-200 bg-gradient-to-br from-gray-900 to-blue-900 p-6 shadow-lg", children: [h.jsxs("h3", { className: "mb-4 flex items-center gap-2 text-base font-bold text-white", children: ["Prospetto Finale"] }), h.jsxs("div", { className: "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4", children: [h.jsx(oo, { label: "Totale lordo", value: oe(a.estimated_gross), sublabel: `Fisso ${oe(a.fixed_monthly_total)} + Variabile ${oe(a.variable_pay)} + Anzianit\xE0 ${oe(a.seniority_total)} + Extra ${oe(a.extra_items_total)}${extraMonth ? " + " + extraMonth.label + " " + oe(extraMonth.amount) : ""}` }), h.jsx(oo, { label: "Trattenute (stima)", value: oe(a.estimated_withholdings), sublabel: `INPS ${oe(a.inps_withholdings)} + IRPEF ${oe(a.irpef_withholdings)}` }), h.jsx(oo, { label: "Netto stimato", value: oe(a.estimated_net), sublabel: "in bonifico", highlight: true }), h.jsx(oo, { label: "Ticket Restaurant", value: oe(a.tickets_value), sublabel: `${a.tickets_count} buoni pasto` })] }), h.jsx("div", { className: "mt-5 overflow-hidden rounded-xl bg-white/10", children: h.jsxs("table", { className: "w-full text-sm", children: [h.jsx("thead", { children: h.jsxs("tr", { className: "border-b border-white/20 text-left text-xs uppercase tracking-wide text-blue-200", children: [h.jsx("th", { className: "px-4 py-2 font-medium", children: "Voce" }), h.jsx("th", { className: "px-4 py-2 text-right font-medium", children: "Importo" })] }) }), h.jsxs("tbody", { className: "divide-y divide-white/10", children: [...payLines.map(([label, value]) => h.jsx(It, { label, value }, label)), h.jsxs("tr", { className: "border-t-2 border-white/30 bg-white/5", children: [h.jsx("td", { className: "px-4 py-2.5 font-bold text-white", children: "Totale lordo" }), h.jsx("td", { className: "px-4 py-2.5 text-right font-bold text-white tabular-nums", children: oe(a.estimated_gross) })] }), h.jsxs("tr", { className: "text-red-300", children: [h.jsxs("td", { className: "px-4 py-2", children: ["Trattenute INPS (", dt(a.inps_rate * 100, 2), "%)"] }), h.jsxs("td", { className: "px-4 py-2 text-right tabular-nums", children: ["-", oe(a.inps_withholdings)] })] }), h.jsxs("tr", { className: "text-red-300", children: [h.jsxs("td", { className: "px-4 py-2", children: ["Trattenute IRPEF (", dt(a.irpef_rate * 100, 0), "%)"] }), h.jsxs("td", { className: "px-4 py-2 text-right tabular-nums", children: ["-", oe(a.irpef_withholdings)] })] }), h.jsxs("tr", { className: "border-t border-white/20 bg-emerald-500/10", children: [h.jsx("td", { className: "px-4 py-2.5 font-bold text-emerald-300", children: "Netto in bonifico" }), h.jsx("td", { className: "px-4 py-2.5 text-right font-bold text-emerald-300 tabular-nums", children: oe(a.estimated_net) })] }), h.jsxs("tr", { className: "bg-amber-500/10", children: [h.jsxs("td", { className: "px-4 py-2.5 font-bold text-amber-300", children: ["Ticket Restaurant (", a.tickets_count, " buoni)"] }), h.jsx("td", { className: "px-4 py-2.5 text-right font-bold text-amber-300 tabular-nums", children: oe(a.tickets_value) })] })] })] }) })] })];
 }
 function AnalyticsLabel({ text, short, expanded, onToggle }) {
   const [abbreviation, setAbbreviation] = V.useState("");
@@ -12173,12 +12453,20 @@ function $g({
   }
   const Ws = () => write(() => g(r, draft, a == null ? void 0 : a.id));
   const estimate = Oh({ ...draft, date: r }, s);
-  const nr = Math.max(0, estimate.total_hours - 6), rr = estimate.regular_pay, sr = estimate.night_majoration_pay;
-  const Pn = estimate.holiday_majoration_pay, ir = estimate.rest_worked_majoration_pay, or = estimate.presence_allowance;
-  const ar = estimate.field_allowance, On = estimate.shift_allowance, rn = estimate.bne_extra_pay + estimate.bne_indemnity;
   const paidDay = estimate.shift_type === "malattia" || showWorkedShare && estimate.ticket_eligible;
   const Rn = paidDay ? o : 0, zt = paidDay ? l : 0, Dt = paidDay ? c : 0;
   const An = estimate.daily_gross + Rn + zt + Dt;
+  const payLines = displayedPayLines([
+    ["Quota retribuzione fissa (base + EDR)", Rn],
+    ...variablePayLines(
+      estimate,
+      "Eccedenza ore (" + dt(estimate.excess_hours, 4) + "h \xD7 tariffa)",
+      "Maggiorazione notturna (" + dt(estimate.night_hours, 2) + " h)",
+      "Maggiorazione festivo"
+    ),
+    ["Scatti di anzianit\xE0 (quota)", zt],
+    ["Voci extra (quota)", Dt]
+  ], An);
   const Vs = An * (1 - s.inps_rate - s.irpef_rate * Math.max(0, 1 - (Rn + zt + Dt) / Math.max(An, 0.01)));
   return h.jsxs("dialog", {
     ref: dialogRef,
@@ -12370,9 +12658,17 @@ function $g({
             ] })
           ] }),
           re && h.jsxs("div", { className: "grid grid-cols-2 gap-4", children: [h.jsx(El, { value: U, onChange: Kr, min: 0, max: 12, step: 0.5, format: (q) => `${dt(q, 3)} h`, label: "Ore totali", compact: true, includeCurrentValue: true }), h.jsx(NightHoursWheel, { value: nightHours, totalHours: U, onChange: I })] }),
-          h.jsxs("div", { className: "space-y-2", children: [h.jsx("label", { className: "block text-sm font-medium text-gray-700", children: "Flag e maggiorazioni" }), h.jsxs("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [h.jsxs("label", { className: "flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2", children: [h.jsx("input", { type: "checkbox", checked: ne, disabled: N === "malattia", onChange: (q) => L(q.target.checked), className: "h-4 w-4 rounded text-blue-600 focus:ring-blue-500" }), h.jsx("span", { className: "text-sm text-gray-700", children: "BNE (pausa non effettuata)" })] }), h.jsxs("label", { className: "flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2", children: [h.jsx("input", { type: "checkbox", checked: $e, onChange: (q) => le(q.target.checked), className: "h-4 w-4 rounded text-blue-600 focus:ring-blue-500" }), h.jsx("span", { className: "text-sm text-gray-700", children: "Festivo" })] }), h.jsxs("label", { className: "flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2", children: [h.jsx("input", { type: "checkbox", checked: ye, disabled: N === "malattia", onChange: (q) => changeRestWorked(q.target.checked), className: "h-4 w-4 rounded text-blue-600 focus:ring-blue-500" }), h.jsx("span", { className: "text-sm text-gray-700", children: "Riposo saltato" })] }), ye && h.jsxs("select", { value: ke, onChange: (q) => Ae(q.target.value), className: "rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700", children: [h.jsx("option", { value: "R1", children: "R1" }), h.jsx("option", { value: "R2", children: "R2" })] })] })] }),
+          h.jsxs("div", { className: "space-y-2", children: [h.jsx("label", { className: "block text-sm font-medium text-gray-700", children: "Flag e maggiorazioni" }), h.jsxs("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [h.jsxs("label", { className: "flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2", children: [h.jsx("input", { type: "checkbox", checked: ne, disabled: N === "malattia", onChange: (q) => L(q.target.checked), className: "h-4 w-4 rounded text-blue-600 focus:ring-blue-500" }), h.jsx("span", { className: "text-sm text-gray-700", children: "BNE (pausa non effettuata)" })] }), h.jsxs("label", { className: "flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2", children: [h.jsx("input", { type: "checkbox", checked: $e, onChange: (q) => {
+            le(q.target.checked);
+          }, className: "h-4 w-4 rounded text-blue-600 focus:ring-blue-500" }), h.jsx("span", { className: "text-sm text-gray-700", children: "Festivo" })] }), h.jsxs("label", { className: "flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2", children: [h.jsx("input", { type: "checkbox", checked: ye, disabled: N === "malattia", onChange: (q) => changeRestWorked(q.target.checked), className: "h-4 w-4 rounded text-blue-600 focus:ring-blue-500" }), h.jsx("span", { className: "text-sm text-gray-700", children: "Riposo saltato" })] }), ye && h.jsxs("select", { value: ke, onChange: (q) => Ae(q.target.value), className: "rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700", children: [h.jsx("option", { value: "R1", children: "R1" }), h.jsx("option", { value: "R2", children: "R2" })] })] })] }),
           h.jsxs("div", { children: [h.jsx("label", { className: "mb-1.5 block text-sm font-medium text-gray-700", children: "Note" }), h.jsx("textarea", { value: fe, onChange: (q) => pe(q.target.value), rows: 2, className: "w-full rounded-lg border border-gray-200 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500", placeholder: "Note opzionali..." })] }),
-          h.jsxs("div", { className: "rounded-xl bg-gradient-to-br from-blue-50 to-cyan-50 p-4", children: [h.jsxs("div", { className: "mb-3 flex items-center justify-between", children: [h.jsxs("div", { children: [h.jsx("p", { className: "text-xs font-medium uppercase tracking-wide text-blue-700", children: "Stima giornaliera completa" }), h.jsx("p", { className: "mt-0.5 text-2xl font-bold text-blue-900", children: oe(An) })] }), An > 0 && h.jsxs("div", { className: "text-right", children: [h.jsx("p", { className: "text-xs font-medium text-blue-600", children: "Netto stimato" }), h.jsx("p", { className: "text-lg font-bold text-blue-800", children: oe(Vs) })] })] }), An > 0 && h.jsxs("div", { className: "space-y-1 border-t border-blue-100 pt-2", children: [Rn > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Quota retribuzione fissa (base + EDR)" }), h.jsx("span", { className: "tabular-nums", children: oe(Rn) })] }), nr > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsxs("span", { children: ["Eccedenza ore (", nr, "h \xD7 tariffa)"] }), h.jsx("span", { className: "tabular-nums", children: oe(rr) })] }), estimate.night_hours > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsxs("span", { children: ["Maggiorazione notturna (", dt(estimate.night_hours, 2), " h)"] }), h.jsx("span", { className: "tabular-nums", children: oe(sr) })] }), Pn > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Maggiorazione festivo" }), h.jsx("span", { className: "tabular-nums", children: oe(Pn) })] }), ir > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Maggiorazione riposo saltato" }), h.jsx("span", { className: "tabular-nums", children: oe(ir) })] }), or > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Indennit\xE0 di presenza" }), h.jsx("span", { className: "tabular-nums", children: oe(or) })] }), ar > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Indennit\xE0 di campo" }), h.jsx("span", { className: "tabular-nums", children: oe(ar) })] }), On > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Indennit\xE0 turni" }), h.jsx("span", { className: "tabular-nums", children: oe(On) })] }), rn > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "BNE (ore extra + indennit\xE0)" }), h.jsx("span", { className: "tabular-nums", children: oe(rn) })] }), zt > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Scatti di anzianit\xE0 (quota)" }), h.jsx("span", { className: "tabular-nums", children: oe(zt) })] }), Dt > 0 && h.jsxs("div", { className: "flex justify-between text-xs text-blue-700", children: [h.jsx("span", { children: "Voci extra (quota)" }), h.jsx("span", { className: "tabular-nums", children: oe(Dt) })] })] })] })
+          h.jsxs("div", { className: "rounded-xl bg-gradient-to-br from-blue-50 to-cyan-50 p-4", children: [h.jsxs("div", { className: "mb-3 flex items-center justify-between", children: [h.jsxs("div", { children: [h.jsx("p", { className: "text-xs font-medium uppercase tracking-wide text-blue-700", children: "Stima giornaliera completa" }), h.jsx("p", { className: "mt-0.5 text-2xl font-bold text-blue-900", children: oe(An) })] }), An > 0 && h.jsxs("div", { className: "text-right", children: [h.jsx("p", { className: "text-xs font-medium text-blue-600", children: "Netto stimato" }), h.jsx("p", { className: "text-lg font-bold text-blue-800", children: oe(Vs) })] })] }), An > 0 && h.jsx("div", {
+            className: "space-y-1 border-t border-blue-100 pt-2",
+            children: payLines.map(([label, amount]) => h.jsxs("div", {
+              className: "flex justify-between gap-2 text-xs text-blue-700",
+              children: [h.jsx("span", { children: label }), h.jsx("span", { className: "tabular-nums", children: oe(amount) })]
+            }, label))
+          })] })
         ]
       }),
       writeError && h.jsx("p", { className: "tp-form-error", role: "alert", children: writeError }),
@@ -12426,10 +12722,21 @@ function buyBillingProduct(productId) {
 }
 const SUPPORTER_PRODUCT = "supporter_monthly";
 const BILLING_NOT_STARTED = "Acquisto non avviato: riprova.";
+function contactMail(subject, lines) {
+  return "mailto:" + CONTACT_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(lines.join("\r\n"));
+}
 function SupportOptions({ billing }) {
   const [message, setMessage] = V.useState("");
   const price = billingPrice(billing, SUPPORTER_PRODUCT);
-  const mailto = "mailto:" + CONFIG_EMAIL + "?subject=" + encodeURIComponent("Configurazione TurnoPaga") + "&body=" + encodeURIComponent("Ciao, vorrei richiedere la configurazione di TurnoPaga. Allego il backup esportato dall\u2019app.");
+  const mailto = contactMail("Configurazione TurnoPaga", [
+    "Ciao, vorrei richiedere la configurazione di TurnoPaga.",
+    "",
+    "Contratto e livello:",
+    "Percentuale part-time:",
+    "Data di assunzione:",
+    "",
+    "Allega una busta paga coprendo nome, codice fiscale e IBAN."
+  ]);
   const service = (Icon, title, description, actions, status) => {
     const heading = [h.jsx(Icon, { size: 20 }), h.jsxs("span", { children: [
       h.jsx("strong", { children: title }),
@@ -12442,15 +12749,13 @@ function SupportOptions({ billing }) {
     ] }) : h.jsxs("div", { className: "tp-card tp-service tp-service-preview", children: heading });
   };
   return h.jsxs("section", { className: "support-options", "aria-label": "Servizi", children: [
-    service(
-      ch,
-      "Configurazione assistita (a pagamento)",
-      "Parametri ricavati dalla tua busta paga",
-      CONFIG_EMAIL && h.jsxs(V.Fragment, { children: [
-        h.jsx("p", { children: "Ti configuriamo noi tutti i parametri dalla tua busta paga." }),
-        h.jsx("a", { className: "action-button", href: mailto, children: "Scrivici" })
+    h.jsxs("a", { className: "tp-card tp-service tp-service-preview", href: mailto, children: [
+      h.jsx(ch, { size: 20 }),
+      h.jsxs("span", { children: [
+        h.jsx("strong", { children: "Configurazione assistita (a pagamento)" }),
+        h.jsx("small", { children: "Parametri ricavati dalla tua busta paga" })
       ] })
-    ),
+    ] }),
     billing.supporter ? service(dh, "Togli la pubblicit\xE0", "Grazie! Pubblicit\xE0 disattivata.", null, true) : service(
       dh,
       "Togli la pubblicit\xE0",
@@ -12482,8 +12787,7 @@ function readAutoInput() {
   }
 }
 function PayrollHelpLink() {
-  const subject = "TurnoPaga - Aiuto per impostare la busta paga";
-  const body = [
+  const href = contactMail("TurnoPaga - Aiuto per impostare la busta paga", [
     "Ciao, mi aiutate a impostare la busta paga in TurnoPaga?",
     "",
     "Contratto e livello:",
@@ -12491,10 +12795,10 @@ function PayrollHelpLink() {
     "Data di assunzione:",
     "",
     "(Facoltativo: allega una busta paga, coprendo nome, codice fiscale e IBAN.)"
-  ].join("\r\n");
+  ]);
   return h.jsx("a", {
-    className: "action-button",
-    href: "mailto:" + HELP_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body),
+    className: "action-button tp-payroll-help",
+    href,
     children: "Aiutami a impostare la busta paga"
   });
 }
@@ -12682,6 +12986,142 @@ function ResetSectionOrder({ save }) {
     message && h.jsx("p", { role: "status", children: message })
   ] });
 }
+function ShiftColorSettings({ colors, entries, open }) {
+  const [expanded, setExpanded] = V.useState(false);
+  const schedules = new Map(Object.keys(colors).filter((key) => key.includes("-")).map((key) => [key, null]));
+  for (const entry of entries) {
+    const key = shiftColorTime(entry);
+    if (key && !schedules.get(key)) schedules.set(key, entry.shift_type);
+  }
+  const rows = [
+    ...Array.from(schedules).sort(([a], [b]) => a.localeCompare(b)),
+    ...shiftChoices(Object.keys(colors).concat(entries.map((entry) => entry.shift_type))).map((type) => [type, type])
+  ];
+  return h.jsxs("section", { className: "tp-card tp-panel tp-flow tp-shift-colors", children: [
+    h.jsx("h3", { className: "tp-section-title", children: "Colori dei turni" }),
+    h.jsx("ul", { children: (expanded ? rows : rows.slice(0, 8)).map(([key, type]) => {
+      var _a, _b, _c;
+      const name = key.includes("-") ? shiftColorTimeLabel(key) : fo(key);
+      const color = (_a = colorForKey(colors, key)) != null ? _a : colorForKey(colors, type);
+      return h.jsx("li", { children: h.jsxs("button", {
+        type: "button",
+        className: "tp-color-row",
+        onClick: () => open({ key, type, name }),
+        children: [
+          h.jsx("span", {
+            className: "tp-color-preview",
+            "data-type": type != null ? type : void 0,
+            ...shiftColorProps(color),
+            "aria-hidden": true
+          }),
+          h.jsx("span", { children: name }),
+          colors[key] && h.jsxs("span", { className: "tp-color-row-choice", children: [
+            h.jsx("span", { "aria-hidden": true, children: "\u2713 " }),
+            (_c = (_b = colorForKey(colors, key)) == null ? void 0 : _b.name) != null ? _c : "Predefinito"
+          ] })
+        ]
+      }) }, key);
+    }) }),
+    rows.length > 8 && h.jsx("button", {
+      className: "tp-secondary",
+      type: "button",
+      "aria-expanded": expanded,
+      onClick: () => setExpanded(!expanded),
+      children: expanded ? "Mostra meno" : "Mostra tutti"
+    }),
+    h.jsxs("div", { className: "tp-actions", children: [
+      h.jsx("button", { className: "tp-secondary", type: "button", onClick: () => open({ add: true }), children: "Aggiungi un orario" }),
+      h.jsx("button", {
+        className: "tp-secondary",
+        type: "button",
+        onClick: () => open({ reset: true }),
+        children: "Ripristina tutti i colori"
+      })
+    ] })
+  ] });
+}
+function ShiftColorDialog({ selection, colors, entries, save, change, close }) {
+  var _a;
+  const [saving, setSaving] = V.useState(false);
+  const [error, setError] = V.useState("");
+  const dismiss = () => {
+    if (!saving) close();
+  };
+  const apply = async (choice) => {
+    if (!selection.reset && !Object.prototype.hasOwnProperty.call(colors, selection.key) && Object.keys(colors).length >= __LOCALDB.maxShiftColors) {
+      setError("Hai raggiunto il limite di " + __LOCALDB.maxShiftColors + " scelte.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    const saved = await (selection.reset ? save({ shift_colors: {} }) : save({ shift_colors: { [selection.key]: choice } }, { mergeShiftColors: true }));
+    if (saved) close();
+    else {
+      setSaving(false);
+      setError(selection.reset ? "Ripristino dei colori non riuscito." : "Colore non salvato.");
+    }
+  };
+  let title = "Aggiungi un orario", body;
+  if (selection.add) {
+    body = h.jsxs("form", { className: "tp-flow", onSubmit: (event) => {
+      var _a2;
+      event.preventDefault();
+      const fields = new FormData(event.currentTarget);
+      const key = fields.get("start") + "-" + fields.get("end");
+      const type = (_a2 = entries.find((entry) => shiftColorTime(entry) === key)) == null ? void 0 : _a2.shift_type;
+      change({ key, type, name: shiftColorTimeLabel(key) });
+    }, children: [
+      h.jsxs("div", { className: "tp-fields", children: [
+        h.jsxs("label", { children: ["Inizio", h.jsx("input", { className: "tp-input", name: "start", type: "time", required: true })] }),
+        h.jsxs("label", { children: ["Fine", h.jsx("input", { className: "tp-input", name: "end", type: "time", required: true })] })
+      ] }),
+      h.jsx("button", { className: "action-button", type: "submit", children: "Scegli il colore" })
+    ] });
+  } else if (selection.reset) {
+    title = "Ripristina tutti i colori";
+    body = h.jsxs("div", { className: "tp-flow", children: [
+      h.jsx("p", { children: "Eliminare tutte le scelte di colore per turni e orari?" }),
+      h.jsx("button", {
+        className: "action-button",
+        type: "button",
+        disabled: saving,
+        onClick: apply,
+        children: "Ripristina colori"
+      })
+    ] });
+  } else {
+    const { key, type, name, first } = selection;
+    title = first ? "Che colore vuoi per il turno " + name + "?" : "Colore per " + name;
+    const selected = (_a = colors[key]) != null ? _a : "default";
+    const defaultColor = key !== type ? colorForKey(colors, type) : void 0;
+    const option = (id, label, color) => h.jsxs("button", {
+      className: "tp-color-option",
+      type: "button",
+      disabled: saving,
+      "aria-pressed": selected === id,
+      "data-type": type,
+      ...shiftColorProps(color),
+      onClick: () => apply(id),
+      children: [
+        h.jsx("span", { children: label }),
+        selected === id && h.jsx("span", { "aria-hidden": true, children: "\u2713" })
+      ]
+    }, id);
+    body = h.jsxs("div", { className: "tp-flow", children: [
+      h.jsx("div", {
+        className: "tp-shift-palette",
+        role: "group",
+        "aria-label": "Tavolozza dei turni",
+        children: Object.entries(__LOCALDB.shiftPalette).map(([id, color]) => option(id, color.name, color))
+      }),
+      option("default", first ? "Usa il colore predefinito" : "Colore predefinito", defaultColor)
+    ] });
+  }
+  return h.jsx(PanelDialog, { title, close: dismiss, children: h.jsxs(V.Fragment, { children: [
+    body,
+    error && h.jsx("p", { role: "alert", className: "tp-form-error", children: error })
+  ] }) });
+}
 const CCNL_PACKAGE_SETTINGS = (() => {
   const sixth = Object.freeze({
     night_count_mode: "fascia",
@@ -12732,7 +13172,7 @@ const CCNL_PACKAGE_SETTINGS = (() => {
 const CCNL_PACKAGES = [6, 5].map((level) => ({
   id: "ccnl-part-time-" + level,
   title: "CCNL " + level + "\xB0 livello part-time",
-  price: 3,
+  price: level === 6 ? 2 : 3,
   productId: "ccnl_" + level + "_parttime",
   settings: CCNL_PACKAGE_SETTINGS[level]
 }));
@@ -12745,6 +13185,14 @@ function CcnlPackagePurchase({ pack, billing, onApply }) {
   const price = billingPrice(billing, productId);
   const owned = billing.owned.includes(productId);
   const pending = billing.pending.includes(productId);
+  const viaPlay = owned || Boolean(price);
+  const android = Boolean(window.AndroidBridge);
+  const mailAction = android ? "Richiedi via mail" : "Conferma e acquista via mail";
+  const mail = () => contactMail("TurnoPaga - Pacchetto " + pack.title, android ? ["Ciao, vi scrivo per il pacchetto " + pack.title + ".", "Attendo le istruzioni e il file."] : [
+    "Ciao, vorrei il pacchetto " + pack.title + " al prezzo di " + pack.price + " \u20AC.",
+    "",
+    "Attendo le istruzioni per il pagamento e il file."
+  ]);
   const apply = V.useCallback(async () => {
     setMessage(await onApply(pack.settings) ? "Parametri impostati: controllali in Impostazioni busta paga." : "Acquisto riuscito, parametri non salvati: riprova.");
   }, [onApply, pack]);
@@ -12787,55 +13235,67 @@ function CcnlPackagePurchase({ pack, billing, onApply }) {
       setMessage(BILLING_NOT_STARTED);
     }
   };
-  const feedback = message || (pending && !owned ? CCNL_PAYMENT_PENDING : "");
-  return h.jsxs("div", { className: "tp-card tp-ccnl-buy", role: "region", "aria-label": "Acquisto " + pack.title, children: [
-    h.jsx("p", { children: "Dopo l\u2019acquisto i parametri della busta paga vengono impostati da soli e vedi subito una stima del tuo guadagno." }),
-    h.jsx("p", { className: "tp-ccnl-warning", children: "I valori sono quelli tipici del contratto e potrebbero non corrispondere alla tua situazione: confrontali con la tua busta paga e correggili se serve." }),
-    h.jsx("p", { className: "tp-muted", children: "L\u2019accuratezza dei calcoli \xE8 vicina al 95% ed \xE8 in continuo miglioramento." }),
-    h.jsxs("label", { className: "tp-ccnl-check", children: [
-      h.jsx("input", { type: "checkbox", checked: understood, onChange: (event) => setUnderstood(event.target.checked) }),
-      "Ho capito: verificher\xF2 i dati con la mia busta paga"
-    ] }),
-    h.jsx("button", {
-      type: "button",
-      className: "action-button",
-      disabled: !understood || !owned && (!price || pending),
-      onClick: buy,
-      children: owned ? "Gi\xE0 acquistato \xB7 applica i valori" : "Acquista e imposta \xB7 " + (price || pack.price + " \u20AC")
-    }),
-    !price && !owned && h.jsx("small", { className: "tp-service-status", children: "Pagamento disponibile a breve" }),
-    feedback && h.jsx("p", { role: "status", children: feedback })
-  ] });
+  const feedback = viaPlay ? message || (pending && !owned ? CCNL_PAYMENT_PENDING : "") : "";
+  return h.jsxs("div", {
+    className: "tp-card tp-ccnl-buy",
+    role: "region",
+    "aria-label": (!viaPlay && android ? "Richiesta " : "Acquisto ") + pack.title,
+    children: [
+      h.jsx("p", { children: viaPlay ? "Dopo l\u2019acquisto i parametri della busta paga vengono impostati da soli e vedi subito una stima del tuo guadagno." : android ? "Scrivici: ti rispondiamo con le istruzioni e il file con i valori del tuo livello." : "Dopo l'acquisto ricevi per mail il file con i valori del tuo livello. Lo carichi da Impostazioni \u2192 Carica file busta paga e l'app imposta tutto." }),
+      h.jsx("p", { className: "tp-ccnl-warning", children: "I valori sono quelli tipici del contratto e potrebbero non corrispondere alla tua situazione: confrontali con la tua busta paga e correggili se serve." }),
+      h.jsx("p", { className: "tp-muted", children: "L\u2019accuratezza dei calcoli \xE8 vicina al 95% ed \xE8 in continuo miglioramento." }),
+      h.jsxs("label", { className: "tp-ccnl-check", children: [
+        h.jsx("input", { type: "checkbox", checked: understood, onChange: (event) => setUnderstood(event.target.checked) }),
+        "Ho capito: verificher\xF2 i dati con la mia busta paga"
+      ] }),
+      viaPlay ? h.jsx("button", {
+        type: "button",
+        className: "action-button",
+        disabled: !understood || !owned && pending,
+        onClick: buy,
+        children: owned ? "Gi\xE0 acquistato \xB7 applica i valori" : "Acquista e imposta \xB7 " + price
+      }) : understood ? h.jsx("a", { className: "action-button", href: mail(), children: mailAction }) : h.jsx("button", { type: "button", className: "action-button", disabled: true, children: mailAction }),
+      feedback && h.jsx("p", { role: "status", children: feedback })
+    ]
+  });
 }
 function CcnlPackages({ billing, onApply, fifthFirst = false }) {
   const [selected, select] = V.useState(null);
-  const pack = CCNL_PACKAGES.find((item) => item.id === selected);
   const offers = fifthFirst ? CCNL_PACKAGES.slice().reverse() : CCNL_PACKAGES;
-  return h.jsxs("section", { className: "tp-ccnl-packages", "aria-label": "Pacchetti CCNL", children: [
-    offers.map((offer) => h.jsxs("button", {
-      type: "button",
-      className: "tp-card tp-ccnl-package",
-      "aria-expanded": selected === offer.id,
-      onClick: () => select(selected === offer.id ? null : offer.id),
-      children: [
-        h.jsx("svg", {
-          width: 20,
-          height: 20,
-          viewBox: "0 0 24 24",
-          fill: "none",
-          stroke: "currentColor",
-          strokeWidth: 1.8,
-          "aria-hidden": true,
-          children: h.jsx("path", { d: "M5 3h9l5 5v13H5z M14 3v6h5 M8 13h8 M8 17h8" })
+  return h.jsx("section", {
+    className: "tp-ccnl-packages",
+    "aria-label": "Pacchetti CCNL",
+    children: offers.map((offer) => {
+      const open = selected === offer.id;
+      const playPrice = billingPrice(billing, offer.productId);
+      const showPrice = playPrice || !window.AndroidBridge || billing.owned.includes(offer.productId);
+      return h.jsxs(V.Fragment, { children: [
+        h.jsxs("button", {
+          type: "button",
+          className: "tp-card tp-ccnl-package",
+          "aria-expanded": open,
+          onClick: () => select(open ? null : offer.id),
+          children: [
+            h.jsx("svg", {
+              width: 20,
+              height: 20,
+              viewBox: "0 0 24 24",
+              fill: "none",
+              stroke: "currentColor",
+              strokeWidth: 1.8,
+              "aria-hidden": true,
+              children: h.jsx("path", { d: "M5 3h9l5 5v13H5z M14 3v6h5 M8 13h8 M8 17h8" })
+            }),
+            h.jsxs("span", { children: [
+              h.jsx("strong", { children: offer.title }),
+              h.jsx("small", { className: "tp-muted", children: "Valori pronti" + (showPrice ? " \xB7 " + (playPrice || offer.price + " \u20AC") : "") })
+            ] })
+          ]
         }),
-        h.jsxs("span", { children: [
-          h.jsx("strong", { children: offer.title }),
-          h.jsx("small", { className: "tp-muted", children: "Valori pronti \xB7 " + (billingPrice(billing, offer.productId) || offer.price + " \u20AC") })
-        ] })
-      ]
-    }, offer.id)),
-    pack && h.jsx(CcnlPackagePurchase, { billing, pack, onApply }, pack.id)
-  ] });
+        open && h.jsx(CcnlPackagePurchase, { billing, pack: offer, onApply })
+      ] }, offer.id);
+    })
+  });
 }
 function ArchiveIssueNotice({ issues }) {
   return h.jsx("p", {
@@ -12911,7 +13371,29 @@ function Lg({ settings: a, archiveIssues, onSave: r, extraItems: s, onAddExtra: 
         }
       }),
       h.jsx(NightCounterSettings, { settings: f, change: $, sectionRef: nightSettings }),
-      h.jsxs(ReorderSections, { ...reorder, group: "contractFields", className: "grid grid-cols-1 gap-6 lg:grid-cols-2", children: [h.jsxs(Jn, { title: "Retribuzione Fissa Mensile", children: [h.jsx(De, { label: "Retribuzione base mensile", value: f.base_salary, onChange: (L) => $("base_salary", L), unit: "\u20AC", step: "any", hint: "CCNL Trasporto Aereo" }), h.jsx(De, { label: "EDR quota fissa 1", value: f.edr_fixed_1, onChange: (L) => $("edr_fixed_1", L), unit: "\u20AC", step: "0.01", hint: "Quota fissa mensile" }), h.jsx(De, { label: "EDR quota fissa 2", value: f.edr_fixed_2, onChange: (L) => $("edr_fixed_2", L), unit: "\u20AC", step: "0.01", hint: "Quota fissa mensile" }), h.jsxs("div", { className: "flex items-center justify-between rounded-lg bg-blue-50 px-3 py-2.5", children: [h.jsx("span", { className: "text-sm font-medium text-blue-700", children: "Totale fisso mensile" }), h.jsx("span", { className: "text-lg font-bold tabular-nums text-blue-900", children: oe(ne) })] })] }), h.jsxs(Jn, { title: "Tariffe e Indennit\xE0", children: [h.jsx(De, { label: "Tariffa base oraria", value: f.hourly_rate, onChange: (L) => $("hourly_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Straordinario ordinario" }), h.jsx(De, { label: "Indennit\xE0 di presenza", value: f.presence_allowance, onChange: (L) => $("presence_allowance", L), unit: "\u20AC/giorno", step: "0.0001", hint: "Per giorno lavorato" }), h.jsx(De, { label: "Indennit\xE0 di campo", value: f.field_allowance, onChange: (L) => $("field_allowance", L), unit: "\u20AC/giorno", step: "0.0001", hint: "Solo presenza sul campo" }), h.jsx(De, { label: "Indennit\xE0 turni", value: f.shift_allowance, onChange: (L) => $("shift_allowance", L), unit: "\u20AC/giorno", step: "0.0001", hint: "Solo presenza sul campo" })] }), h.jsxs(Jn, { title: "Maggiorazioni Notturne e Festive", children: [h.jsx(De, { label: "Maggiorazione notturna", value: f.night_majoration_rate, onChange: (L) => $("night_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: `Fascia notturna ${f.night_band_start}\u2013${f.night_band_end}` }), h.jsx(De, { label: "Maggiorazione festivo diurno", value: f.holiday_day_majoration_rate, onChange: (L) => $("holiday_day_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Ore diurne in festivo" }), h.jsx(De, { label: "Straordinario festivo", value: f.holiday_overtime_majoration_rate, onChange: (L) => $("holiday_overtime_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Ore eccedenti in festivo" }), h.jsx(De, { label: "Notturno domenicale/festivo", value: f.night_holiday_majoration_rate, onChange: (L) => $("night_holiday_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Ore notturne in festivo" })] }), h.jsxs(Jn, { title: "Riposo Saltato e BNE", children: [h.jsx(De, { label: "Maggiorazione riposo saltato", value: f.rest_worked_majoration_rate, onChange: (L) => $("rest_worked_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Maggiorazione sulla tariffa base" }), h.jsx(De, { label: "Ore extra BNE", value: f.bne_extra_hours, onChange: (L) => $("bne_extra_hours", L), unit: "h", step: "0.1", hint: "da accordo aziendale" }), h.jsx(De, { label: "Indennit\xE0 BNE", value: f.bne_indemnity, onChange: (L) => $("bne_indemnity", L), unit: "\u20AC", step: "0.0001", hint: "da accordo aziendale" })] }), h.jsxs(Jn, { title: "Scatti di Anzianit\xE0", children: [h.jsx(De, { label: "Valore singolo scatto", value: f.seniority_step_value, onChange: (L) => $("seniority_step_value", L), unit: "\u20AC", step: "0.01", hint: "Importo di un singolo scatto" }), h.jsx(De, { label: "Numero scatti maturati", value: f.seniority_step_count, onChange: (L) => $("seniority_step_count", L), unit: "scatti", step: "1", hint: "Numero totale accumulato" }), h.jsxs("div", { className: "flex items-center justify-between rounded-lg bg-blue-50 px-3 py-2.5", children: [h.jsx("span", { className: "text-sm font-medium text-blue-700", children: "Totale anzianit\xE0 mensile" }), h.jsx("span", { className: "text-lg font-bold tabular-nums text-blue-900", children: oe(I) })] })] }), h.jsxs(Jn, { title: "Ticket Restaurant", children: [h.jsx(De, { label: "Valore singolo ticket", value: f.ticket_value, onChange: (L) => $("ticket_value", L), unit: "\u20AC", step: "0.01", hint: "Uno per ogni giorno di presenza in servizio (esclusi ferie, riposi e assenze). Valore da accordo aziendale." }), h.jsx(De, { label: "Ticket mensili", value: f.ticket_monthly_count, onChange: (value) => $("ticket_monthly_count", value), unit: "ticket", step: "1" })] }), h.jsxs(Jn, { title: "Trattenute e Limiti", children: [h.jsx(De, { label: "Trattenute INPS (previdenziali)", value: percentInput(f.inps_rate), onChange: (L) => $("inps_rate", percentRate(L)), unit: "%", step: "0.01", hint: "Sul totale lordo mensile" }), h.jsx(De, { label: "Trattenute IRPEF (fiscali)", value: percentInput(f.irpef_rate), onChange: (L) => $("irpef_rate", percentRate(L)), unit: "%", step: "0.01", hint: "Stima senza addizionali regionali/comunali e senza misure sul cuneo fiscale." }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-1 block text-sm font-medium text-gray-700", children: "Fascia notturna: inizio" }), h.jsxs("div", { className: "flex items-center gap-2", children: [h.jsx("input", { type: "time", "aria-label": "Inizio fascia delle maggiorazioni", value: f.night_band_start, onChange: (L) => $("night_band_start", L.target.value), className: "w-full rounded-lg border border-gray-200 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "shrink-0 text-xs font-medium text-gray-500", children: "ora" })] }), h.jsx("p", { className: "mt-1 text-xs text-gray-400", children: "Le ore nella fascia danno diritto alla maggiorazione notturna" })] }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-1 block text-sm font-medium text-gray-700", children: "Fascia notturna: fine" }), h.jsxs("div", { className: "flex items-center gap-2", children: [h.jsx("input", { type: "time", "aria-label": "Fine fascia delle maggiorazioni", value: f.night_band_end, onChange: (L) => $("night_band_end", L.target.value), className: "w-full rounded-lg border border-gray-200 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "shrink-0 text-xs font-medium text-gray-500", children: "ora" })] }), h.jsx("p", { className: "mt-1 text-xs text-gray-400", children: "Pu\xF2 oltrepassare la mezzanotte (es. 06:00)" })] })] })] }),
+      h.jsxs(ReorderSections, { ...reorder, group: "contractFields", className: "grid grid-cols-1 gap-6 lg:grid-cols-2", children: [h.jsxs(Jn, { title: "Retribuzione Fissa Mensile", children: [h.jsx(De, { label: "Retribuzione base mensile", value: f.base_salary, onChange: (L) => $("base_salary", L), unit: "\u20AC", step: "any", hint: "CCNL Trasporto Aereo" }), h.jsx(De, { label: "EDR quota fissa 1", value: f.edr_fixed_1, onChange: (L) => $("edr_fixed_1", L), unit: "\u20AC", step: "0.01", hint: "Quota fissa mensile" }), h.jsx(De, { label: "EDR quota fissa 2", value: f.edr_fixed_2, onChange: (L) => $("edr_fixed_2", L), unit: "\u20AC", step: "0.01", hint: "Quota fissa mensile" }), h.jsxs("div", { className: "flex items-center justify-between rounded-lg bg-blue-50 px-3 py-2.5", children: [h.jsx("span", { className: "text-sm font-medium text-blue-700", children: "Totale fisso mensile" }), h.jsx("span", { className: "text-lg font-bold tabular-nums text-blue-900", children: oe(ne) })] })] }), h.jsxs(Jn, { title: "Tariffe e Indennit\xE0", children: [
+        h.jsx(De, { label: "Tariffa base oraria", value: f.hourly_rate, onChange: (L) => $("hourly_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Straordinario ordinario" }),
+        ...["standard_day_hours", "excess_hourly_rate", "excess_difference_rate", "excess_majoration_rate", "presence_post2015_allowance"].map((key) => payrollRateField(key, f, $)),
+        h.jsxs("label", { className: "block text-sm font-medium text-gray-700", children: [
+          PAYROLL_FILE_BY_CODE.get("presence_post2015_unit")[1],
+          h.jsx("select", {
+            className: "tp-input",
+            value: f.presence_post2015_unit,
+            onChange: (event) => $("presence_post2015_unit", event.target.value),
+            children: Object.entries(PRESENCE_UNITS).map(([key, label]) => h.jsx("option", { value: key, children: label }, key))
+          })
+        ] }),
+        h.jsx(De, { label: "Indennit\xE0 di presenza", value: f.presence_allowance, onChange: (L) => $("presence_allowance", L), unit: "\u20AC/giorno", step: "0.0001", hint: "Per giorno lavorato" }),
+        h.jsx(De, { label: "Indennit\xE0 di campo", value: f.field_allowance, onChange: (L) => $("field_allowance", L), unit: "\u20AC/giorno", step: "0.0001", hint: "Solo presenza sul campo" }),
+        h.jsx(De, { label: "Indennit\xE0 turni", value: f.shift_allowance, onChange: (L) => $("shift_allowance", L), unit: "\u20AC/giorno", step: "0.0001", hint: "Solo presenza sul campo" })
+      ] }), h.jsxs(Jn, { title: "Maggiorazioni Notturne e Festive", children: [
+        h.jsx(De, { label: "Maggiorazione notturna", value: f.night_majoration_rate, onChange: (L) => $("night_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: `Fascia notturna ${f.night_band_start}\u2013${f.night_band_end}` }),
+        h.jsx(De, { label: "Maggiorazione festivo diurno", value: f.holiday_day_majoration_rate, onChange: (L) => $("holiday_day_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Ore diurne in festivo" }),
+        h.jsx(De, { label: "Straordinario festivo", value: f.holiday_overtime_majoration_rate, onChange: (L) => $("holiday_overtime_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Ore eccedenti in festivo" }),
+        h.jsx(De, { label: "Notturno domenicale/festivo", value: f.night_holiday_majoration_rate, onChange: (L) => $("night_holiday_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Ore notturne in festivo" }),
+        payrollRateField("sunday_day_majoration_rate", f, $),
+        payrollRateField("sunday_day_ccnl_rate", f, $, "Se la compili, la domenica prende il posto della maggiorazione festivo diurno.")
+      ] }), h.jsxs(Jn, { title: "Riposo Saltato e BNE", children: [h.jsx(De, { label: "Maggiorazione riposo saltato", value: f.rest_worked_majoration_rate, onChange: (L) => $("rest_worked_majoration_rate", L), unit: "\u20AC/h", step: "0.0001", hint: "Maggiorazione sulla tariffa base" }), h.jsx(De, { label: "Ore extra BNE", value: f.bne_extra_hours, onChange: (L) => $("bne_extra_hours", L), unit: "h", step: "0.1", hint: "da accordo aziendale" }), h.jsx(De, { label: "Indennit\xE0 BNE", value: f.bne_indemnity, onChange: (L) => $("bne_indemnity", L), unit: "\u20AC", step: "0.0001", hint: "da accordo aziendale" })] }), h.jsxs(Jn, { title: "Scatti di Anzianit\xE0", children: [h.jsx(De, { label: "Valore singolo scatto", value: f.seniority_step_value, onChange: (L) => $("seniority_step_value", L), unit: "\u20AC", step: "0.01", hint: "Importo di un singolo scatto" }), h.jsx(De, { label: "Numero scatti maturati", value: f.seniority_step_count, onChange: (L) => $("seniority_step_count", L), unit: "scatti", step: "1", hint: "Numero totale accumulato" }), h.jsxs("div", { className: "flex items-center justify-between rounded-lg bg-blue-50 px-3 py-2.5", children: [h.jsx("span", { className: "text-sm font-medium text-blue-700", children: "Totale anzianit\xE0 mensile" }), h.jsx("span", { className: "text-lg font-bold tabular-nums text-blue-900", children: oe(I) })] })] }), h.jsxs(Jn, { title: "Ticket Restaurant", children: [h.jsx(De, { label: "Valore singolo ticket", value: f.ticket_value, onChange: (L) => $("ticket_value", L), unit: "\u20AC", step: "0.01", hint: "Uno per ogni giorno di presenza in servizio (esclusi ferie, riposi e assenze). Valore da accordo aziendale." }), h.jsx(De, { label: "Ticket mensili", value: f.ticket_monthly_count, onChange: (value) => $("ticket_monthly_count", value), unit: "ticket", step: "1" })] }), h.jsxs(Jn, { title: "Trattenute e Limiti", children: [h.jsx(De, { label: "Trattenute INPS (previdenziali)", value: percentInput(f.inps_rate), onChange: (L) => $("inps_rate", percentRate(L)), unit: "%", step: "0.01", hint: "Sul totale lordo mensile" }), h.jsx(De, { label: "Trattenute IRPEF (fiscali)", value: percentInput(f.irpef_rate), onChange: (L) => $("irpef_rate", percentRate(L)), unit: "%", step: "0.01", hint: "Stima senza addizionali regionali/comunali e senza misure sul cuneo fiscale." }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-1 block text-sm font-medium text-gray-700", children: "Fascia notturna: inizio" }), h.jsxs("div", { className: "flex items-center gap-2", children: [h.jsx("input", { type: "time", "aria-label": "Inizio fascia delle maggiorazioni", value: f.night_band_start, onChange: (L) => $("night_band_start", L.target.value), className: "w-full rounded-lg border border-gray-200 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "shrink-0 text-xs font-medium text-gray-500", children: "ora" })] }), h.jsx("p", { className: "mt-1 text-xs text-gray-400", children: "Le ore nella fascia danno diritto alla maggiorazione notturna" })] }), h.jsxs("div", { children: [h.jsx("label", { className: "mb-1 block text-sm font-medium text-gray-700", children: "Fascia notturna: fine" }), h.jsxs("div", { className: "flex items-center gap-2", children: [h.jsx("input", { type: "time", "aria-label": "Fine fascia delle maggiorazioni", value: f.night_band_end, onChange: (L) => $("night_band_end", L.target.value), className: "w-full rounded-lg border border-gray-200 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("span", { className: "shrink-0 text-xs font-medium text-gray-500", children: "ora" })] }), h.jsx("p", { className: "mt-1 text-xs text-gray-400", children: "Pu\xF2 oltrepassare la mezzanotte (es. 06:00)" })] })] })] }),
       h.jsx(ExtraMonthSettings, { settings: f, change: $ }),
       h.jsxs("div", { className: "rounded-xl border border-gray-200 bg-white p-5 shadow-sm", children: [h.jsx("h3", { className: "mb-4 text-sm font-bold uppercase tracking-wide text-gray-500", children: "Voci Extra" }), extraError && h.jsx("p", { className: "tp-form-error", role: "alert", children: extraError }), h.jsx("p", { className: "mb-4 text-xs text-gray-400", children: "Aggiungi voci personalizzate (indennit\xE0, bonus, rimborsi). Le voci in percentuale si calcolano sul lordo totale." }), s.length > 0 && h.jsx("div", { className: "mb-4 space-y-2", children: s.map((L) => h.jsxs("div", { className: "flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2", children: [h.jsx(Jp, { size: 14, className: "shrink-0 text-gray-300" }), h.jsx("input", { type: "text", value: L.name, onChange: (ye) => updateExtra(L.id, { name: ye.target.value }), className: "min-w-0 flex-1 rounded border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-gray-900 hover:border-gray-200 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsxs("div", { className: "flex items-center gap-1", children: [h.jsx(NumericField, { step: "0.01", value: L.amount, "aria-label": "Importo " + L.name, onValue: (amount) => updateExtra(L.id, { amount }), onInvalid: () => updateExtra(L.id, { amount: NaN }), className: "w-20 rounded border border-gray-200 px-2 py-1 text-sm tabular-nums text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("button", { onClick: () => updateExtra(L.id, { is_percentage: !L.is_percentage }), className: `rounded px-2 py-1 text-xs font-bold transition-colors ${L.is_percentage ? "bg-blue-100 text-blue-700" : "bg-gray-200 text-gray-600"}`, children: L.is_percentage ? "%" : "\u20AC" })] }), h.jsx("button", { onClick: () => c(L.id), className: "shrink-0 rounded p-1 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600", children: h.jsx(nm, { size: 16 }) })] }, L.id)) }), h.jsxs("div", { className: "flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-gray-300 px-3 py-2.5", children: [h.jsx("input", { type: "text", value: k, onChange: (L) => N(L.target.value), placeholder: "Nome voce extra...", className: "flex-1 rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx(NumericField, { step: "0.01", value: T, blankZero: true, "aria-label": "Importo nuova voce extra", onValue: O, onInvalid: () => O(""), placeholder: "0.00", className: "w-20 rounded-lg border border-gray-200 px-3 py-1.5 text-sm tabular-nums text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" }), h.jsx("button", { onClick: () => J(!P), className: `rounded-lg px-3 py-1.5 text-sm font-bold transition-colors ${P ? "bg-blue-100 text-blue-700" : "bg-gray-200 text-gray-600"}`, children: P ? "%" : "\u20AC" }), h.jsxs("button", { onClick: G, disabled: !k.trim(), className: "flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-40", children: [h.jsx(lh, { size: 14 }), " Aggiungi"] })] })] }),
       h.jsxs(Jn, { title: "Ferie e permessi", children: [
@@ -13011,6 +13493,17 @@ function NumericField({ value, onValue, onInvalid, emptyValue = 0, blankZero = f
       setDraft(null);
     }
   });
+}
+function payrollRateField(key, settings, change, hint) {
+  const [, label, unit] = PAYROLL_FILE_BY_CODE.get(key);
+  return h.jsx(De, {
+    label,
+    unit,
+    value: settings[key],
+    step: "any",
+    hint,
+    onChange: (value) => change(key, value)
+  }, key);
 }
 function De({ label: a, value: r, onChange: s, unit: o, step: l, hint: c, emptyValue = "" }) {
   const id = V.useId();
@@ -13224,6 +13717,12 @@ const PAYROLL_FILE_FIELDS = [
   ["edr_fixed_2", "EDR quota fissa 2", "\u20AC"],
   ["Tariffe e Indennit\xE0"],
   ["hourly_rate", "Tariffa base oraria", "\u20AC/h"],
+  ["standard_day_hours", "Ore giornaliere ordinarie", "h"],
+  ["excess_hourly_rate", "Eccedenza ore normali", "\u20AC/h"],
+  ["excess_difference_rate", "Diff. retrib. eccedenza PT", "\u20AC/h"],
+  ["excess_majoration_rate", "Magg. ordinaria 15%", "\u20AC/h"],
+  ["presence_post2015_allowance", "Indennit\xE0 h presenza GG post 2015", "\u20AC"],
+  ["presence_post2015_unit", "Indennit\xE0 post 2015: calcolo", "", "presenceUnit"],
   ["presence_allowance", "Indennit\xE0 di presenza", "\u20AC/giorno"],
   ["field_allowance", "Indennit\xE0 di campo", "\u20AC/giorno"],
   ["shift_allowance", "Indennit\xE0 turni", "\u20AC/giorno"],
@@ -13232,6 +13731,8 @@ const PAYROLL_FILE_FIELDS = [
   ["holiday_day_majoration_rate", "Maggiorazione festivo diurno", "\u20AC/h"],
   ["holiday_overtime_majoration_rate", "Straordinario festivo", "\u20AC/h"],
   ["night_holiday_majoration_rate", "Notturno domenicale/festivo", "\u20AC/h"],
+  ["sunday_day_majoration_rate", "Maggiorazione diurna domenicale", "\u20AC/h"],
+  ["sunday_day_ccnl_rate", "Magg. diurna dom. 10% CCNL", "\u20AC/h"],
   ["Riposo Saltato e BNE"],
   ["rest_worked_majoration_rate", "Maggiorazione riposo saltato", "\u20AC/h"],
   ["bne_extra_hours", "Ore extra BNE", "h"],
@@ -13259,8 +13760,10 @@ const PAYROLL_FILE_FIELDS = [
 const PAYROLL_FILE_HEADER = ["Voce", "Valore", "Unit\xE0", "Come compilare", "Codice (non modificare)"];
 const PAYROLL_FILE_BY_CODE = new Map(PAYROLL_FILE_FIELDS.filter((row) => row.length > 1).map((row) => [row[0], row]));
 const PAYROLL_NIGHT_MODES = { fascia: "Per fascia oraria", turni: "Per tipo di turno" };
+const PRESENCE_UNITS = { giorno: "Per giorno di presenza", ora: "Per ora lavorata" };
 const PAYROLL_FILE_HINTS = {
   mode: Object.values(PAYROLL_NIGHT_MODES).join(" / "),
+  presenceUnit: Object.values(PRESENCE_UNITS).join(" / "),
   time: "Orario (es. 22:00)",
   types: "Etichette separate da virgola (es. Turno 6h, Turno 8h)",
   percent: "Percentuale (es. 9,19% oppure 9,19)",
@@ -13277,6 +13780,7 @@ function shiftPayrollDecimal(value, places) {
 function payrollFileValue(value, type) {
   if (value === "" || value == null) return "";
   if (type === "mode") return PAYROLL_NIGHT_MODES[value];
+  if (type === "presenceUnit") return PRESENCE_UNITS[value];
   if (type === "types") return Array.isArray(value) ? value.map(fo).join(", ") : "";
   if (type === "boolean") return value ? "S\xEC" : "No";
   if (type === "percent") return shiftPayrollDecimal(value, 2);
@@ -13529,6 +14033,11 @@ function parsePayrollValue(value, unit, type) {
     if (mode) return mode;
     throw new Error("Scegli Per fascia oraria o Per tipo di turno.");
   }
+  if (type === "presenceUnit") {
+    const key = Object.keys(PRESENCE_UNITS).find((unitKey) => PRESENCE_UNITS[unitKey].toLowerCase() === lower);
+    if (key) return key;
+    throw new Error("Scegli Per giorno di presenza o Per ora lavorata.");
+  }
   if (type === "types") {
     const labels = new Map(shiftChoices(["assenza"]).map((key) => [fo(key).toLowerCase(), key]));
     return lower.split(",").map((label) => {
@@ -13656,6 +14165,10 @@ function downloadExcel({ entries, settings, extras, data, patterns, selectedYear
     actual == null ? void 0 : actual.actual_withholdings,
     nightCounts.get(work.year)
   ]);
+  const payDetails = rows.filter(({ estimate }) => NEW_PAY_LINES.some(([key]) => estimate[key] !== 0)).flatMap(({ key, workKey, estimate, extra }) => [
+    ...monthlyPayLines(estimate, extra).filter(([, amount]) => amount !== 0).map(([label, amount]) => [key, workKey, label, amount]),
+    [key, workKey, "Totale lordo stimato", estimate.estimated_gross]
+  ]);
   const params = Object.entries(settings).filter(([key]) => !["id", "created_at", "updated_at"].includes(key)).map(([key, value]) => {
     if (key === "shift_reminders") {
       const lead = reminderLeads.find(([id]) => id === value.lead)[1].toLowerCase();
@@ -13687,32 +14200,36 @@ function downloadExcel({ entries, settings, extras, data, patterns, selectedYear
       "Ferie",
       "Assenza"
     ], ...shifts, [AUTHOR_CREDIT]]],
-    ["Buste paga", [[
-      "Mese busta",
-      "Mese competenze",
-      "Fisso",
-      "Anzianit\xE0",
-      "Eccedenze ore",
-      "Maggiorazione notturna",
-      "Festivi",
-      "Riposo lavorato",
-      "Indennit\xE0 presenza",
-      "Indennit\xE0 campo",
-      "Indennit\xE0 turni",
-      "BNE",
-      "Voci extra",
-      "Mensilit\xE0 aggiuntiva",
-      "Importo mensilit\xE0 aggiuntiva",
-      "Ticket stimati",
-      "Ticket effettivi",
-      "Lordo stimato",
-      "Lordo effettivo",
-      "Netto stimato",
-      "Netto effettivo",
-      "Trattenute stimate",
-      "Trattenute effettive",
-      "Giorni notturni annui (anno competenze)"
-    ], ...payslips]],
+    ["Buste paga", [
+      [
+        "Mese busta",
+        "Mese competenze",
+        "Fisso",
+        "Anzianit\xE0",
+        "Eccedenze ore",
+        "Maggiorazione notturna",
+        "Festivi",
+        "Riposo lavorato",
+        "Indennit\xE0 presenza",
+        "Indennit\xE0 campo",
+        "Indennit\xE0 turni",
+        "BNE",
+        "Voci extra",
+        "Mensilit\xE0 aggiuntiva",
+        "Importo mensilit\xE0 aggiuntiva",
+        "Ticket stimati",
+        "Ticket effettivi",
+        "Lordo stimato",
+        "Lordo effettivo",
+        "Netto stimato",
+        "Netto effettivo",
+        "Trattenute stimate",
+        "Trattenute effettive",
+        "Giorni notturni annui (anno competenze)"
+      ],
+      ...payslips,
+      ...payDetails.length ? [[], ["Mese busta", "Mese competenze", "Voce", "Importo (\u20AC)"], ...payDetails] : []
+    ]],
     ["Parametri", [["Parametro", "Valore"], ...params]],
     ["Voci extra", [["Nome", "Importo", "In percentuale"], ...extras.map((item) => [item.name, item.amount, Boolean(item.is_percentage)])]],
     ["Schemi turni", [["Nome", "Posizione", "Tipo", "Inizio", "Postazione"], ...patterns.flatMap(({ name, steps }) => steps.map((step, index) => [name, index + 1, step.type, step.start, step.station]))]],
@@ -13801,6 +14318,24 @@ function monthInterval(year, month, following = 0) {
 }
 function shiftTime(value) {
   return typeof value === "string" && /^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$/.test(value) ? value.slice(0, 5) : "";
+}
+function shiftColorTime(entry) {
+  if (!entry || !workedShift(entry)) return "";
+  const start = shiftTime(entry.start_time), end = shiftTime(entry.end_time);
+  return start && end ? start + "-" + end : "";
+}
+function shiftColorTimeLabel(time) {
+  return time.replace("-", "\u2013");
+}
+function colorForKey(colors, key) {
+  return __LOCALDB.shiftPalette[colors[key]];
+}
+function shiftColor(colors, entry) {
+  var _a;
+  if (entry) return (_a = colorForKey(colors, shiftColorTime(entry))) != null ? _a : colorForKey(colors, entry.shift_type);
+}
+function shiftColorProps(color) {
+  return color ? { "data-shift-color": "", style: { "--shift-bg": color.bg, "--shift-text": color.text } } : {};
 }
 function shiftStation(entry) {
   return typeof entry.work_station === "string" ? entry.work_station.replace(/\s+/g, " ").trim() : "";
@@ -14233,7 +14768,7 @@ function PayrollFileDialog({ settings, save, openPayroll, close }) {
   const [busy, setBusy] = V.useState(false);
   const [result, setResult] = V.useState(null);
   const [saveError, setSaveError] = V.useState("");
-  const [downloadFailed, setDownloadFailed] = V.useState(false);
+  const [downloaded, setDownloaded] = V.useState(null);
   const [savedCount, setSavedCount] = V.useState(0);
   const changes = PAYROLL_FILE_FIELDS.filter(([code]) => (result == null ? void 0 : result.patch) && Object.prototype.hasOwnProperty.call(result.patch, code) && JSON.stringify(result.patch[code]) !== JSON.stringify(settings[code]));
   async function choose(event) {
@@ -14264,9 +14799,9 @@ function PayrollFileDialog({ settings, save, openPayroll, close }) {
   }
   function download() {
     try {
-      setDownloadFailed(!saveDownload("turnopaga-busta-paga.xlsx", XLSX_TYPE + ".sheet", payrollWorkbook(settings)));
+      setDownloaded(Boolean(saveDownload("turnopaga-busta-paga.xlsx", XLSX_TYPE + ".sheet", payrollWorkbook(settings))));
     } catch {
-      setDownloadFailed(true);
+      setDownloaded(false);
     }
   }
   async function apply() {
@@ -14310,7 +14845,8 @@ function PayrollFileDialog({ settings, save, openPayroll, close }) {
           h.jsx("button", { className: "action-button", disabled: busy, onClick: () => fileInput.current.click(), children: "Scegli il file" }),
           h.jsx("button", { className: "tp-secondary", disabled: busy, onClick: download, children: "Scarica il modello" })
         ] }),
-        downloadFailed && h.jsx(FileSaveError, {}),
+        downloaded === false && h.jsx(FileSaveError, {}),
+        downloaded && h.jsx("p", { role: "status", children: "Modello Excel salvato in " + (window.AndroidBridge ? "Download/TurnoPaga" : "Download") }),
         (result == null ? void 0 : result.errors) && h.jsx("ul", {
           role: "alert",
           className: "tp-payroll-file-list tp-form-error",
@@ -15353,6 +15889,7 @@ function entryFromPattern(date, step, settings) {
   const hours = Rh(step.type);
   const start = hours ? step.start : null;
   const end = hours ? fl(start, hours * 60) : null;
+  const holiday = mo(date, Number(date.slice(0, 4)));
   return {
     date,
     shift_type: step.type,
@@ -15364,7 +15901,7 @@ function entryFromPattern(date, step, settings) {
     is_bne: step.type === "8h_bne",
     is_ferie: step.type === "ferie",
     is_absent: step.type === "assenza",
-    is_holiday: step.type === "festivo" || mo(date, Number(date.slice(0, 4))) !== null,
+    is_holiday: step.type === "festivo" || holiday !== null,
     is_rest_worked: false,
     rest_worked_type: null,
     notes: null
@@ -15553,7 +16090,7 @@ const DAY_PART_LABELS = {
   pomeriggio: ["Pomeriggio", "Pom."]
 };
 const cellEuro = (value) => Math.round(value).toLocaleString("it-IT") + "\xA0\u20AC";
-function ShiftChip({ type, legend = false }) {
+function ShiftChip({ type, legend = false, color }) {
   var _a;
   const label = legend && type === "8h_bne" ? "8h+BNE" : shiftLabel(type);
   const short = !legend && shiftShortLabel(type);
@@ -15561,6 +16098,7 @@ function ShiftChip({ type, legend = false }) {
     className: "tp-shift-chip",
     "data-type": type,
     title: (_a = fo(type)) != null ? _a : label,
+    ...shiftColorProps(color),
     children: short ? [h.jsx("span", { className: "tp-label-full", children: label }, "f"), h.jsx("span", { className: "tp-label-short", "aria-hidden": "true", children: short }, "s")] : label
   });
 }
@@ -15604,7 +16142,7 @@ function QuickFill({ type, select, undo, canUndo, writing, error }) {
     error && h.jsx("p", { className: "tp-form-error", role: "alert", children: error })
   ] });
 }
-function YearCalendar({ year, entries, wishes, todayKey, changeYear, openMonth, close }) {
+function YearCalendar({ year, entries, wishes, colors, todayKey, changeYear, openMonth, close }) {
   var _a;
   const byDate = new Map(entries.filter((entry) => entry.date.startsWith(year + "-")).map((entry) => [entry.date, entry]));
   const counts = new Map(Ig.map((type) => [type, 0]));
@@ -15627,14 +16165,15 @@ function YearCalendar({ year, entries, wishes, todayKey, changeYear, openMonth, 
           h.jsxs("span", { className: "tp-year-days", children: [
             Ng.map((day) => h.jsx("span", { className: "tp-year-weekday", children: day[0] }, day)),
             calendarCells(year, month).map((number, position) => {
-              var _a2;
               const date = number && vg(year, month, number);
-              const type = (_a2 = byDate.get(date)) == null ? void 0 : _a2.shift_type;
+              const entry = byDate.get(date);
+              const type = entry == null ? void 0 : entry.shift_type;
               const wish = wishes.has(date);
               return h.jsx("span", {
                 className: "tp-year-day",
                 "data-date": date != null ? date : void 0,
                 "data-type": type,
+                ...shiftColorProps(shiftColor(colors, entry)),
                 "data-wish": wish ? "" : void 0,
                 "aria-current": date === todayKey ? "date" : void 0,
                 title: date ? [date, type && shiftLabel(type), wish && "Cosa cerchi"].filter(Boolean).join(" \xB7 ") : void 0,
@@ -15686,7 +16225,11 @@ function PayrollHero({ payroll, open }) {
         h.jsx("span", { children: "di cui " + extra.label + " netta" }),
         h.jsx("strong", { children: oe(extraNet) })
       ] }),
-      h.jsx("span", { className: "tp-pay-period", children: "competenze di " + monthLabel(work.year, work.month) })
+      h.jsx("span", { className: "tp-pay-period", children: "competenze di " + monthLabel(work.year, work.month) }),
+      !open && NEW_PAY_LINES.some(([key]) => estimate[key] !== 0) && h.jsx(PayLineList, {
+        label: "Voci del lordo",
+        lines: displayedPayLines(monthlyPayLines(estimate, extra), estimate.estimated_gross)
+      })
     ]
   });
 }
@@ -15759,7 +16302,10 @@ function ReorderSections({ group, stored, saveOrder, className, tag = "div", top
   const [preview, setPreview] = V.useState(null);
   const [error, setError] = V.useState("");
   const keys = __LOCALDB.sectionGroups[group].split(" ");
-  const order = [.../* @__PURE__ */ new Set([...(_a = stored[group]) != null ? _a : [], ...keys])];
+  const saved = [...(_a = stored[group]) != null ? _a : []];
+  if (group === "app" && saved.includes("appearance") && !saved.includes("colors"))
+    saved.splice(saved.indexOf("appearance") + 1, 0, "colors");
+  const order = [.../* @__PURE__ */ new Set([...saved, ...keys])];
   const content = new Map(keys.map((id, index) => [id, children[index]]));
   const visible = order.filter((id) => content.get(id));
   const shown = preview != null ? preview : visible;
@@ -16075,6 +16621,12 @@ function PaySimulator({ payroll, entries, settings, extras }) {
   ].map((entry, index) => ({ ...entry, date: freeDays[index] }));
   if (nights > 0) assumed.push({ ...shift, date: weekdays[0], total_hours: 0, [simulatedNightHours]: nights });
   const simulated = yg([...monthEntries, ...assumed], settings, extras, (_a = payroll.extra) == null ? void 0 : _a.amount);
+  const grossDelta = simulated.estimated_gross - payroll.estimate.estimated_gross;
+  let payChanges = [];
+  if (NEW_PAY_LINES.some(([key]) => simulated[key] !== payroll.estimate[key])) {
+    const original = monthlyPayLines(payroll.estimate, payroll.extra);
+    payChanges = displayedPayLines(monthlyPayLines(simulated, payroll.extra).map(([label, amount], index) => [label, amount - original[index][1]]), grossDelta);
+  }
   const delta = (key) => {
     const change = Math.round((simulated[key] - payroll.estimate[key]) * 100) / 100;
     return (change > 0 ? "+" : "") + oe(change);
@@ -16123,7 +16675,8 @@ function PaySimulator({ payroll, entries, settings, extras }) {
     ].map(([label, key]) => h.jsxs("div", { children: [
       h.jsx("dt", { children: label }),
       h.jsx("dd", { "data-delta": key, children: delta(key) })
-    ] }, key)) })
+    ] }, key)) }),
+    payChanges.length > 0 && h.jsx(PayLineList, { label: "Variazioni del lordo", lines: payChanges, signed: true })
   ] });
 }
 function AnnualPayrollChart({ year, data, month }) {
@@ -16201,6 +16754,7 @@ function Ug() {
   const dragTimer = V.useRef(null);
   const ignoreClick = V.useRef(false);
   const [day, setDay] = V.useState(null);
+  const [colorDialog, setColorDialog] = V.useState(null);
   const [panel, setPanel] = V.useState(null);
   const [yearView, setYearView] = V.useState(null);
   const showingYear = yearView !== null;
@@ -16233,6 +16787,18 @@ function Ug() {
     if (draft && !result.error) reminders.askPermission();
     return result;
   };
+  async function saveDetailShift(date, draft, previous) {
+    const { entry, error } = await saveShift(date, draft, previous);
+    if (error || !ih.includes(entry == null ? void 0 : entry.shift_type)) return error;
+    const key = shiftColorTime(entry);
+    if (!key) return null;
+    const reserved = await updateSettings(
+      { shift_colors: { [key]: "default" } },
+      { mergeShiftColors: true, onlyNewShiftColor: true }
+    );
+    if (reserved) setColorDialog({ key, type: entry.shift_type, name: shiftColorTimeLabel(key), first: true });
+    return null;
+  }
   function closeBrush() {
     brushSession.current++;
     setBrushType(null);
@@ -16246,6 +16812,7 @@ function Ug() {
     setSettingsPage(null);
     setToday(/* @__PURE__ */ new Date());
     setDay(null);
+    setColorDialog(null);
     setPanel(null);
     setYearView(null);
     closeBrush();
@@ -16315,7 +16882,7 @@ function Ug() {
   }
   V.useLayoutEffect(() => {
     var _a;
-    const needsBackEntry = () => Boolean(currentTab.current !== "home" || wizard || panel || day);
+    const needsBackEntry = () => Boolean(currentTab.current !== "home" || wizard || panel || day || colorDialog);
     const addBackEntry = () => {
       var _a2;
       if (!((_a2 = history.state) == null ? void 0 : _a2.turnoPagaBack)) history.pushState({ turnoPagaBack: true }, "");
@@ -16331,6 +16898,10 @@ function Ug() {
       }
       if (day) {
         setDay(null);
+        return true;
+      }
+      if (colorDialog) {
+        setColorDialog(null);
         return true;
       }
       if (yearView !== null) {
@@ -16381,7 +16952,7 @@ function Ug() {
       window.removeEventListener("popstate", onPopState);
       delete window.onAndroidBack;
     };
-  }, [tab, wizard, panel, day, settings, yearView, brushType, settingsPage]);
+  }, [tab, wizard, panel, day, colorDialog, settings, yearView, brushType, settingsPage]);
   function stopDragTimer() {
     if (dragTimer.current) clearTimeout(dragTimer.current);
     dragTimer.current = null;
@@ -16649,6 +17220,7 @@ function Ug() {
         year: yearView,
         entries,
         wishes,
+        colors: settings.shift_colors,
         todayKey: localDateKey(today),
         changeYear: setYearView,
         openMonth: openYearMonth,
@@ -16779,6 +17351,7 @@ function Ug() {
             h.jsx(AppearanceSettings, { settings, save: updateSettings }),
             h.jsx(ResetSectionOrder, { save: updateSettings })
           ] }),
+          h.jsx(ShiftColorSettings, { colors: settings.shift_colors, entries, open: setColorDialog }),
           h.jsx(ShiftReminderSettings, { ...reminders }),
           h.jsxs("section", { className: "tp-card tp-panel tp-flow", children: [
             h.jsx("h3", { className: "tp-section-title", children: "Turni e backup" }),
@@ -16844,6 +17417,14 @@ function Ug() {
         failedDownload === "backup" && h.jsx(FileSaveError, {})
       ] })
     }),
+    colorDialog && !day && h.jsx(ShiftColorDialog, {
+      selection: colorDialog,
+      colors: settings.shift_colors,
+      entries,
+      save: updateSettings,
+      change: setColorDialog,
+      close: () => setColorDialog((current) => current === colorDialog ? null : current)
+    }),
     day && h.jsx($g, {
       entry: day.entry,
       date: day.date,
@@ -16873,7 +17454,7 @@ function Ug() {
       })(),
       wish: wishes.get(day.date),
       saveWish,
-      onSave: async (date, draft) => (await saveShift(date, draft, day.entry)).error,
+      onSave: (date, draft) => saveDetailShift(date, draft, day.entry),
       onDelete: async () => (await writeEntry(day.date, null, day.entry)).error,
       onClose: () => setDay((opened) => opened === day ? null : opened)
     }, day.date)
