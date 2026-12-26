@@ -11054,7 +11054,7 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
   };
 }
 const CONTACT_EMAIL = "TurnoPaga@gmail.com";
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.2.1";
 const SWAP_API = window.__SWAP_API || "https://turnopaga-scambi.pages.dev";
 const SWAP_GROUPS = [{ id: "mxp-sicurezza", label: "Malpensa - Sicurezza" }];
 const SWAP_STORE = "turnopaga-swaps";
@@ -16497,7 +16497,7 @@ function useSwaps(tab, entries, wishes, ready, today) {
     () => key && [...wishes.keys()].filter((date) => date >= today).length > SWAP_LIMIT,
     [key, wishes, today]
   );
-  async function join(name, group, code) {
+  async function join(name, group) {
     var _a, _b;
     if (active.current) return false;
     const current = { controller: new AbortController(), action: "join" };
@@ -16514,7 +16514,7 @@ function useSwaps(tab, entries, wishes, ready, today) {
       const result = await swapPost(key2, "sync", JSON.stringify({
         name: next.name,
         group,
-        code: code.trim(),
+        join: true,
         items: [],
         shifts: null
       }), current.controller);
@@ -16706,14 +16706,13 @@ function useSwaps(tab, entries, wishes, ready, today) {
 function JoinSwaps({ swaps, close }) {
   const [name, setName] = V.useState("");
   const [group, setGroup] = V.useState(SWAP_GROUPS[0].id);
-  const [code, setCode] = V.useState("");
   const [consent, setConsent] = V.useState(false);
-  const enabled = consent && validSwapName(name) && !!code.trim() && !swaps.busy;
+  const enabled = consent && validSwapName(name) && !swaps.busy;
   return h.jsx(PanelDialog, { title: "Scambia con i colleghi", close, children: h.jsxs("form", {
     className: "tp-flow",
     onSubmit: async (event) => {
       event.preventDefault();
-      if (enabled && await swaps.join(name, group, code)) close();
+      if (enabled && await swaps.join(name, group)) close();
     },
     children: [
       h.jsxs("label", { children: ["Reparto", h.jsx("select", {
@@ -16722,17 +16721,6 @@ function JoinSwaps({ swaps, close }) {
         onChange: (event) => setGroup(event.target.value),
         children: SWAP_GROUPS.map(({ id, label }) => h.jsx("option", { value: id, children: label }, id))
       })] }),
-      h.jsxs("label", { children: ["Codice del reparto", h.jsx("input", {
-        className: "tp-input",
-        value: code,
-        required: true,
-        maxLength: 30,
-        autoComplete: "off",
-        autoCapitalize: "characters",
-        spellCheck: false,
-        onChange: (event) => setCode(event.target.value)
-      })] }),
-      h.jsx("p", { className: "tp-muted", children: "Chiedilo a un collega che usa gi\xE0 gli scambi." }),
       h.jsxs("label", { children: ["Nome che vedranno i colleghi", h.jsx("input", {
         className: "tp-input",
         value: name,
@@ -16740,7 +16728,7 @@ function JoinSwaps({ swaps, close }) {
         maxLength: 30,
         onChange: (event) => setName(event.target.value)
       })] }),
-      h.jsx("p", { children: "Chi partecipa con il codice di questo reparto vedr\xE0 il tuo nome e le tue richieste di scambio (turno che hai, turno che vorresti e nota della richiesta). " + FRIEND_PRIVACY }),
+      h.jsx("p", { children: "Chiunque scelga questo reparto vedr\xE0 il tuo nome e le tue richieste di scambio (turno che hai, turno che vorresti e nota della richiesta). " + FRIEND_PRIVACY }),
       h.jsxs("label", { className: "tp-swap-consent", children: [
         h.jsx("input", { type: "checkbox", required: true, checked: consent, onChange: (event) => setConsent(event.target.checked) }),
         "Ho capito e voglio partecipare"
