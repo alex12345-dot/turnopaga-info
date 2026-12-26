@@ -528,6 +528,8 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-settings .tp-method input[type=radio] {min-height: 18px}
 .tp-pay-lines dt {min-width: 0; overflow-wrap: break-word}
 .tp-pay-hero .tp-tax-lines {border-top: 1px solid currentColor; padding-top: 8px}
+/* Contatore notturni: a 320 px la riga allargava la pagina e spostava la barra in basso */
+.tp-recap .flex.items-center.gap-6 {flex-wrap: wrap}
 .tp-settings h3, .tp-recap h3:not(.text-white) {color: var(--tp-text)}
 .tp-settings :is(input:not([type=checkbox]), select), .tp-settings button {min-height: 44px}
 .tp-settings .setting-check {min-height: 44px}
@@ -888,7 +890,10 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-ccnl-check input {margin-top: 2px; width: 18px; height: 18px; flex: none}
 .tp-ccnl-buy button:disabled {opacity: .55}
 /* Impostazioni: i due pulsanti come le scorciatoie della Home (icona colorata sopra, testo sotto, centrati) */
-.tp-shortcuts.tp-settings-choices {grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 24rem; width: 100%; margin-inline: auto}
+.tp-shortcuts.tp-settings-choices {grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 32rem; width: 100%; margin: 0 auto}
+@media (max-width: 479px) {
+  .tp-shortcuts.tp-settings-choices {grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 18rem}
+}
 .tp-settings-choices button {
   aspect-ratio: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px;
   min-width: 0; min-height: 0; height: auto; padding: 4px; text-align: center;
@@ -897,6 +902,18 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-settings-choices button > span:last-child {width: 100%; overflow-wrap: break-word}
 .tp-settings-choices .tp-icon {width: 36px; height: 36px; flex: none; border-radius: 10px}
 .tp-settings-choices .tp-icon svg {width: 22px; height: 22px}
+.tp-settings-choices .tp-violet {font-size: 1.25rem}
+.tp-help {width: 100%; max-width: 42rem; margin: 0 auto; gap: 10px; overflow-wrap: break-word}
+.tp-help summary {padding: 12px 14px; cursor: pointer}
+.tp-help summary span {display: block; font-size: .875rem}
+.tp-help ol {list-style: decimal; margin: 0 16px 16px 38px}
+.tp-help li + li {margin-top: 8px}
+.tp-web-ad {margin: 16px auto 0; width: 300px; max-width: 100%; text-align: center; flex: none}
+.tp-web-ad-choice {min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--tp-muted); font-size: .8125rem; text-decoration: underline}
+.tp-web-ad iframe {max-width: 100%; margin: 4px auto 0; border: 0}
+@media (max-width: 331px) {
+  .tp-web-ad {width: auto; margin-left: -6px; margin-right: -6px; max-width: none}
+}
 .tp-payroll-file-list {list-style: disc; padding-left: 1.25rem; overflow-wrap: anywhere; word-break: break-word}
 .tp-payroll-file-list li + li {margin-top: .375rem}
 </style>
@@ -11054,7 +11071,7 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
   };
 }
 const CONTACT_EMAIL = "TurnoPaga@gmail.com";
-const APP_VERSION = "1.2.1";
+const APP_VERSION = "1.2.2";
 const SWAP_API = window.__SWAP_API || "https://turnopaga-scambi.pages.dev";
 const SWAP_GROUPS = [{ id: "mxp-sicurezza", label: "Malpensa - Sicurezza" }];
 const SWAP_STORE = "turnopaga-swaps";
@@ -16483,12 +16500,16 @@ function useSwaps(tab, entries, wishes, ready, today) {
   const lastHome = V.useRef(null);
   const key = member == null ? void 0 : member.key;
   const friends = hasFriends(member);
-  const body = V.useMemo(() => key && ready ? JSON.stringify({
+  const items = V.useMemo(
+    () => key && ready ? swapItems(entries, wishes, today) : null,
+    [key, ready, entries, wishes, today]
+  );
+  const body = V.useMemo(() => items ? JSON.stringify({
     name: member.name,
     group: member.group,
-    items: swapItems(entries, wishes, today),
+    items,
     shifts: friends ? swapSchedule(entries, today) : null
-  }) : null, [key, ready, member == null ? void 0 : member.name, member == null ? void 0 : member.group, friends, entries, wishes, today]);
+  }) : null, [items, member == null ? void 0 : member.name, member == null ? void 0 : member.group, friends, entries, today]);
   const latest = V.useRef(null);
   V.useLayoutEffect(() => {
     latest.current = { body, friends };
@@ -16686,6 +16707,7 @@ function useSwaps(tab, entries, wishes, ready, today) {
     busy,
     notice,
     limited,
+    publishing: items == null ? void 0 : items.length,
     join,
     refresh: () => request(),
     toggleFavorite,
@@ -16721,14 +16743,15 @@ function JoinSwaps({ swaps, close }) {
         onChange: (event) => setGroup(event.target.value),
         children: SWAP_GROUPS.map(({ id, label }) => h.jsx("option", { value: id, children: label }, id))
       })] }),
-      h.jsxs("label", { children: ["Nome che vedranno i colleghi", h.jsx("input", {
+      h.jsxs("label", { children: ["Nome e cognome", h.jsx("input", {
         className: "tp-input",
+        autoComplete: "name",
         value: name,
         required: true,
         maxLength: 30,
         onChange: (event) => setName(event.target.value)
       })] }),
-      h.jsx("p", { children: "Chiunque scelga questo reparto vedr\xE0 il tuo nome e le tue richieste di scambio (turno che hai, turno che vorresti e nota della richiesta). " + FRIEND_PRIVACY }),
+      h.jsx("p", { children: "Chiunque scelga questo reparto vedr\xE0 il tuo nome e cognome e le tue richieste di scambio (turno che cedi, turno che cerchi e nota della richiesta). " + FRIEND_PRIVACY }),
       h.jsxs("label", { className: "tp-swap-consent", children: [
         h.jsx("input", { type: "checkbox", required: true, checked: consent, onChange: (event) => setConsent(event.target.checked) }),
         "Ho capito e voglio partecipare"
@@ -16757,11 +16780,12 @@ function SwapStatus({ swaps, profile }) {
     children: notice || (profile && !member.colleaguesKnown ? "Elenco non disponibile." : "Aggiornato alle " + swapClock(member.updated))
   });
 }
-function SwapPanel({ swaps, setPanel }) {
-  const { member, busy } = swaps;
+function SwapPanel({ swaps, setPanel, openProfile }) {
+  const { member, busy, publishing } = swaps;
   return h.jsxs("section", { className: "tp-card tp-panel tp-flow tp-swap-panel", children: [
     member ? h.jsx("strong", { children: SWAP_GROUPS.find((group) => group.id === member.group).label + " \xB7 " + member.name }) : h.jsx("p", { children: "Per vedere le richieste dei colleghi scegli il reparto e il nome da mostrare." }),
     member && h.jsx(SwapStatus, { swaps }),
+    member && publishing != null && h.jsx("p", { children: publishing ? "Stai pubblicando " + publishing + (publishing === 1 ? " giorno" : " giorni") : "Per pubblicare uno scambio tocca un giorno: inserisci il turno che cedi e compila \xABTurno che vorrei\xBB." }),
     swaps.limited && h.jsx("p", { children: "Il reparto vede solo le prime " + SWAP_LIMIT + " richieste in ordine di data." }),
     h.jsxs("div", { className: "tp-actions", children: [
       member ? h.jsx("button", {
@@ -16770,7 +16794,7 @@ function SwapPanel({ swaps, setPanel }) {
         onClick: swaps.refresh,
         children: "Aggiorna"
       }) : h.jsx("button", { className: "action-button", onClick: () => setPanel("join"), children: "Partecipa" }),
-      h.jsx("button", { className: "tp-secondary", onClick: () => setPanel("share"), children: "Condividi turni" }),
+      h.jsx("button", { className: "tp-secondary", onClick: openProfile, children: "Il tuo profilo" }),
       member && h.jsx("button", {
         className: "tp-secondary",
         disabled: !!busy && busy !== "sync",
@@ -16917,8 +16941,7 @@ function SwapFavorites({ swaps, panel, setPanel }) {
       ] }, JSON.stringify(favorite.person));
     }) }) : h.jsx("p", { className: "tp-muted", children: "Nessun preferito" }),
     h.jsx("button", { className: "tp-secondary", disabled: swaps.busy === "friend", onClick: () => setPanel("colleagues"), children: "Aggiungi collega" }),
-    panel === "colleagues" && h.jsx(ColleaguePicker, { swaps, close: () => setPanel(null) }),
-    h.jsx(FriendSchedule, { member, panel, setPanel })
+    panel === "colleagues" && h.jsx(ColleaguePicker, { swaps, close: () => setPanel(null) })
   ] });
 }
 const FRIEND_SECTIONS = [
@@ -16974,6 +16997,7 @@ function ProfilePanel({ swaps, panel, setPanel, back }) {
         h.jsx(SwapStatus, { swaps, profile: true })
       ] })
     ] }) : h.jsx("button", { className: "action-button", onClick: () => setPanel("join"), children: "Partecipa" }) }),
+    member && h.jsx(SwapFavorites, { swaps, panel, setPanel }, member.key),
     (member == null ? void 0 : member.colleaguesKnown) && FRIEND_SECTIONS.map(([state, title, removeLabel]) => h.jsx(FriendSection, { swaps, state, title, removeLabel, setPanel }, state)),
     member && h.jsx(FriendSchedule, { member, panel, setPanel })
   ] });
@@ -17015,8 +17039,8 @@ function SwapDialog({ date, entry, wish, swaps, edit, close }) {
       items.length ? h.jsx("ul", { className: "tp-flow tp-swap-list", children: items.map((row, i) => {
         if (row.mine) return h.jsxs("li", { children: [
           h.jsx("strong", { children: "La tua richiesta" }),
-          h.jsx("p", { children: "Ha: " + current }),
-          h.jsx("p", { children: "Vorrebbe: " + wishDescription(wish) }),
+          h.jsx("p", { children: "Cede: " + current }),
+          h.jsx("p", { children: "Cerca: " + wishDescription(wish) }),
           h.jsx("button", { className: "action-button", onClick: edit, children: "Modifica richiesta" })
         ] }, i);
         const { has } = row, time = swapTimestamp(row.created_at);
@@ -17026,8 +17050,8 @@ function SwapDialog({ date, entry, wish, swaps, edit, close }) {
             h.jsx(FavoriteStar, { swaps, colleague: row })
           ] }),
           compatibleSwap(wish, has) && h.jsx("p", { className: "tp-swap-match", children: SWAP_MATCH }),
-          h.jsx("p", { children: "Ha: " + [sharedShiftLabel(has.type), Cg(has.start, has.end) || has.start || has.end].filter(Boolean).join(" ") }),
-          h.jsx("p", { children: "Vorrebbe: " + row.wants }),
+          h.jsx("p", { children: "Cede: " + [sharedShiftLabel(has.type), Cg(has.start, has.end) || has.start || has.end].filter(Boolean).join(" ") }),
+          h.jsx("p", { children: "Cerca: " + row.wants }),
           h.jsx("p", { className: "tp-muted", children: "Inserita il " + compactDate(localDateKey(new Date(time))).slice(0, 5) + " alle " + swapClock(time) }),
           h.jsx("button", {
             className: "tp-secondary",
@@ -17748,6 +17772,86 @@ function AnnualPayrollChart({ year, data, month }) {
     h.jsx("p", { className: "tp-chart-value", "aria-live": "polite", children: Ph(selected + 1) + " \xB7 Netto " + oe(selectedMonth.estimate.estimated_net) + (Number.isFinite((_a = selectedMonth.actual) == null ? void 0 : _a.actual_gross) ? " \xB7 Lordo effettivo " + oe(selectedMonth.actual.actual_gross) : "") })
   ] });
 }
+const HELP_SECTIONS = [
+  ["Primi passi", "Contratto, livello e anzianit\xE0", [
+    "Apri \xABImpostazioni\xBB e poi \xABImpostazioni busta paga\xBB. Scegli il metodo di calcolo adatto al tuo contratto.",
+    "Se scegli Con le mie tariffe, apri Compila in automatico. Seleziona la sezione del CCNL e il livello, inserisci la data di assunzione per gli scatti e tocca \xABCompila i parametri\xBB.",
+    "Se usi il metodo dei gestori aeroportuali, compila invece Dati del cedolino.",
+    "Confronta gli importi con la busta paga e tocca \xABSalva\xBB."
+  ]],
+  ["Turni", "Orari, colori e calendario", [
+    "In \xABTurni\xBB tocca un giorno. In Turno attuale scegli il tipo di turno, regola gli orari e tocca \xABSalva\xBB.",
+    "Per pi\xF9 giorni tocca \xABCompila veloce\xBB, scegli un tipo di turno, tocca le date e premi \xABFine\xBB.",
+    "Per cambiare colore apri \xABImpostazioni\xBB, poi \xABImpostazioni app\xBB. In Colori dei turni tocca la voce da modificare e scegli un colore.",
+    "Per caricare un file .ics torna in \xABTurni\xBB, tocca \xABImporta turni\xBB e seleziona il file e il periodo. Tocca \xABMostra anteprima\xBB, controlla le date e conferma l\u2019importazione.",
+    "Tocca \xABAnno\xBB per vedere i dodici mesi. Tocca un mese per aprirlo."
+  ]],
+  ["Busta paga", "Stima e confronto con la busta", [
+    "Apri \xABBusta\xBB e scegli il mese con le frecce. Leggi la stima del lordo e del netto.",
+    "In E se\u2026 prova ad aggiungere turni o ore notturne per vedere come cambia la stima.",
+    "Quando ricevi la busta, inserisci lordo, netto e trattenute in Dati Effettivi Busta Paga. Tocca \xABSalva dati effettivi\xBB.",
+    "Tocca \xABVai al Riepilogo\xBB per confrontare i mesi e controllare ferie e permessi."
+  ]],
+  ["Il tuo profilo", "Amicizie, preferiti e orari", [
+    "Dalla Home apri \xABIl tuo profilo\xBB e tocca \xABPartecipa\xBB. Scegli il reparto, inserisci nome e cognome, leggi il consenso e conferma con \xABPartecipa\xBB.",
+    "In Trova colleghi cerca il nome e tocca \xABChiedi amicizia\xBB. Per accettare una richiesta ricevuta tocca \xABApprova\xBB.",
+    "In Preferiti tocca \xABAggiungi collega\xBB e usa la stella per aggiungere o togliere un nome.",
+    "Tocca un amico nei Preferiti per vedere i suoi orari. La stella da sola non d\xE0 accesso agli orari."
+  ]],
+  ["Scambia turni", "Cosa cedi e cosa cerchi", [
+    "Partecipa dal profilo. In \xABTurni\xBB salva il turno che cedi per oggi o per una data futura.",
+    "Apri \xABScambia turni\xBB, tocca la stessa data e poi \xABAggiungi richiesta\xBB.",
+    "In Turno che vorrei imposta l\u2019orario che cerchi e tocca \xABSalva\xBB. La richiesta \xE8 visibile al reparto.",
+    "Tocca \xABAggiorna\xBB e apri un giorno per leggere cosa cede e cosa cerca ogni collega."
+  ]],
+  ["Condividi turni", "Invia il testo con altre app", [
+    "In \xABTurni\xBB tocca \xABCondividi turni\xBB e scegli il periodo.",
+    "Tocca \xABCondividi testo\xBB e scegli l\u2019app e il destinatario. Se compare Turni copiati, incolla il testo nell\u2019app.",
+    "Prima di inviare controlla il testo. Pu\xF2 includere postazioni, assenze e turni desiderati."
+  ]],
+  ["Backup e cambio telefono", "Salvataggio ed esportazioni", [
+    "In fondo a \xABTurni\xBB tocca \xABEsporta backup\xBB. Conserva il file e trasferiscilo sul nuovo telefono.",
+    "Sul nuovo telefono apri \xABTurni\xBB, tocca \xABImporta backup\xBB e scegli il file. La conferma sostituisce i dati locali. Il profilo degli scambi e i preferiti sono esclusi dal backup.",
+    "Per consultare i dati fuori dall\u2019app usa \xABEsporta Excel\xBB o \xABEsporta calendario (.ics)\xBB."
+  ]],
+  ["Privacy", "Dati sul telefono e sul server", [
+    "Conserva il backup in un posto sicuro. La busta paga e le note personali dei turni restano sul dispositivo.",
+    "Prima di partecipare verifica il reparto. Il server riceve nome, cognome, reparto e richieste di scambio. Anche la nota della richiesta \xE8 visibile nel reparto.",
+    "Approva solo chi vuoi autorizzare. Gli orari completi dei turni lavorati vanno sul server solo se hai amici approvati e solo loro possono consultarli.",
+    "Per cancellare dal server il tuo nome, le richieste e gli orari, apri \xABScambia turni\xBB, tocca \xABEsci dagli scambi\xBB e conferma."
+  ]]
+];
+function SettingsHelp() {
+  return h.jsx("div", { className: "tp-flow tp-help", children: HELP_SECTIONS.map(([title, summary, steps]) => h.jsxs("details", { className: "tp-card", children: [
+    h.jsxs("summary", { children: [
+      h.jsx("strong", { children: title }),
+      h.jsx("span", { className: "tp-muted", children: summary })
+    ] }),
+    h.jsx("ol", { children: steps.map((step) => h.jsx("li", { children: step }, step)) })
+  ] }, title)) });
+}
+function WebAd() {
+  const src = window.TURNOPAGA_WEB_AD;
+  if (typeof src !== "string" || !src.startsWith("https://") || typeof window.AndroidBridge !== "undefined") return null;
+  return h.jsxs("aside", { className: "tp-web-ad", "aria-label": "Pubblicit\xE0", children: [
+    h.jsx("small", { className: "tp-muted", children: "Pubblicit\xE0" }),
+    h.jsx("iframe", {
+      title: "Annuncio pubblicitario",
+      src,
+      width: 300,
+      height: 250,
+      loading: "lazy",
+      scrolling: "no",
+      referrerPolicy: "origin"
+    }),
+    h.jsx("button", { className: "tp-web-ad-choice", onClick: () => {
+      try {
+        window._iub.cs.api.openPreferences();
+      } catch {
+      }
+    }, children: "Scelte sui cookie" })
+  ] });
+}
 function Ug() {
   const billing = useBilling();
   const [today, setToday] = V.useState(() => /* @__PURE__ */ new Date());
@@ -17821,6 +17925,11 @@ function Ug() {
     brushSession.current++;
     setBrushType(null);
     setBrushUndo([]);
+  }
+  function settingsBack() {
+    const expanded = settingsPage === "help" && document.querySelector("main .tp-help details[open]");
+    if (expanded) expanded.open = false;
+    else setSettingsPage(null);
   }
   function navigate(next) {
     var _a, _b;
@@ -17931,7 +18040,7 @@ function Ug() {
         return true;
       }
       if (settingsPage) {
-        setSettingsPage(null);
+        settingsBack();
         return true;
       }
       const expanded = document.querySelector("main details[open]");
@@ -18302,8 +18411,7 @@ function Ug() {
         monthGrid(false)
       ] })),
       tab === "swaps" && h.jsxs("div", { className: "tp-flow", children: [
-        h.jsx(SwapPanel, { swaps: swapState, setPanel }),
-        swapState.member && h.jsx(SwapFavorites, { swaps: swapState, panel, setPanel }, swapState.member.key),
+        h.jsx(SwapPanel, { swaps: swapState, setPanel, openProfile: () => navigate("profile") }),
         monthGrid(true)
       ] }),
       tab === "recap" && h.jsxs(ReorderSections, { ...reorder, group: "recap", className: "tp-flow tp-recap", children: [
@@ -18329,8 +18437,8 @@ function Ug() {
       tab === "stations" && h.jsx(Dg, { entries: monthEntries, annualEntries: workYearEntries, year, reorder }),
       tab === "settings" && h.jsxs("div", { className: "tp-flow", children: [
         settingsPage ? h.jsxs("div", { className: "tp-settings-head", children: [
-          h.jsx("button", { className: "tp-secondary", onClick: () => setSettingsPage(null), children: "Indietro" }),
-          h.jsx("h2", { className: "tp-section-title", children: settingsPage === "pay" ? "Impostazioni busta paga" : "Impostazioni app" })
+          h.jsx("button", { className: "tp-secondary", onClick: settingsBack, children: "Indietro" }),
+          h.jsx("h2", { className: "tp-section-title", children: settingsPage === "help" ? "Come funziona" : settingsPage === "pay" ? "Impostazioni busta paga" : "Impostazioni app" })
         ] }) : h.jsxs(ReorderSections, {
           ...reorder,
           group: "settings",
@@ -18339,22 +18447,18 @@ function Ug() {
           children: [
             h.jsx(SupportOptions, { billing }),
             h.jsx(CcnlPackages, { billing, onApply: updateSettings }),
-            h.jsx("div", {
-              className: "tp-shortcuts tp-settings-choices",
-              children: [
-                ["pay", "dashboard", "Impostazioni busta paga"],
-                ["app", "settings", "Impostazioni app"],
-                ["file", null, "Carica file busta paga"]
-              ].map(([page, id, label]) => h.jsxs("button", { className: "tp-card", onClick: () => id ? setSettingsPage(page) : setPanel("payroll-file"), children: [
-                h.jsx("span", {
-                  className: "tp-icon tp-" + (id ? SECTION_COLORS[id] : "amber"),
-                  children: id ? sectionIcon(id) : h.jsx(PayrollFileIcon, {})
-                }),
-                h.jsx("span", { children: label })
-              ] }, page))
-            })
+            h.jsx("div", { className: "tp-shortcuts tp-settings-choices", children: [
+              ["pay", "Impostazioni busta paga", SECTION_COLORS.dashboard, sectionIcon("dashboard")],
+              ["app", "Impostazioni app", SECTION_COLORS.settings, sectionIcon("settings")],
+              ["file", "Carica file busta paga", "amber", h.jsx(PayrollFileIcon, {})],
+              ["help", "Come funziona", "violet", "?"]
+            ].map(([page, label, color, icon]) => h.jsxs("button", { className: "tp-card", onClick: () => page === "file" ? setPanel("payroll-file") : setSettingsPage(page), children: [
+              h.jsx("span", { className: "tp-icon tp-" + color, "aria-hidden": true, children: icon }),
+              h.jsx("span", { children: label })
+            ] }, page)) })
           ]
         }),
+        settingsPage === "help" && h.jsx(SettingsHelp, {}),
         settingsPage === "pay" && h.jsx(PayrollHelpLink, {}),
         settingsPage === "pay" && h.jsx(Lg, {
           settings,
@@ -18389,6 +18493,7 @@ function Ug() {
           ] })
         ] })
       ] }),
+      wizard === false && h.jsx(WebAd, {}, tab),
       tab !== "home" && tab !== "profile" && h.jsxs("footer", { id: "backup-bar", children: [
         h.jsx("p", { children: SWAP_PRIVACY }),
         h.jsx("div", { className: "tp-backup-links", children: backupButtons(true) }),
