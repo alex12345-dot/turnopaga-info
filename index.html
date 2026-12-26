@@ -141,7 +141,6 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-brand-group {grid-column: 2; display: flex; align-items: center; gap: 8px}
 .tp-brand {flex: none; line-height: 1.2; white-space: nowrap}
 .tp-brand h1 {font-size: 1rem; font-weight: 800}
-.tp-brand p {font-size: .625rem}
 .tp-brand-icon {
   display: grid;
   place-items: center;
@@ -185,9 +184,9 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 /* Solo con un puntatore vero: sul touch :hover resta attaccato dopo il tocco. */
 @media (hover: hover) {.tp-secondary:hover, .tp-shortcuts button:hover, .tp-today:hover {background: var(--tp-accent-bg)}}
 .tp-secondary:disabled {color: var(--tp-muted); opacity: .7; cursor: default}
-.tp-desktop-nav {grid-column: 3; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px}
+.tp-desktop-nav {grid-column: 1; grid-row: 1; display: flex; flex-wrap: wrap; gap: 4px}
 @media (min-width: 640px) and (max-width: 1279px) {
-  .tp-desktop-nav {grid-column: 1 / -1; justify-content: center}
+  .tp-desktop-nav {grid-column: 1 / -1; grid-row: 2; justify-content: center}
 }
 @media (min-width: 1280px) {
   .tp-desktop-nav {flex-wrap: nowrap; gap: 0}
@@ -216,7 +215,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-greeting {display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px}
 .tp-greeting h2 {font-size: clamp(1.35rem, 5vw, 1.75rem); font-weight: 800; line-height: 1.15}
 .tp-greeting p {font-size: .875rem}
-.tp-pay-hero, .tp-profile-card {
+.tp-pay-hero {
   display: grid;
   gap: 12px;
   width: 100%;
@@ -228,25 +227,16 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   text-align: left;
   box-shadow: 0 5px 14px #16305522;
 }
-.tp-home > [data-section-id=pay] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 1fr .85fr;
-  gap: 8px;
+.tp-home > [data-section-id=pay] {display: grid}
+.tp-home > [data-section-id=today] {display: grid; gap: 8px}
+.tp-profile-button {
+  position: relative; grid-column: 3; grid-row: 1; justify-self: end;
+  display: grid; justify-items: center; gap: 1px; min-width: 48px; height: 44px; margin-block: -4px; padding: 2px 4px;
+  border-radius: 12px; color: var(--tp-accent); font-size: .6875rem; font-weight: 700; line-height: 1.2;
 }
-.tp-profile-card {
-  grid-template-columns: minmax(0, 1fr);
-  align-content: space-evenly;
-  background: linear-gradient(122deg, #073e40, #10645e);
-  color: #fff;
-  line-height: 1.25;
-  font-size: .875rem;
-  word-break: break-word;
-}
-.tp-profile-info {display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px}
-.tp-profile-info strong {display: block; font-size: 1rem}
-.tp-initial {display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #d3faf0; color: #073e40; font-size: 1.125rem; font-weight: 800}
-.tp-profile-counts {display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px}
+.tp-profile-button[aria-current=page] {background: var(--tp-accent-bg)}
+.tp-profile-button .tp-requests {position: absolute; top: 0; right: 0; padding: 1px 6px}
+.tp-initial {display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #d3faf0; color: #073e40; font-size: .875rem; font-weight: 800}
 .tp-requests {background: #ffe092; color: #442600; padding: 2px 8px; border-radius: 12px}
 .tp-profile {max-width: 640px; margin: 0 auto; word-break: break-word}
 .tp-profile .tp-panel {gap: 8px}
@@ -695,13 +685,12 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     padding-top: 8px;
     padding-bottom: calc(var(--tp-nav-height) + var(--sa-bottom) + 6px);
   }
-  .tp-home {display: flex; flex: 1; flex-direction: column; gap: 6px}
-  .tp-home > [data-section-id=pay] {flex: 1; gap: 6px}
+  .tp-home {display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 6px}
+  .tp-home > [data-section-id=today] {gap: 6px}
   .tp-home .tp-shortcuts {grid-auto-rows: 1fr}
   .tp-home .tp-greeting h2 {font-size: 1.25rem}
-  .tp-home .tp-pay-hero, .tp-profile-card {gap: 2px; padding: 5px 10px; line-height: 1.2}
-  .tp-home .tp-pay-hero {align-content: space-between}
-  .tp-profile-counts {font-size: .8125rem}
+  .tp-home .tp-pay-hero {gap: 2px; padding: 5px 10px; line-height: 1.2}
+  .tp-home .tp-pay-hero {align-content: space-between; min-height: clamp(0px, calc(100dvh - 500px), 190px)}
   .tp-home .tp-pay-breakdown {padding-top: 2px; gap: 2px 6px}
   .tp-home .tp-pay-breakdown strong {font-size: .8125rem}
   .tp-home .tp-pay-net, .tp-home .tp-pay-breakdown > span {display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px}
@@ -726,9 +715,8 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   @media (max-height: 780px) {
     .tp-home .tp-pay-net strong {font-size: 1.875rem}
     .tp-home .tp-shortcuts button {height: 54px}
-    .tp-home, .tp-home > [data-section-id=pay], .tp-home .tp-shortcuts {gap: 4px}
+    .tp-home, .tp-home > [data-section-id=today], .tp-home .tp-shortcuts {gap: 4px}
     .tp-home-open .tp-main {padding-top: 5px}
-    .tp-initial {width: 32px; height: 32px}
     .tp-home-indicators .tp-home-vacation {display: flex; align-items: baseline; justify-content: space-between; gap: 10px}
     .tp-home-vacation h3 {flex: none}
     .tp-home-vacation .tp-balance {flex: 1; max-width: 250px}
@@ -737,10 +725,8 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   }
   /* Chrome con le barre visibili (Mate 20: ~572 px utili): stesse scorciatoie, piu' compatte, Home senza scorrere */
   @media (max-height: 620px) {
-    .tp-home, .tp-home > [data-section-id=pay], .tp-home .tp-shortcuts {gap: 3px}
-    .tp-home > [data-section-id=pay] {grid-template-rows: auto auto}
-    .tp-initial {width: 30px; height: 30px}
-    .tp-home .tp-pay-hero, .tp-profile-card {padding: 3px 8px; gap: 1px}
+    .tp-home, .tp-home > [data-section-id=today], .tp-home .tp-shortcuts {gap: 3px}
+    .tp-home .tp-pay-hero {padding: 3px 8px; gap: 1px}
     .tp-home .tp-pay-net strong {font-size: 1.625rem}
     .tp-home .tp-today {padding: 3px 8px; line-height: 1.2}
     .tp-home .tp-shortcuts button {height: 39px; height: clamp(39px, calc(25dvh - 112px), 54px); gap: 2px; padding: 2px; font-size: min(.8125rem, 3.6vw); line-height: 1.1}
@@ -11071,7 +11057,7 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
   };
 }
 const CONTACT_EMAIL = "TurnoPaga@gmail.com";
-const APP_VERSION = "1.2.2";
+const APP_VERSION = "1.2.3";
 const SWAP_API = window.__SWAP_API || "https://turnopaga-scambi.pages.dev";
 const SWAP_GROUPS = [{ id: "mxp-sicurezza", label: "Malpensa - Sicurezza" }];
 const SWAP_STORE = "turnopaga-swaps";
@@ -13680,6 +13666,7 @@ function Lg({ settings: a, archiveIssues, onSave: r, extraItems: s, onAddExtra: 
       setFormError(issue.message);
       return;
     }
+    if (await G()) return;
     const repair = new Set(archiveIssues.map(({ key }) => key));
     const patch = /* @__PURE__ */ Object.create(null);
     for (const [key, value] of Object.entries(f)) {
@@ -13707,6 +13694,7 @@ function Lg({ settings: a, archiveIssues, onSave: r, extraItems: s, onAddExtra: 
     if (!error) {
       N(""), O(0), J(false);
     }
+    return error;
   }, I = f.seniority_step_value * f.seniority_step_count;
   const gestori = f.payroll_model === "gestori";
   const ne = f.base_salary + f.edr_fixed_1 + f.edr_fixed_2 + (gestori ? Number(f.personal_allowance) : 0);
@@ -17536,30 +17524,37 @@ function ReorderSections({ group, stored, saveOrder, className, tag = "div", top
     ]
   });
 }
-function ProfileCard({ member, open }) {
-  const friends = member == null ? void 0 : member.colleagues.filter((peer) => peer.friend === "yes").length;
-  const requests = member == null ? void 0 : member.colleagues.filter((peer) => peer.friend === "received").length;
-  return h.jsxs("button", { className: "tp-profile-card", onClick: open, children: [
-    h.jsxs("span", { className: "tp-pay-heading", children: ["Il tuo profilo", h.jsx(ah, { size: 20 })] }),
-    member ? h.jsxs("span", { className: "tp-profile-info", children: [
-      h.jsx("span", { className: "tp-initial", "aria-hidden": true, children: Array.from(member.name.trim())[0].toUpperCase() }),
-      h.jsxs("span", { children: [
-        h.jsx("strong", { children: member.name }),
-        h.jsx("span", { children: SWAP_GROUPS.find((group) => group.id === member.group).label })
-      ] })
-    ] }) : h.jsx("span", { children: "Partecipa per aggiungere i colleghi" }),
-    member && h.jsxs("span", { className: "tp-profile-counts", children: member.colleaguesKnown ? [
-      h.jsx("strong", { children: friends + (friends === 1 ? " amico" : " amici") }),
-      requests > 0 && h.jsx("strong", {
-        className: "tp-requests",
-        children: requests + (requests === 1 ? " richiesta da approvare" : " richieste da approvare")
-      })
-    ] : "Elenco non disponibile" })
+function ProfileButton({ member, active, open }) {
+  var _a;
+  const requests = (_a = member == null ? void 0 : member.colleagues.filter((peer) => peer.friend === "received").length) != null ? _a : 0;
+  return h.jsxs("button", {
+    className: "tp-profile-button",
+    onClick: open,
+    "aria-current": active ? "page" : void 0,
+    "aria-label": "Il tuo profilo" + (requests ? ", " + requests + (requests === 1 ? " richiesta da approvare" : " richieste da approvare") : ""),
+    children: [
+      h.jsx("span", { className: "tp-initial", children: member ? Array.from(member.name.trim())[0].toUpperCase() : h.jsxs("svg", { viewBox: "0 0 24 24", width: 16, height: 16, fill: "none", stroke: "currentColor", strokeWidth: 2, children: [
+        h.jsx("circle", { cx: 12, cy: 8, r: 4 }),
+        h.jsx("path", { d: "M4 21a8 8 0 0 1 16 0" })
+      ] }) }),
+      "Profilo",
+      requests > 0 && h.jsx("span", { className: "tp-requests", children: requests })
+    ]
+  });
+}
+function DayCard({ label, entry, open }) {
+  return h.jsxs("button", { className: "tp-card tp-today", onClick: open, children: [
+    h.jsx("span", { className: "tp-icon tp-blue", children: h.jsx(Tl, { size: 21 }) }),
+    h.jsxs("span", { children: [
+      h.jsx("strong", { children: label }),
+      h.jsx("span", { className: "tp-muted", children: entry ? [fo(entry.shift_type), Cg(entry.start_time, entry.end_time), entry.work_station].filter(Boolean).join(" \xB7 ") : "Nessun turno: aggiungilo" })
+    ] }),
+    h.jsx(ah, { size: 18 })
   ] });
 }
-function HomePanel({ today, payroll, entries, settings, reorder, openPay, openToday, navigate, openNightSettings, member }) {
+function HomePanel({ today, payroll, entries, settings, reorder, openPay, openDate, navigate, openNightSettings }) {
   const todayKey = localDateKey(today);
-  const current = entries.find((entry) => entry.date === todayKey);
+  const tomorrowKey = localDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1));
   const monthEntries = entries.filter((entry) => entry.date.startsWith(todayKey.slice(0, 7)));
   const hours = monthEntries.reduce((sum, entry) => sum + (Number(entry.total_hours) || 0), 0);
   const year = today.getFullYear();
@@ -17577,18 +17572,8 @@ function HomePanel({ today, payroll, entries, settings, reorder, openPay, openTo
       h.jsx("p", { className: "tp-muted", children: Ph(today.getMonth() + 1) + " " + year })
     ] }),
     children: [
-      h.jsxs(h.Fragment, { children: [
-        h.jsx(PayrollHero, { payroll, open: openPay }),
-        h.jsx(ProfileCard, { member, open: () => navigate("profile") })
-      ] }),
-      h.jsxs("button", { className: "tp-card tp-today", onClick: openToday, children: [
-        h.jsx("span", { className: "tp-icon tp-blue", children: h.jsx(Tl, { size: 21 }) }),
-        h.jsxs("span", { children: [
-          h.jsx("strong", { children: "Oggi" }),
-          h.jsx("span", { className: "tp-muted", children: current ? [fo(current.shift_type), Cg(current.start_time, current.end_time), current.work_station].filter(Boolean).join(" \xB7 ") : "Nessun turno: aggiungilo" })
-        ] }),
-        h.jsx(ah, { size: 18 })
-      ] }),
+      h.jsx(PayrollHero, { payroll, open: openPay }),
+      h.jsxs(h.Fragment, { children: [["Oggi", todayKey, 0], ["Domani", tomorrowKey, 1]].map(([label, key, offset]) => h.jsx(DayCard, { label, entry: entries.find((entry) => entry.date === key), open: () => openDate(offset) }, label)) }),
       h.jsxs("div", { className: "tp-home-indicators", children: [
         h.jsxs("button", { className: "tp-card tp-night-link", onClick: openNightSettings, "aria-label": "Notturni annui", children: [
           h.jsx("span", { className: "tp-indicator-title", children: "Notturni annui" }),
@@ -17793,7 +17778,7 @@ const HELP_SECTIONS = [
     "Tocca \xABVai al Riepilogo\xBB per confrontare i mesi e controllare ferie e permessi."
   ]],
   ["Il tuo profilo", "Amicizie, preferiti e orari", [
-    "Dalla Home apri \xABIl tuo profilo\xBB e tocca \xABPartecipa\xBB. Scegli il reparto, inserisci nome e cognome, leggi il consenso e conferma con \xABPartecipa\xBB.",
+    "Tocca \xABIl tuo profilo\xBB, l\u2019icona in alto a destra, e poi \xABPartecipa\xBB. Scegli il reparto, inserisci nome e cognome, leggi il consenso e conferma con \xABPartecipa\xBB.",
     "In Trova colleghi cerca il nome e tocca \xABChiedi amicizia\xBB. Per accettare una richiesta ricevuta tocca \xABApprova\xBB.",
     "In Preferiti tocca \xABAggiungi collega\xBB e usa la stella per aggiungere o togliere un nome.",
     "Tocca un amico nei Preferiti per vedere i suoi orari. La stella da sola non d\xE0 accesso agli orari."
@@ -18207,9 +18192,10 @@ function Ug() {
     navigate("settings");
     setSettingsPage("pay");
   };
-  const openToday = () => {
+  const openDate = (offset) => {
     var _a;
     const now = /* @__PURE__ */ new Date();
+    now.setDate(now.getDate() + offset);
     const date = localDateKey(now);
     setWorkMonth({ year: now.getFullYear(), month: now.getMonth() + 1 });
     navigate("calendar");
@@ -18289,11 +18275,9 @@ function Ug() {
       children: [
         h.jsxs("div", { className: "tp-brand-group", children: [
           h.jsx("span", { className: "tp-brand-icon", children: h.jsx(BrandIcon, { size: 28 }) }),
-          h.jsxs("div", { className: "tp-brand", children: [
-            h.jsx("h1", { children: "TurnoPaga" }),
-            h.jsx("p", { className: "tp-muted", children: "CCNL Trasporto Aereo" })
-          ] })
+          h.jsx("div", { className: "tp-brand", children: h.jsx("h1", { children: "TurnoPaga" }) })
         ] }),
+        h.jsx(ProfileButton, { member: swapState.member, active: tab === "profile", open: () => navigate("profile") }),
         h.jsx("nav", {
           className: "tp-desktop-nav",
           "aria-label": "Schede desktop",
@@ -18321,10 +18305,9 @@ function Ug() {
         settings,
         reorder,
         openPay: openCurrentPay,
-        openToday,
+        openDate,
         navigate,
-        openNightSettings,
-        member: swapState.member
+        openNightSettings
       }),
       tab === "profile" && h.jsx(ProfilePanel, { swaps: swapState, panel, setPanel, back: () => navigate("home") }),
       tab !== "home" && tab !== "profile" && tab !== "settings" && yearView === null && h.jsxs("div", { className: "tp-month-tools", children: [
