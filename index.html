@@ -191,7 +191,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 }
 @media (min-width: 1280px) {
   .tp-desktop-nav {flex-wrap: nowrap; gap: 0}
-  .tp-desktop-nav .tp-nav-button {padding-inline: 5px}
+  .tp-desktop-nav .tp-nav-button {flex-direction: column; gap: 2px; padding: 2px 6px; font-size: .75rem}
 }
 .tp-mobile-nav {display: none}
 .tp-nav-button {
@@ -348,23 +348,24 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 [data-part=centrale] {--part-bg:#c2410c; --part-text:#fff}
 [data-part=pomeriggio] {--part-bg:#6b21a8; --part-text:#fff}
 .tp-calendar .tp-day-part {font-size: .625rem}
-.tp-quick-fill {display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: 6px}
-.tp-quick-fill-types {display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; padding: 2px}
-.tp-quick-fill-parts {grid-column: 1 / -1}
+.tp-quick-fill {display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 6px}
+.tp-quick-fill-types {display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 4px; padding: 2px}
+.tp-quick-fill-parts {grid-column: 1; grid-row: 2}
+.tp-quick-fill .tp-shift-chip, .tp-quick-fill .tp-day-part {font-size: .8125rem; align-self: center}
 .tp-quick-fill-types:focus-visible {outline: 2px solid var(--tp-accent); outline-offset: -2px}
 .tp-quick-fill-types button {
   display: grid;
   place-items: center;
   flex: none;
-  min-height: 34px;
+  min-height: 40px;
   padding-inline: 5px;
   border: 2px solid transparent;
   border-radius: 8px;
-  font-size: .75rem;
+  font-size: .8125rem;
   font-weight: 750;
 }
 .tp-quick-fill-types button[aria-pressed="true"] {border-color: var(--tp-accent); background: var(--tp-accent-bg)}
-.tp-quick-fill > button {min-height: 34px; padding: 3px 8px; font-size: .75rem}
+.tp-quick-fill > button {grid-column: 2; grid-row: 2; min-height: 40px; padding: 3px 8px; font-size: .8125rem}
 .tp-quick-fill > button:disabled {opacity: .55; cursor: default}
 .tp-quick-fill > p {grid-column: 1 / -1}
 .tp-year-controls .tp-month-display {min-width: 8ch}
@@ -578,10 +579,6 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-dialog .tp-date-fields label {display: grid; gap: 4px; align-content: start}
 .tp-dialog .tp-date-fields .tp-input {width: 100%; min-width: 0}
 .tp-input {display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--tp-border); border-radius: 8px; background: var(--tp-surface); color: var(--tp-text); font-size: .875rem; font-variant-numeric: tabular-nums}
-.tp-pattern-list {display: grid; gap: 8px}
-.tp-pattern-step {display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: end; padding: 8px; border: 1px solid var(--tp-border); border-radius: 12px; background: var(--tp-subtle)}
-.tp-pattern-fields {grid-column: 1 / -1}
-.tp-save-pattern {align-items: end}
 .tp-choices legend {font-size: .875rem; font-weight: 750}
 .tp-choices label {display: flex; min-height: 44px; align-items: center; gap: 8px}
 .tp-preview {padding: 8px; border-radius: 8px; background: var(--tp-accent-bg); color: var(--tp-accent); font-size: .8125rem; font-weight: 650}
@@ -640,18 +637,17 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   .tp-desktop-nav {display: none}
   .tp-mobile-nav {
     position: fixed;
-    inset: auto 0 0;
+    right: 0; bottom: 0; left: 0;
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(3,minmax(0,.8fr)) repeat(2,minmax(0,1.1fr)) minmax(0,1.3fr);
-    gap: 2px;
+    grid-template-columns: repeat(7,minmax(0,1fr));
     height: calc(var(--tp-nav-height) + var(--sa-bottom));
     padding: 4px max(3px, var(--sa-right)) var(--sa-bottom) max(3px, var(--sa-left));
     border-top: 1px solid var(--tp-border);
     box-shadow: 0 -3px 12px #1630550b;
     background: var(--tp-surface);
   }
-  .tp-mobile-nav .tp-nav-button {flex-direction: column; gap: 4px; padding: 3px 0; font-size: clamp(.65rem, 2.85vw, .75rem)}
+  .tp-mobile-nav .tp-nav-button {flex-direction: column; gap: 4px; padding: 3px 0; font-size: 2.75vw; font-size: min(2.75vw, .75rem)}
   .tp-month-selector {width: 100%}
   .tp-month-calendar .tp-month-display {padding-inline: 4px; font-size: .875rem}
   .tp-month-calendar .tp-month-display svg {display: none}
@@ -702,6 +698,21 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   .tp-cell-time > span {white-space: nowrap}
   .tp-cell-time > span:first-child::after {content: "–"}
   .tp-cell-time .tp-time-separator {display: none}
+}
+.tp-calendar .tp-swap-day {align-items: center; min-height: 72px; gap: 4px; padding-inline: 1px; font-size: .75rem; text-align: center}
+.tp-swap-day .tp-day-heading {justify-content: center}
+.tp-swap-panel, .tp-swap-list {overflow-wrap: break-word; word-break: break-word}
+.tp-swap-panel .tp-actions > button {flex: 1 1 auto}
+.tp-swap-consent {display: flex; align-items: center; min-height: 44px}
+.tp-swap-consent input {width: 20px; height: 20px; flex: none; margin-right: 10px}
+.tp-swap-list li + li {padding-top: 16px; border-top: 1px solid var(--tp-border)}
+.tp-swap-list button {margin-top: 8px}
+.tp-swap-list .tp-swap-match {color: var(--tp-accent); font-weight: 700}
+.tp-swap-day .tp-swap-match {box-shadow: inset 0 0 0 2px var(--tp-accent)}
+.tp-swap-day .tp-shift-chip {white-space: normal; overflow-wrap: break-word; word-break: break-word}
+@media (max-width: 639px) {
+  .tp-calendar .tp-swap-day {min-height: 60px; padding-inline: 0; font-size: 2.55vw; font-size: min(2.55vw, .75rem)}
+  .tp-swap-day .tp-shift-chip {padding: 3px 2px; font-size: 2.8vw; font-size: min(2.8vw, .6875rem)}
 }
 @media (prefers-color-scheme: dark) {
   .tp-analytics-table .tp-analytics-holiday {color: #fca5a5}
@@ -1751,35 +1762,6 @@ body {background: var(--tp-bg); color: var(--tp-text)}
         var saved = Object.fromEntries(queries.map(([key, query]) => [key, query.run(db)]));
         if (queries.some(([, query]) => query.op !== "select")) save(db);
         return saved;
-      }, true);
-    },
-    applyShiftPattern: function(entries, overwrite) {
-      return withArchiveLock(function() {
-        var _a, _b;
-        var db = load(), stamp = now(), written = 0, skipped = 0;
-        var byDate = new Map(db.daily_entries.map(function(row) {
-          return [row.date, row];
-        }));
-        for (var entry of entries) {
-          var reason = rowProblem("daily_entries", entry);
-          if (reason) throw new Error(reason);
-          var existing = byDate.get(entry.date);
-          if (existing && !overwrite) {
-            skipped++;
-            continue;
-          }
-          if (existing) Object.assign(existing, entry, {
-            work_station: (_b = (_a = entry.work_station) != null ? _a : existing.work_station) != null ? _b : null,
-            updated_at: stamp
-          });
-          else db.daily_entries.push(Object.assign({ id: uid(), created_at: stamp, updated_at: stamp }, entry));
-          written++;
-        }
-        db.daily_entries.sort(function(a, b) {
-          return a.date.localeCompare(b.date);
-        });
-        if (written) save(db);
-        return { written, skipped, entries: db.daily_entries };
       }, true);
     },
     calendarImportStatus: function() {
@@ -10968,7 +10950,10 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
   };
 }
 const CONTACT_EMAIL = "TurnoPaga@gmail.com";
-const APP_VERSION = "1.1.7";
+const APP_VERSION = "1.1.9";
+const SWAP_API = window.__SWAP_API || "https://turnopaga-scambi.pages.dev";
+const SWAP_GROUPS = [{ id: "mxp-sicurezza", label: "Malpensa - Sicurezza" }];
+const SWAP_STORE = "turnopaga-swaps";
 const APP_AUTHORS = document.querySelector('meta[name="author"]').content;
 const AUTHOR_CREDIT = "Realizzata da " + APP_AUTHORS;
 const yt = __LOCALDB.client, dg = [{ month: 1, day: 1, name: "Capodanno" }, { month: 1, day: 6, name: "Epifania" }, { month: 4, day: 25, name: "Liberazione" }, { month: 5, day: 1, name: "Festa del Lavoro" }, { month: 6, day: 2, name: "Festa della Repubblica" }, { month: 8, day: 15, name: "Ferragosto" }, { month: 11, day: 1, name: "Ognissanti" }, { month: 12, day: 8, name: "Immacolata" }, { month: 12, day: 25, name: "Natale" }, { month: 12, day: 26, name: "Santo Stefano" }];
@@ -11571,11 +11556,13 @@ function xg() {
 }
 function useShiftWishes() {
   const [wishes, setWishes] = V.useState(() => /* @__PURE__ */ new Map());
+  const [ready, setReady] = V.useState(false);
   const refresh = V.useCallback(async () => {
     const { data } = await yt.from("shift_wishes").select("*");
     if (!data) return null;
     const latest = new Map(data.map((wish) => [wish.date, wish]));
     setWishes(latest);
+    setReady(true);
     return latest;
   }, []);
   V.useEffect(() => {
@@ -11592,7 +11579,7 @@ function useShiftWishes() {
       current: (error == null ? void 0 : error.code) === "DAY_CONFLICT" && latest ? (_b = latest.get(date)) != null ? _b : null : void 0
     };
   };
-  return { wishes, saveWish: save };
+  return { wishes, saveWish: save, ready };
 }
 function useDayParts() {
   const [dayParts, setDayParts] = V.useState(() => /* @__PURE__ */ new Map());
@@ -11730,7 +11717,7 @@ function calendarCells(year, month) {
     return number >= 1 && number <= count ? number : null;
   });
 }
-function Pg({ year, month, entries, wishes, dayParts, settings, calculation, onDayClick, onMonthSwipe, todayKey }) {
+function Pg({ year, month, entries, wishes, dayParts, settings, calculation, onDayClick, onMonthSwipe, todayKey, swaps = false }) {
   const touchStart = V.useRef(null);
   const count = lo(year, month);
   const byDate = new Map(entries.map((entry) => [entry.date, entry]));
@@ -11764,6 +11751,23 @@ function Pg({ year, month, entries, wishes, dayParts, settings, calculation, onD
         const date = vg(year, month, number);
         const today = date === todayKey;
         const entry = (_a = byDate.get(date)) != null ? _a : null;
+        if (swaps) {
+          const groups = swapGroups(swaps.byDate.get(date), wishes.get(date), entry, settings.shift_colors);
+          return h.jsxs("button", {
+            className: jg("calendar-day tp-swap-day", today && "calendar-today", mo(date, year) && "tp-weekend"),
+            onClick: () => onDayClick(date, entry),
+            "aria-current": today ? "date" : void 0,
+            "data-date": date,
+            children: [
+              h.jsx("span", { className: "tp-day-heading", children: number }),
+              !groups.length ? swaps.notice ? h.jsx("span", { className: "tp-muted", "aria-label": swaps.notice, children: "\u2026" }) : h.jsxs("span", { className: "tp-muted", children: [
+                "Nessuno",
+                h.jsx("span", { className: "tp-label-full", children: " scambio" })
+              ] }) : groups.slice(0, 3).map((group) => h.jsx(ShiftChip, group, group.slot)),
+              groups.length > 3 && h.jsx("span", { children: "+" + (groups.length - 3) })
+            ]
+          }, date);
+        }
         const part = (_b = dayParts.get(date)) != null ? _b : null;
         const holiday = mo(date, year);
         const shift = entry && Oh(entry, settings);
@@ -12255,6 +12259,7 @@ function $g({
   savedStations: f,
   frequentShifts: m = [],
   wish,
+  startSeeking = false,
   saveWish,
   onSave: g,
   onDelete: y,
@@ -12263,7 +12268,7 @@ function $g({
   var _a, _b, _c, _d2, _e, _f, _g2, _h2, _i, _j;
   const dialogRef = useModalDialog();
   const bodyRef = V.useRef(null);
-  const [seeking, setSeeking] = V.useState(false);
+  const [seeking, setSeeking] = V.useState(startSeeking);
   const [previousWish, setPreviousWish] = V.useState(wish != null ? wish : null);
   const [wantedTimes, setWantedTimes] = V.useState(() => storedWishTimes(wish));
   const [wantedIndex, setWantedIndex] = V.useState(0);
@@ -13574,12 +13579,16 @@ function Dg({ entries: a, annualEntries: r, year: o, reorder }) {
   const l = rh(a), c = rh(r), f = l.reduce((g, y) => g + y.count, 0), m = c.reduce((g, y) => g + y.count, 0);
   return h.jsxs(ReorderSections, { ...reorder, group: "stations", className: "grid grid-cols-1 gap-6 lg:grid-cols-2", children: [h.jsxs("section", { className: "rounded-2xl border border-gray-200 bg-white p-6 shadow-sm", children: [h.jsxs("div", { className: "mb-4 flex items-center gap-2", children: [h.jsx(Td, { size: 18, className: "text-blue-600" }), h.jsx("h3", { className: "text-base font-bold text-gray-900", children: "Postazioni \u2014 Mese corrente" })] }), l.length === 0 ? h.jsx("p", { className: "py-6 text-center text-sm text-gray-400", children: "Nessuna postazione assegnata questo mese. Inseriscila dall'editor del turno." }) : h.jsxs(h.Fragment, { children: [h.jsx("div", { className: "space-y-3", children: l.map((g, y) => h.jsxs("div", { children: [h.jsxs("div", { className: "mb-1 flex items-center justify-between text-sm", children: [h.jsxs("span", { className: "flex items-center gap-1.5 font-medium text-gray-700", children: [h.jsx(uo, { size: 14, className: "text-gray-400" }), g.station] }), h.jsxs("span", { className: "tabular-nums text-gray-500", children: [g.count, " volte \xB7 ", dt(g.percentage, 1), "% \xB7 ", dt(g.hours), "h"] })] }), h.jsx("div", { className: "h-2.5 w-full rounded-full bg-gray-100", children: h.jsx("div", { className: `h-2.5 rounded-full transition-all ${ao[y % ao.length]}`, style: { width: `${g.percentage}%` } }) })] }, g.station)) }), h.jsxs("div", { className: "mt-4 flex justify-between border-t border-gray-100 pt-3 text-xs text-gray-500", children: [h.jsx("span", { children: "Totale turni con postazione" }), h.jsx("span", { className: "font-semibold tabular-nums", children: f })] })] })] }), h.jsxs("section", { className: "rounded-2xl border border-gray-200 bg-white p-6 shadow-sm", children: [h.jsxs("div", { className: "mb-4 flex items-center gap-2", children: [h.jsx(Td, { size: 18, className: "text-blue-600" }), h.jsxs("h3", { className: "text-base font-bold text-gray-900", children: ["Postazioni \u2014 Anno ", o] })] }), c.length === 0 ? h.jsx("p", { className: "py-6 text-center text-sm text-gray-400", children: "Nessuna postazione assegnata nell'anno. Inseriscila dall'editor del turno." }) : h.jsxs(h.Fragment, { children: [h.jsx("div", { className: "space-y-3", children: c.map((g, y) => h.jsxs("div", { children: [h.jsxs("div", { className: "mb-1 flex items-center justify-between text-sm", children: [h.jsxs("span", { className: "flex items-center gap-1.5 font-medium text-gray-700", children: [h.jsx(uo, { size: 14, className: "text-gray-400" }), g.station] }), h.jsxs("span", { className: "tabular-nums text-gray-500", children: [g.count, " volte \xB7 ", dt(g.percentage, 1), "% \xB7 ", dt(g.hours), "h"] })] }), h.jsx("div", { className: "h-2.5 w-full rounded-full bg-gray-100", children: h.jsx("div", { className: `h-2.5 rounded-full transition-all ${ao[y % ao.length]}`, style: { width: `${g.percentage}%` } }) })] }, g.station)) }), h.jsxs("div", { className: "mt-4 flex justify-between border-t border-gray-100 pt-3 text-xs text-gray-500", children: [h.jsx("span", { children: "Totale turni con postazione" }), h.jsx("span", { className: "font-semibold tabular-nums", children: m })] })] })] })] });
 }
-const Ih = { dashboard: { label: "Dashboard", icon: h.jsx(Vp, { size: 18 }) }, calendar: { label: "Calendario", icon: h.jsx(Tl, { size: 18 }) }, recap: { label: "Global Recap", icon: h.jsx(Cl, { size: 18 }) }, stations: { label: "Postazioni", icon: h.jsx(uo, { size: 18 }) }, settings: { label: "Parametri", icon: h.jsx(ch, { size: 18 }) } }, pl = ["calendar", "dashboard", "recap", "stations", "settings"], $h = "tab-order";
+const Ih = { dashboard: { label: "Dashboard", icon: h.jsx(Vp, { size: 18 }) }, calendar: { label: "Calendario", icon: h.jsx(Tl, { size: 18 }) }, swaps: { label: "Scambia turni", icon: h.jsx(em, { size: 18 }) }, recap: { label: "Global Recap", icon: h.jsx(Cl, { size: 18 }) }, stations: { label: "Postazioni", icon: h.jsx(uo, { size: 18 }) }, settings: { label: "Parametri", icon: h.jsx(ch, { size: 18 }) } }, pl = ["calendar", "swaps", "dashboard", "recap", "stations", "settings"], $h = "tab-order";
 function Mg() {
   try {
     const a = localStorage.getItem($h);
     if (a) {
       const s = JSON.parse(a).filter((l) => Ih[l]), o = pl.filter((l) => !s.includes(l));
+      if (s.length === pl.length - 1 && o.length === 1 && o[0] === "swaps") {
+        s.splice(s.indexOf("calendar") + 1, 0, "swaps");
+        return s;
+      }
       if (s.length === pl.length && o.length === 0) return s;
     }
   } catch {
@@ -14411,7 +14420,7 @@ function fixedReminderItems(entries, station, hours, now) {
 function remindersInOrder(fixed, shifts) {
   return fixed.concat(shifts).sort((a, b) => a.at - b.at || String(a.id).localeCompare(String(b.id))).slice(0, 30);
 }
-function useShiftReminders(settings, entries, patterns, updateSettings) {
+function useShiftReminders(settings, entries, updateSettings) {
   var _a;
   const bridge = window.AndroidBridge;
   const supported = typeof (bridge == null ? void 0 : bridge.setShiftReminders) === "function";
@@ -14455,7 +14464,7 @@ function useShiftReminders(settings, entries, patterns, updateSettings) {
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("focus", schedule);
     };
-  }, [bridge, supported, ready, enabled, lead, station, hours, active, entries, patterns]);
+  }, [bridge, supported, ready, enabled, lead, station, hours, active, entries]);
   function askPermission() {
     if (!supported) return;
     const state = notificationPermission(bridge);
@@ -14569,6 +14578,8 @@ function sharedShiftType(entry) {
 }
 function sharedShiftLabel(type) {
   var _a;
+  if (type === "libero") return "Libero";
+  if (type === "altro") return "Altro";
   return (_a = fo(type)) != null ? _a : "Turno";
 }
 function compactDate(key) {
@@ -14897,7 +14908,7 @@ function WelcomeWizard({ close, save, billing }) {
       h.jsx("p", { className: "tp-step", children: "Passo " + step + " di 3" }, "step"),
       step === 1 && h.jsxs("div", { className: "tp-welcome", children: [
         h.jsx("span", { className: "tp-welcome-icon", children: h.jsx(BrandIcon, { size: 56 }) }),
-        h.jsx("p", { children: "Organizza i turni e consulta la stima della tua busta. I dati restano sul tuo telefono." }),
+        h.jsx("p", { children: "Organizza i turni e consulta la stima della tua busta. I dati restano sul tuo telefono, tranne le richieste di scambio se decidi di partecipare." }),
         h.jsx("button", { className: "action-button", onClick: () => setStep(2), children: "Inizia" })
       ] }, "welcome"),
       step === 2 && h.jsxs("div", { className: "tp-flow", children: [
@@ -15907,157 +15918,355 @@ function entryFromPattern(date, step, settings) {
     notes: null
   };
 }
-function ShiftPattern({ initialRange, entries, settings, patterns, addPattern, replaceEntries, close }) {
-  const newStep = () => ({ type: "8h", start: "06:00", station: "" });
-  const [steps, setSteps] = V.useState(() => [newStep()]);
-  const [range, setRange] = V.useState(initialRange);
-  const [name, setName] = V.useState("");
-  const [selected, setSelected] = V.useState("");
-  const [startStep, setStartStep] = V.useState(0);
-  const [overwrite, setOverwrite] = V.useState(false);
-  const [status, setStatus] = V.useState(null);
-  const [applying, setApplying] = V.useState(false);
-  const count = civilRangeLength(range.start, range.end);
-  const valid = count > 0 && count <= 366;
-  const conflicts = valid ? entries.filter((entry) => entry.date >= range.start && entry.date <= range.end).length : 0;
-  const validSteps = steps.every((step) => !Rh(step.type) || /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(step.start));
-  const writes = valid ? count - (overwrite ? 0 : conflicts) : 0;
-  const normalized = () => steps.map((step) => Rh(step.type) ? { ...step, station: step.station.trim() } : { type: step.type, start: null, station: "" });
-  function changeStep(index, changes) {
-    setSteps(steps.map((step, position) => position === index ? { ...step, ...changes } : step));
-    setStatus(null);
+const SWAP_TYPES = ["6h", "7h", "8h", "8h_bne", "riposo", "festivo", "libero", "altro"];
+const SWAP_OFFLINE = "Senza rete: richieste dei colleghi non aggiornate.";
+const SWAP_STORAGE_ERROR = "Impossibile salvare gli scambi sul telefono.";
+const SWAP_MATCH = "Compatibile con la tua richiesta";
+const SWAP_LIMIT = 62;
+function swapShift(entry) {
+  const type = entry ? sharedShiftType(entry) : "libero";
+  if (!SWAP_TYPES.includes(type) || type === "altro") return { type: "altro", start: null, end: null };
+  return { type, start: shiftTime(entry == null ? void 0 : entry.start_time) || null, end: shiftTime(entry == null ? void 0 : entry.end_time) || null };
+}
+function swapItems(entries, wishes, today) {
+  const shifts = new Map(entries.map((entry) => [entry.date, entry]));
+  return [...wishes.keys()].filter((date) => date >= today).sort().slice(0, SWAP_LIMIT).map((date) => {
+    var _a;
+    const wish = wishes.get(date);
+    const types = (_a = wish.types) == null ? void 0 : _a.map((type) => SWAP_TYPES.includes(type) ? type : "altro");
+    const wants = wishDescription({ ...wish, types }).replace(/[\r\n\u2028\u2029]+/g, " ").trim().slice(0, 200);
+    return { date, has: swapShift(shifts.get(date)), wants };
+  });
+}
+function swapTimestamp(value) {
+  if (typeof value === "number") return new Date(value < 1e11 ? value * 1e3 : value).getTime();
+  return typeof value === "string" && /^\d{4}-\d\d-\d\d[T ]\d\d:\d\d/.test(value) ? Date.parse(value) : NaN;
+}
+function validSwapName(name) {
+  return typeof name === "string" && name.trim().length >= 2 && name.trim().length <= 30;
+}
+function validSwaps(rows) {
+  if (!Array.isArray(rows)) throw new Error("Risposta degli scambi non valida.");
+  const identifier = (id) => Number.isSafeInteger(id) || typeof id === "string" && !!id.trim();
+  const time = (value) => value === null || typeof value === "string" && value.length === 5 && !!shiftTime(value);
+  const result = [];
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const { id, person, mine, name, date, has, wants, created_at } = row;
+    if (!identifier(id) || !identifier(person) || typeof mine !== "boolean" || !validSwapName(name) || typeof date !== "string" || !civilDate(date) || !SWAP_TYPES.includes(has == null ? void 0 : has.type) || !time(has.start) || !time(has.end) || typeof wants !== "string" || !wants.trim() || wants.length > 200 || /[\r\n\u2028\u2029]/.test(wants) || !Number.isFinite(swapTimestamp(created_at))) continue;
+    result.push({ id, person, mine, name: name.trim(), date, has: { type: has.type, start: has.start, end: has.end }, wants, created_at });
   }
-  const loadPattern = (id) => {
-    setSelected(id);
-    const pattern = patterns.find((item) => item.id === id);
-    if (pattern) {
-      setName(pattern.name);
-      setSteps(pattern.steps.map((step) => {
-        var _a;
-        return { ...step, start: (_a = step.start) != null ? _a : "06:00" };
-      }));
-      setStartStep(0);
+  return result;
+}
+function readSwaps() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SWAP_STORE));
+    if (typeof (saved == null ? void 0 : saved.key) === "string" && /^[0-9a-f]{64}$/.test(saved.key) && validSwapName(saved.name) && SWAP_GROUPS.some((group) => group.id === saved.group)) {
+      const { key, name, group, updated } = saved;
+      return {
+        key,
+        name,
+        group,
+        swaps: validSwaps(Array.isArray(saved.swaps) ? saved.swaps : []),
+        updated: Number.isFinite(updated) ? updated : null
+      };
     }
-    setStatus(null);
-  };
-  async function savePattern() {
-    const result = await addPattern({ name: name.trim(), steps: normalized() });
-    if (result.data) setSelected(result.data.id);
-    setStatus(result.error ? { error: true, text: result.error.message } : { text: "Schema salvato" });
+  } catch {
   }
-  async function apply(event) {
-    event.preventDefault();
-    if (applying || !valid || !validSteps || !writes) return;
-    setApplying(true);
-    setStatus(null);
-    const start = civilDate(range.start);
-    const sequence = normalized();
-    const generated = Array.from({ length: count }, (_, index) => entryFromPattern(advanceCivilDate(start, index).toISOString().slice(0, 10), sequence[(startStep + index) % sequence.length], settings));
+  return null;
+}
+function storeSwaps(member) {
+  try {
+    const raw = member ? JSON.stringify(member) : null;
+    if (member) localStorage.setItem(SWAP_STORE, raw);
+    else localStorage.removeItem(SWAP_STORE);
+    if (localStorage.getItem(SWAP_STORE) !== raw) throw new Error(SWAP_STORAGE_ERROR);
+  } catch {
+    throw new Error(SWAP_STORAGE_ERROR);
+  }
+}
+async function swapPost(key, action, body, controller) {
+  const timer = setTimeout(() => controller.abort(), 15e3);
+  try {
+    const response = await fetch(SWAP_API + "/v1/" + action, {
+      method: "POST",
+      credentials: "omit",
+      redirect: "error",
+      signal: controller.signal,
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      body
+    });
+    const data = await response.json();
+    if (response.status !== 200) throw new Error(typeof (data == null ? void 0 : data.error) === "string" && data.error || "Errore del servizio scambi.");
+    if (action === "sync") return validSwaps(data == null ? void 0 : data.swaps);
+    if ((data == null ? void 0 : data.ok) !== true) throw new Error("Operazione non confermata dal servizio scambi.");
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error("Tempo scaduto. Richieste dei colleghi non aggiornate.");
+    if (error instanceof TypeError) throw new Error(SWAP_OFFLINE);
+    if (error instanceof SyntaxError) throw new Error("Risposta degli scambi non valida.");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function swapClock(time) {
+  return new Date(time).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+}
+function useSwaps(open, entries, wishes, ready, today) {
+  const [member, setMember] = V.useState(readSwaps);
+  const [error, setError] = V.useState("");
+  const [busy, setBusy] = V.useState("");
+  const active = V.useRef(null), lastBody = V.useRef(null), timer = V.useRef(null);
+  const key = member == null ? void 0 : member.key;
+  const body = V.useMemo(() => key && ready ? JSON.stringify({
+    name: member.name,
+    group: member.group,
+    items: swapItems(entries, wishes, today)
+  }) : null, [key, ready, member == null ? void 0 : member.name, member == null ? void 0 : member.group, entries, wishes, today]);
+  const latest = V.useRef(body);
+  V.useLayoutEffect(() => {
+    latest.current = body;
+  }, [body]);
+  const limited = V.useMemo(
+    () => key && [...wishes.keys()].filter((date) => date >= today).length > SWAP_LIMIT,
+    [key, wishes, today]
+  );
+  function join(name, group) {
     try {
-      const result = await __LOCALDB.applyShiftPattern(generated, overwrite);
-      replaceEntries(result.entries);
-      setStatus({ text: "Giorni scritti: " + result.written + " \xB7 Giorni saltati: " + result.skipped });
+      const bytes = crypto.getRandomValues(new Uint8Array(32));
+      const key2 = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+      const next = { key: key2, name: name.trim(), group, swaps: [], updated: null };
+      storeSwaps(next);
+      setError("");
+      setMember(next);
+      return true;
     } catch {
-      setStatus({ error: true, text: "Schema non applicato. Riprova." });
-    } finally {
-      setApplying(false);
+      setError(SWAP_STORAGE_ERROR);
+      return false;
     }
   }
-  return h.jsx(PanelDialog, { title: "Schema turni", close, children: h.jsxs("form", { className: "tp-flow", onSubmit: apply, children: [
-    h.jsxs("label", { children: ["Schemi salvati", h.jsxs("select", {
-      className: "tp-input",
-      value: selected,
-      onChange: (event) => loadPattern(event.target.value),
-      children: [
-        h.jsx("option", { value: "", children: "Scegli uno schema" }),
-        patterns.map((pattern) => h.jsx("option", { value: pattern.id, children: pattern.name }, pattern.id))
-      ]
-    })] }),
-    h.jsx("ol", { className: "tp-pattern-list", children: steps.map((step, index) => h.jsxs("li", {
-      className: "tp-pattern-step",
-      children: [
-        h.jsxs("label", { children: ["Tipo turno " + (index + 1), h.jsx("select", {
-          className: "tp-input",
-          value: step.type,
-          onChange: (event) => changeStep(index, { type: event.target.value }),
-          children: shiftChoices([step.type]).map((type) => h.jsx("option", { value: type, children: fo(type) }, type))
-        })] }),
-        h.jsx("button", {
-          type: "button",
-          className: "tp-secondary",
-          "aria-label": "Rimuovi turno " + (index + 1),
-          disabled: steps.length === 1,
-          onClick: () => {
-            setSteps(steps.filter((_, position) => position !== index));
-            setStartStep((step2) => index < step2 || step2 === steps.length - 1 ? step2 - 1 : step2);
-          },
-          children: h.jsx(Cd, { size: 18 })
-        }),
-        Rh(step.type) > 0 && h.jsxs("div", { className: "tp-fields tp-pattern-fields", children: [
-          h.jsxs("label", { children: ["Inizio turno " + (index + 1), h.jsx("input", {
-            className: "tp-input",
-            type: "time",
-            required: true,
-            value: step.start,
-            onChange: (event) => changeStep(index, { start: event.target.value })
-          })] }),
-          h.jsxs("label", { children: ["Postazione " + (index + 1), h.jsx("input", {
-            className: "tp-input",
-            maxLength: 80,
-            placeholder: "Facoltativa",
-            value: step.station,
-            onChange: (event) => changeStep(index, { station: event.target.value })
-          })] })
-        ] })
-      ]
-    }, index)) }),
-    h.jsx("button", {
-      type: "button",
-      className: "tp-secondary",
-      disabled: steps.length >= 366,
-      onClick: () => setSteps([...steps, newStep()]),
-      children: "Aggiungi alla sequenza"
-    }),
-    h.jsx(DateFields, { range, change: setRange }),
-    h.jsxs("label", { children: ["Passo iniziale", h.jsx("select", {
-      className: "tp-input",
-      "aria-label": "Passo iniziale",
-      value: startStep,
-      onChange: (event) => {
-        setStartStep(Number(event.target.value));
-        setStatus(null);
-      },
-      children: steps.map((step, index) => h.jsx("option", {
-        value: index,
-        children: index + 1 + " \xB7 " + fo(step.type)
-      }, index))
-    })] }),
-    h.jsxs("fieldset", { className: "tp-choices", children: [
-      h.jsx("legend", { children: "Giorni gi\xE0 compilati" }),
-      [false, true].map((replace) => h.jsxs("label", { children: [
-        h.jsx("input", { type: "radio", name: "existing", checked: overwrite === replace, onChange: () => setOverwrite(replace) }),
-        replace ? "Sovrascrivi" : "Salta i giorni gi\xE0 compilati"
-      ] }, String(replace)))
-    ] }),
-    h.jsx("p", { className: "tp-preview", "aria-live": "polite", children: valid ? "Giorni da scrivere: " + writes + " \xB7 Gi\xE0 compilati: " + conflicts + " \xB7 Da sovrascrivere: " + (overwrite ? conflicts : 0) : "Scegli un intervallo da 1 a 366 giorni." }),
-    h.jsx("button", { className: "action-button", disabled: applying || !valid || !validSteps || !writes, children: "Applica" }),
-    h.jsxs("div", { className: "tp-fields tp-save-pattern", children: [
-      h.jsxs("label", { children: ["Nome schema", h.jsx("input", {
+  function cancel() {
+    var _a;
+    clearTimeout(timer.current);
+    (_a = active.current) == null ? void 0 : _a.controller.abort();
+    active.current = null;
+  }
+  async function request(action = "sync", person) {
+    var _a;
+    if (!key || action === "sync" && !latest.current || active.current && active.current.action !== "sync") return;
+    cancel();
+    const current = { controller: new AbortController(), action };
+    active.current = current;
+    setBusy(action);
+    setError("");
+    try {
+      const payload = action === "sync" ? latest.current : JSON.stringify(person === void 0 ? {} : { person });
+      if (action === "sync") lastBody.current = payload;
+      if (navigator.onLine === false) throw new Error(SWAP_OFFLINE);
+      const swaps = await swapPost(key, action, payload, current.controller);
+      if (active.current !== current || ((_a = readSwaps()) == null ? void 0 : _a.key) !== key) return;
+      if (action === "report") {
+        active.current = null;
+        return request();
+      }
+      const next = action === "leave" ? null : { ...member, swaps, updated: Date.now() };
+      storeSwaps(next);
+      setMember(next);
+    } catch (failure) {
+      if (active.current === current) setError(failure.message);
+    } finally {
+      if (active.current === current) {
+        active.current = null;
+        setBusy("");
+      }
+    }
+  }
+  V.useEffect(() => {
+    function changed(event) {
+      if (event.key !== SWAP_STORE && event.key !== null) return;
+      const next = readSwaps();
+      if ((next == null ? void 0 : next.key) !== key) {
+        cancel();
+        setBusy("");
+        setError("");
+      }
+      setMember(next);
+    }
+    window.addEventListener("storage", changed);
+    return () => {
+      window.removeEventListener("storage", changed);
+      cancel();
+    };
+  }, [key]);
+  V.useEffect(() => {
+    if (!key || !open || !ready) return;
+    request();
+    let resumeTimer;
+    const resume = () => {
+      clearTimeout(resumeTimer);
+      if (!document.hidden) resumeTimer = setTimeout(() => request(), 0);
+    };
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      clearTimeout(resumeTimer);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [key, open, ready]);
+  V.useEffect(() => {
+    if (!body || !lastBody.current) lastBody.current = body;
+    if (body === lastBody.current) return;
+    timer.current = setTimeout(() => request(), 1e3);
+    return () => clearTimeout(timer.current);
+  }, [body]);
+  const byDate = V.useMemo(() => {
+    var _a;
+    const index = /* @__PURE__ */ new Map();
+    for (const row of (_a = member == null ? void 0 : member.swaps) != null ? _a : []) {
+      if (row.date < today) continue;
+      if (!index.has(row.date)) index.set(row.date, []);
+      index.get(row.date).push(row);
+    }
+    return index;
+  }, [member, today]);
+  const notice = member && (error || (busy || !member.updated ? "Aggiornamento\u2026" : ""));
+  return {
+    member,
+    byDate,
+    error,
+    busy,
+    notice,
+    limited,
+    join,
+    refresh: () => request(),
+    leave: () => {
+      if (confirm("Uscire dagli scambi e cancellare dal server il tuo nome e le tue richieste?")) request("leave");
+    },
+    report: (row) => {
+      if (confirm("Segnalare e nascondere " + row.name + "?")) request("report", row.person);
+    }
+  };
+}
+function JoinSwaps({ swaps, close }) {
+  const [name, setName] = V.useState("");
+  const [group, setGroup] = V.useState(SWAP_GROUPS[0].id);
+  const [consent, setConsent] = V.useState(false);
+  const enabled = consent && validSwapName(name);
+  return h.jsx(PanelDialog, { title: "Scambia con i colleghi", close, children: h.jsxs("form", {
+    className: "tp-flow",
+    onSubmit: (event) => {
+      event.preventDefault();
+      if (enabled && swaps.join(name, group)) close();
+    },
+    children: [
+      h.jsxs("label", { children: ["Reparto", h.jsx("select", {
         className: "tp-input",
-        maxLength: 80,
+        value: group,
+        onChange: (event) => setGroup(event.target.value),
+        children: SWAP_GROUPS.map(({ id, label }) => h.jsx("option", { value: id, children: label }, id))
+      })] }),
+      h.jsxs("label", { children: ["Nome che vedranno i colleghi", h.jsx("input", {
+        className: "tp-input",
         value: name,
+        required: true,
+        maxLength: 30,
         onChange: (event) => setName(event.target.value)
       })] }),
-      h.jsx("button", {
-        type: "button",
+      h.jsx("p", { children: "Chi usa l'app e sceglie questo reparto vedr\xE0 il tuo nome e, solo per i giorni in cui chiedi uno scambio, il turno che hai e quello che vorresti, nota compresa. Paga e altri turni restano sul telefono." }),
+      h.jsxs("label", { className: "tp-swap-consent", children: [
+        h.jsx("input", { type: "checkbox", required: true, checked: consent, onChange: (event) => setConsent(event.target.checked) }),
+        "Ho capito e voglio partecipare"
+      ] }),
+      swaps.error && h.jsx("p", { role: "alert", className: "tp-form-error", children: swaps.error }),
+      h.jsx("button", { className: "action-button", type: "submit", disabled: !enabled, children: "Partecipa" })
+    ]
+  }) });
+}
+function SwapPanel({ swaps, setPanel }) {
+  const { member, notice, error, busy } = swaps;
+  return h.jsxs("section", { className: "tp-card tp-panel tp-flow tp-swap-panel", children: [
+    member ? h.jsx("strong", { children: SWAP_GROUPS.find((group) => group.id === member.group).label + " \xB7 " + member.name }) : h.jsx("p", { children: "Per vedere le richieste dei colleghi scegli il reparto e il nome da mostrare." }),
+    member && h.jsx("p", {
+      role: error ? "alert" : "status",
+      className: error ? "tp-form-error" : "tp-muted",
+      children: notice || "Aggiornato alle " + swapClock(member.updated)
+    }),
+    swaps.limited && h.jsx("p", { children: "Il reparto vede solo le prime " + SWAP_LIMIT + " richieste in ordine di data." }),
+    h.jsxs("div", { className: "tp-actions", children: [
+      member ? h.jsx("button", {
+        className: "action-button",
+        disabled: !!busy && busy !== "sync",
+        onClick: swaps.refresh,
+        children: "Aggiorna"
+      }) : h.jsx("button", { className: "action-button", onClick: () => setPanel("join"), children: "Partecipa" }),
+      h.jsx("button", { className: "tp-secondary", onClick: () => setPanel("share"), children: "Condividi turni" }),
+      member && h.jsx("button", {
         className: "tp-secondary",
-        disabled: !name.trim() || !validSteps,
-        onClick: savePattern,
-        children: "Salva schema"
+        disabled: !!busy && busy !== "sync",
+        onClick: swaps.leave,
+        children: "Esci dagli scambi"
       })
-    ] }),
-    status && h.jsx("p", { role: status.error ? "alert" : "status", children: status.text })
-  ] }) });
+    ] })
+  ] });
+}
+function compatibleSwap(wish, has) {
+  var _a, _b;
+  return !!wish && (((_a = wish.types) == null ? void 0 : _a.includes(has.type)) || has.start && has.end && [wish, ...(_b = wish.alternatives) != null ? _b : []].some((time) => shiftTime(time.start_time) === has.start && shiftTime(time.end_time) === has.end));
+}
+function swapGroups(rows, wish, entry, colors) {
+  const groups = /* @__PURE__ */ new Map();
+  function add(has, mine) {
+    var _a;
+    const slot = [has.type, has.start, has.end].join("/");
+    const group = (_a = groups.get(slot)) != null ? _a : { slot, type: has.type, count: 0, time: Cg(has.start, has.end) };
+    group.count++;
+    if (mine) group.color = shiftColor(colors, entry);
+    else if (compatibleSwap(wish, has)) group.match = true;
+    groups.set(slot, group);
+  }
+  if (wish) add(entry ? {
+    type: sharedShiftType(entry),
+    start: shiftTime(entry.start_time) || null,
+    end: shiftTime(entry.end_time) || null
+  } : swapShift(null), true);
+  for (const row of rows != null ? rows : []) if (!row.mine) add(row.has, false);
+  return [...groups.values()];
+}
+function SwapDialog({ date, entry, wish, swaps, edit, close }) {
+  var _a;
+  const rows = (_a = swaps.byDate.get(date)) != null ? _a : [];
+  const own = rows.find((row) => row.mine);
+  const items = rows.filter((row) => !row.mine || wish && row === own);
+  if (wish && !own) items.push({ mine: true });
+  const current = entry ? [sharedShiftLabel(sharedShiftType(entry)), Cg(entry.start_time, entry.end_time)].filter(Boolean).join(" ") : "Libero";
+  return h.jsx(PanelDialog, { title: "Scambi del " + Ah(date), close, children: h.jsxs("div", {
+    className: "tp-flow",
+    children: [
+      swaps.notice && h.jsx("p", { role: "status", children: swaps.error && swaps.error !== SWAP_OFFLINE ? "Richieste dei colleghi non aggiornate. " + swaps.error : swaps.notice }),
+      items.length ? h.jsx("ul", { className: "tp-flow tp-swap-list", children: items.map((row, i) => {
+        if (row.mine) return h.jsxs("li", { children: [
+          h.jsx("strong", { children: "La tua richiesta" }),
+          h.jsx("p", { children: "Ha: " + current }),
+          h.jsx("p", { children: "Vorrebbe: " + wishDescription(wish) }),
+          h.jsx("button", { className: "action-button", onClick: edit, children: "Modifica richiesta" })
+        ] }, i);
+        const { has } = row, time = swapTimestamp(row.created_at);
+        return h.jsxs("li", { children: [
+          h.jsx("strong", { children: row.name }),
+          compatibleSwap(wish, has) && h.jsx("p", { className: "tp-swap-match", children: SWAP_MATCH }),
+          h.jsx("p", { children: "Ha: " + [sharedShiftLabel(has.type), Cg(has.start, has.end) || has.start || has.end].filter(Boolean).join(" ") }),
+          h.jsx("p", { children: "Vorrebbe: " + row.wants }),
+          h.jsx("p", { className: "tp-muted", children: "Inserita il " + compactDate(localDateKey(new Date(time))).slice(0, 5) + " alle " + swapClock(time) }),
+          h.jsx("button", {
+            className: "tp-secondary",
+            disabled: !!swaps.busy,
+            onClick: () => swaps.report(row),
+            children: "Segnala e nascondi"
+          })
+        ] }, i);
+      }) }) : !swaps.notice && h.jsx("p", { children: "Nessuno scambio per questo giorno." }),
+      !wish && h.jsx("button", { className: "action-button", onClick: edit, children: "Aggiungi richiesta" })
+    ]
+  }) });
 }
 const MOBILE_TABS = ["home", ...pl];
 const SECTION_LABELS = {
@@ -16067,7 +16276,7 @@ const SECTION_LABELS = {
   recap: "Riepilogo",
   settings: "Impostazioni",
   stations: "Postazioni",
-  pattern: "Schema turni"
+  swaps: "Scambia turni"
 };
 const SECTION_COLORS = {
   calendar: "blue",
@@ -16075,12 +16284,11 @@ const SECTION_COLORS = {
   recap: "violet",
   settings: "slate",
   stations: "amber",
-  pattern: "rose"
+  swaps: "rose"
 };
 const shiftLabel = (type) => type === "8h_bne" ? "BNE" : Rh(type) ? type : fo(type);
 function sectionIcon(id) {
   if (id === "home") return h.jsx(HomeIcon, {});
-  if (id === "pattern") return h.jsx(em, { size: 18 });
   return Ih[id].icon;
 }
 const shiftShortLabel = (type) => ({ riposo: "Rip", assenza: "Ass", ferie: "Fer", festivo: "Fest", malattia: "Mal" })[type];
@@ -16090,16 +16298,19 @@ const DAY_PART_LABELS = {
   pomeriggio: ["Pomeriggio", "Pom."]
 };
 const cellEuro = (value) => Math.round(value).toLocaleString("it-IT") + "\xA0\u20AC";
-function ShiftChip({ type, legend = false, color }) {
-  var _a;
-  const label = legend && type === "8h_bne" ? "8h+BNE" : shiftLabel(type);
+function ShiftChip({ type, legend = false, color, count, match, time }) {
+  var _a, _b;
+  const label = legend && type === "8h_bne" ? "8h+BNE" : (_a = shiftLabel(type)) != null ? _a : sharedShiftLabel(type);
   const short = !legend && shiftShortLabel(type);
+  const suffix = count > 1 ? " \xD7" + count : "";
+  const title = [(_b = fo(type)) != null ? _b : label, time, suffix, match && SWAP_MATCH].filter(Boolean).join(" ");
   return h.jsx("span", {
-    className: "tp-shift-chip",
+    className: jg("tp-shift-chip", match && "tp-swap-match"),
     "data-type": type,
-    title: (_a = fo(type)) != null ? _a : label,
+    title,
+    ...count ? { role: "img", "aria-label": title } : {},
     ...shiftColorProps(color),
-    children: short ? [h.jsx("span", { className: "tp-label-full", children: label }, "f"), h.jsx("span", { className: "tp-label-short", "aria-hidden": "true", children: short }, "s")] : label
+    children: short ? [h.jsx("span", { className: "tp-label-full", children: label + suffix }, "f"), h.jsx("span", { className: "tp-label-short", "aria-hidden": "true", children: short + suffix }, "s")] : label + suffix
   });
 }
 function DayPartChip({ part, compact = false }) {
@@ -16519,7 +16730,7 @@ function ReorderSections({ group, stored, saveOrder, className, tag = "div", top
     ]
   });
 }
-function HomePanel({ today, payroll, entries, settings, reorder, openPay, openToday, navigate, openPattern, openNightSettings }) {
+function HomePanel({ today, payroll, entries, settings, reorder, openPay, openToday, navigate, openNightSettings }) {
   const todayKey = localDateKey(today);
   const current = entries.find((entry) => entry.date === todayKey);
   const monthEntries = entries.filter((entry) => entry.date.startsWith(todayKey.slice(0, 7)));
@@ -16565,7 +16776,7 @@ function HomePanel({ today, payroll, entries, settings, reorder, openPay, openTo
       ] }),
       h.jsx("section", {
         "aria-label": "Scorciatoie",
-        children: h.jsx("div", { className: "tp-shortcuts", children: ["calendar", "dashboard", "recap", "stations", "settings", "pattern"].map((id) => h.jsxs("button", { className: "tp-card", onClick: id === "pattern" ? openPattern : () => navigate(id), children: [
+        children: h.jsx("div", { className: "tp-shortcuts", children: ["calendar", "dashboard", "recap", "stations", "settings", "swaps"].map((id) => h.jsxs("button", { className: "tp-card", onClick: () => navigate(id), children: [
           h.jsx("span", { className: "tp-icon tp-" + SECTION_COLORS[id], children: sectionIcon(id) }),
           SECTION_LABELS[id]
         ] }, id)) })
@@ -16599,13 +16810,8 @@ function PaySimulator({ payroll, entries, settings, extras }) {
   const monthEntries = entries.filter((entry) => entry.date.startsWith(workKey));
   const occupied = new Set(monthEntries.map(({ date }) => date));
   const weekdays = Array.from({ length: lo(payroll.work.year, payroll.work.month) }, (_, index) => vg(payroll.work.year, payroll.work.month, index + 1)).filter((date) => !mo(date, payroll.work.year));
-  const freeDays = weekdays.filter((date) => !occupied.has(date));
-  const available = freeDays.length;
-  const turns = Math.min(values.turns, available);
-  const rests = Math.min(values.rests, available - turns);
-  const holidays = Math.min(values.holidays, available - turns - rests);
-  const { nights } = values;
-  const remaining = available - turns - rests - holidays;
+  const dates = weekdays.filter((date) => !occupied.has(date)).concat(weekdays.filter((date) => occupied.has(date)));
+  const { turns, rests, holidays, nights } = values;
   const shift = { shift_type: "8h", total_hours: 8, night_hours: 0 };
   const assumed = [
     ...Array.from({ length: turns }, () => ({ ...shift })),
@@ -16618,7 +16824,7 @@ function PaySimulator({ payroll, entries, settings, extras }) {
       rest_worked_type: restType
     })),
     ...Array.from({ length: holidays }, () => ({ ...shift, is_holiday: true }))
-  ].map((entry, index) => ({ ...entry, date: freeDays[index] }));
+  ].map((entry, index) => ({ ...entry, date: dates[index % dates.length] }));
   if (nights > 0) assumed.push({ ...shift, date: weekdays[0], total_hours: 0, [simulatedNightHours]: nights });
   const simulated = yg([...monthEntries, ...assumed], settings, extras, (_a = payroll.extra) == null ? void 0 : _a.amount);
   const grossDelta = simulated.estimated_gross - payroll.estimate.estimated_gross;
@@ -16634,12 +16840,11 @@ function PaySimulator({ payroll, entries, settings, extras }) {
   return h.jsxs("section", { className: "tp-card tp-flow tp-panel", children: [
     h.jsx("h3", { className: "tp-section-title", children: "E se\u2026" }),
     h.jsx("p", { className: "tp-muted", children: "Prova ad aggiungere turni da 8 ore, riposi saltati, ore notturne o festivi alle competenze di " + monthLabel(payroll.work.year, payroll.work.month) + ": vedi di quanto salirebbe la busta di " + monthLabel(payroll.year, payroll.month) + "." }),
-    h.jsx("p", { className: "tp-muted text-sm", "aria-live": "polite", children: available ? `Giorni feriali liberi per la simulazione: ${available}. Ancora disponibili: ${remaining}.` : "Nessun giorno feriale libero per la simulazione." }),
     h.jsx("div", { className: "tp-fields tp-simulation", children: [
-      ["turns", "Turni 8h", turns, turns + remaining, 1],
-      ["rests", "Riposi saltati", rests, rests + remaining, 1],
+      ["turns", "Turni 8h", turns, 31, 1],
+      ["rests", "Riposi saltati", rests, 31, 1],
       ["nights", "Ore notturne", nights, 744, 0.5],
-      ["holidays", "Festivi lavorati", holidays, holidays + remaining, 1]
+      ["holidays", "Festivi lavorati", holidays, 31, 1]
     ].map(([key, label, count, max, step]) => h.jsxs("div", { className: "tp-sim-tile", children: [
       h.jsxs("label", { children: [
         label,
@@ -16775,13 +16980,14 @@ function Ug() {
   );
   const recoveredRows = __LOCALDB.recoveryNotices();
   const { entries, loading: entriesLoading, writeEntry, replaceEntries, replaceDay } = xg();
-  const { wishes, saveWish } = useShiftWishes();
+  const { wishes, saveWish, ready: wishesReady } = useShiftWishes();
+  const swapState = useSwaps(tab === "swaps", entries, wishes, wishesReady && !entriesLoading, localDateKey(today));
   const { dayParts, loading: partsLoading, replacePart } = useDayParts();
   const { records, loading: recordsLoading, save: savePayroll } = usePayrollRecords();
   const { items: extras, loading: extrasLoading, addItem, updateItem, deleteItem } = bg();
   const loading = settingsLoading || entriesLoading || recordsLoading || extrasLoading || partsLoading;
   const data = V.useMemo(() => settings && payrollData(entries, records, settings, extras), [entries, records, settings, extras]);
-  const reminders = useShiftReminders(entriesLoading ? null : settings, entries, patterns, updateSettings);
+  const reminders = useShiftReminders(entriesLoading ? null : settings, entries, updateSettings);
   const saveShift = async (date, draft, previous, options) => {
     const result = await writeEntry(date, draft, previous, options);
     if (draft && !result.error) reminders.askPermission();
@@ -16957,11 +17163,6 @@ function Ug() {
     if (dragTimer.current) clearTimeout(dragTimer.current);
     dragTimer.current = null;
   }
-  async function addPattern(pattern) {
-    const result = await yt.from("shift_patterns").insert(pattern).select().maybeSingle();
-    if (result.data) setPatterns((items) => [...items, result.data].sort((a, b) => a.name.localeCompare(b.name)));
-    return result;
-  }
   const backupInput = () => document.getElementById("bk-file").click();
   const backupFile = h.jsx("input", { type: "file", id: "bk-file", accept: "application/json,.json", hidden: true, onChange: importBackup });
   if (loading || !settings) {
@@ -16981,7 +17182,7 @@ function Ug() {
   const payroll = isPayroll ? data.month(payMonth.year, payMonth.month) : null;
   const recapHistory = tab === "recap" ? data.history(payMonth.year) : null;
   const nightDays = payroll ? countNightDays(entries, settings, payroll.work.year) : 0;
-  const workEstimate = tab === "calendar" || tab === "stations" ? yg(monthEntries, settings, extras) : null;
+  const workEstimate = tab === "calendar" || tab === "swaps" || tab === "stations" ? yg(monthEntries, settings, extras) : null;
   const panelMonth = tab === "home" ? currentMonth : { year, month };
   const exportExcel = () => {
     let saved = false;
@@ -16994,8 +17195,24 @@ function Ug() {
   };
   const openDay = (date, entry) => {
     setToday(/* @__PURE__ */ new Date());
-    setDay({ date, entry });
+    setDay({ date, entry, showSwaps: tab === "swaps" });
   };
+  const monthGrid = (swaps) => h.jsx(Pg, {
+    year,
+    month,
+    entries: monthEntries,
+    wishes,
+    dayParts,
+    settings,
+    calculation: workEstimate,
+    swaps: swaps && swapState,
+    onDayClick: swaps || brushType === null ? openDay : paintDay,
+    todayKey: localDateKey(today),
+    onMonthSwipe: (delta) => {
+      const next = adjacentMonth(year, month, delta);
+      changeWorkMonth(next.year, next.month);
+    }
+  });
   const writeBrush = (date, previous, makeDraft, undoing = false) => {
     const session = brushSession.current;
     if (!brushBatch.current) {
@@ -17058,7 +17275,6 @@ function Ug() {
     changeWorkMonth(nextYear, nextMonth);
     setYearView(null);
   };
-  const openPattern = () => setPanel("pattern");
   const openCalendarExport = () => setPanel("ics");
   const openCalendarImport = () => setPanel("calendar-import");
   const openBackup = () => {
@@ -17082,48 +17298,52 @@ function Ug() {
     setPayMonth(currentMonth);
     navigate("dashboard");
   };
-  const navButton = (id, desktop) => h.jsxs("button", {
-    className: "tp-nav-button" + (draggedTab === id ? " tp-dragged" : ""),
-    "aria-current": tab === id ? "page" : void 0,
-    onClick: () => {
-      if (desktop && ignoreClick.current) {
-        ignoreClick.current = false;
-        return;
-      }
-      navigate(id);
-    },
-    ...desktop && id !== "home" ? {
-      onPointerDown: () => {
-        ignoreClick.current = false;
-        stopDragTimer();
-        dragTimer.current = setTimeout(() => setDraggedTab(id), 350);
-      },
-      onPointerEnter: () => {
-        if (!draggedTab || draggedTab === id) return;
-        setDesktopOrder((order) => {
-          const next = order.filter((item) => item !== draggedTab);
-          next.splice(next.indexOf(id), 0, draggedTab);
-          return next;
-        });
-      },
-      onPointerUp: () => {
-        stopDragTimer();
-        if (!draggedTab) return;
-        ignoreClick.current = true;
-        try {
-          localStorage.setItem($h, JSON.stringify(desktopOrder));
-        } catch {
+  const navButton = (id, desktop) => {
+    var _a;
+    return h.jsxs("button", {
+      className: "tp-nav-button" + (draggedTab === id ? " tp-dragged" : ""),
+      "aria-label": SECTION_LABELS[id],
+      "aria-current": tab === id ? "page" : void 0,
+      onClick: () => {
+        if (desktop && ignoreClick.current) {
+          ignoreClick.current = false;
+          return;
         }
-        setDraggedTab(null);
+        navigate(id);
       },
-      onPointerLeave: stopDragTimer,
-      onPointerCancel: () => {
-        stopDragTimer();
-        setDraggedTab(null);
-      }
-    } : {},
-    children: [sectionIcon(id), h.jsx("span", { children: SECTION_LABELS[id] })]
-  }, id);
+      ...desktop && id !== "home" ? {
+        onPointerDown: () => {
+          ignoreClick.current = false;
+          stopDragTimer();
+          dragTimer.current = setTimeout(() => setDraggedTab(id), 350);
+        },
+        onPointerEnter: () => {
+          if (!draggedTab || draggedTab === id) return;
+          setDesktopOrder((order) => {
+            const next = order.filter((item) => item !== draggedTab);
+            next.splice(next.indexOf(id), 0, draggedTab);
+            return next;
+          });
+        },
+        onPointerUp: () => {
+          stopDragTimer();
+          if (!draggedTab) return;
+          ignoreClick.current = true;
+          try {
+            localStorage.setItem($h, JSON.stringify(desktopOrder));
+          } catch {
+          }
+          setDraggedTab(null);
+        },
+        onPointerLeave: stopDragTimer,
+        onPointerCancel: () => {
+          stopDragTimer();
+          setDraggedTab(null);
+        }
+      } : {},
+      children: [sectionIcon(id), h.jsx("span", { children: desktop ? SECTION_LABELS[id] : (_a = { swaps: "Scambi", stations: "Postaz.", settings: "Imposta" }[id]) != null ? _a : SECTION_LABELS[id] })]
+    }, id);
+  };
   const backupButtons = (footer) => [
     h.jsx("button", {
       id: footer ? "bk-exp" : void 0,
@@ -17182,7 +17402,6 @@ function Ug() {
         openPay: openCurrentPay,
         openToday,
         navigate,
-        openPattern,
         openNightSettings
       }),
       tab !== "home" && tab !== "settings" && yearView === null && h.jsxs("div", { className: "tp-month-tools", children: [
@@ -17227,7 +17446,14 @@ function Ug() {
         close: () => setYearView(null)
       }) : h.jsxs(ReorderSections, { ...reorder, group: "calendar", className: "tp-flow", children: [
         h.jsxs("div", { className: "tp-calendar-options", children: [
-          h.jsx("div", {
+          brushType !== null ? h.jsx(QuickFill, {
+            type: brushType,
+            select: setBrushType,
+            undo: undoBrush,
+            canUndo: brushUndo.length > 0,
+            writing: brushWriting,
+            error: brushError
+          }) : h.jsx("div", {
             className: "tp-legend",
             "aria-label": "Legenda turni",
             children: Ig.map((type) => h.jsx(ShiftChip, { type, legend: true }, type))
@@ -17254,37 +17480,17 @@ function Ug() {
             }),
             h.jsxs("button", {
               className: "tp-secondary",
-              onClick: openPattern,
-              children: [h.jsx(em, { size: 16, "aria-hidden": true }), "Schema turni"]
+              onClick: () => navigate("swaps"),
+              children: [h.jsx(em, { size: 16, "aria-hidden": true }), "Scambia turni"]
             })
           ] })
         ] }),
-        h.jsxs("div", { className: "tp-flow", children: [
-          brushType !== null && h.jsx(QuickFill, {
-            type: brushType,
-            select: setBrushType,
-            undo: undoBrush,
-            canUndo: brushUndo.length > 0,
-            writing: brushWriting,
-            error: brushError
-          }),
-          h.jsx(Pg, {
-            year,
-            month,
-            entries: monthEntries,
-            wishes,
-            dayParts,
-            settings,
-            calculation: workEstimate,
-            onDayClick: brushType === null ? openDay : paintDay,
-            todayKey: localDateKey(today),
-            onMonthSwipe: (delta) => {
-              const next = adjacentMonth(year, month, delta);
-              changeWorkMonth(next.year, next.month);
-            }
-          })
-        ] })
+        monthGrid(false)
       ] })),
+      tab === "swaps" && h.jsxs("div", { className: "tp-flow", children: [
+        h.jsx(SwapPanel, { swaps: swapState, setPanel }),
+        monthGrid(true)
+      ] }),
       tab === "recap" && h.jsxs(ReorderSections, { ...reorder, group: "recap", className: "tp-flow tp-recap", children: [
         h.jsx(AnnualPayrollChart, { year: payMonth.year, data, month: payMonth.month }, payroll.key),
         h.jsxs("section", { className: "tp-card tp-panel tp-flow", children: [
@@ -17369,7 +17575,7 @@ function Ug() {
         ] })
       ] }),
       tab !== "home" && h.jsxs("footer", { id: "backup-bar", children: [
-        h.jsx("p", { children: "I dati vengono salvati solo su questo dispositivo." }),
+        h.jsx("p", { children: "I dati vengono salvati su questo dispositivo, tranne le richieste di scambio se partecipi." }),
         h.jsx("div", { className: "tp-backup-links", children: backupButtons(true) }),
         h.jsxs("div", { className: "tp-backup-links", children: [
           h.jsx("button", { id: "excel-exp", onClick: exportExcel, children: "Esporta Excel" }),
@@ -17380,24 +17586,13 @@ function Ug() {
     ] }),
     backupFile,
     wizard && h.jsx(WelcomeWizard, { close: closeWizard, save: updateSettings, billing }),
-    panel === "pattern" && h.jsx(ShiftPattern, {
-      initialRange: monthInterval(panelMonth.year, panelMonth.month),
-      entries,
-      settings,
-      patterns,
-      addPattern,
-      replaceEntries: (rows) => {
-        replaceEntries(rows);
-        reminders.askPermission();
-      },
-      close: () => setPanel(null)
-    }),
     panel === "ics" && h.jsx(CalendarExport, {
       initialRange: monthInterval(panelMonth.year, panelMonth.month, 1),
       entries,
       calendarId: settings.id,
       close: () => setPanel(null)
     }),
+    panel === "join" && h.jsx(JoinSwaps, { swaps: swapState, close: () => setPanel(null) }),
     panel === "share" && h.jsx(ShareShifts, { year, month, entries, wishes: [...wishes.values()], settings, updateSettings, close: () => setPanel(null) }),
     panel === "calendar-import" && h.jsx(CalendarImport, { entries, settings, writeEntry: saveShift, replaceEntries, close: () => setPanel(null) }),
     panel === "payroll-file" && h.jsx(PayrollFileDialog, {
@@ -17425,10 +17620,18 @@ function Ug() {
       change: setColorDialog,
       close: () => setColorDialog((current) => current === colorDialog ? null : current)
     }),
-    day && h.jsx($g, {
+    (day == null ? void 0 : day.showSwaps) ? h.jsx(SwapDialog, {
+      date: day.date,
+      entry: entries.find((entry) => entry.date === day.date),
+      wish: wishes.get(day.date),
+      swaps: swapState,
+      edit: () => setDay({ ...day, showSwaps: false }),
+      close: () => setDay(null)
+    }) : day && h.jsx($g, {
       entry: day.entry,
       date: day.date,
       settings,
+      startSeeking: tab === "swaps",
       showWorkedShare: workEstimate.entries.some(hasDayBaseShare),
       dailyBaseShare: workEstimate.fixed_monthly_total / lo(year, month),
       dailySeniorityShare: workEstimate.seniority_total / lo(year, month),
