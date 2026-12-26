@@ -243,6 +243,12 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-profile li + li {margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--tp-border)}
 .tp-profile li > strong {display: block; margin-bottom: 6px}
 .tp-profile .tp-actions button:disabled {opacity: .65}
+.tp-backup-code {font-family: monospace; font-size: 1.375rem; font-weight: 700; text-align: center;
+  color: var(--tp-text); background: var(--tp-accent-bg); padding: 12px 0; border-radius: 10px;
+  word-break: normal; overflow-wrap: break-word; -webkit-user-select: all; user-select: all}
+@media (max-width: 380px) {
+  .tp-backup-code {font-size: 5.8vw}
+}
 .tp-pay-heading {display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .9375rem; font-weight: 750}
 .tp-pay-net {display: grid; gap: 2px; justify-items: start}
 .tp-pay-net > span, .tp-pay-breakdown > span > span, .tp-pay-period {color: #dceaff; font-size: .75rem}
@@ -904,7 +910,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-payroll-file-list li + li {margin-top: .375rem}
 </style>
 </head>
-<body><aside style="background:#fff4d6;color:#3d2c00;padding:10px 14px;font:15px/1.4 system-ui,sans-serif;text-align:center">TurnoPaga ha un nuovo indirizzo. <a style="color:#17396f;font-weight:700" href="https://turnopaga.altervista.org/trasloco.html">Porta con te turni e buste</a></aside>
+<body>
 <div id="root"></div>
 <script>if (window.AndroidBridge) document.documentElement.classList.add("tp-native");</script>
 <script>var __LOCALDB = function() {
@@ -11057,7 +11063,7 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
   };
 }
 const CONTACT_EMAIL = "TurnoPaga@gmail.com";
-const APP_VERSION = "1.2.3";
+const APP_VERSION = "1.3.0";
 const SWAP_API = window.__SWAP_API || "https://turnopaga-scambi.pages.dev";
 const SWAP_GROUPS = [{ id: "mxp-sicurezza", label: "Malpensa - Sicurezza" }];
 const SWAP_STORE = "turnopaga-swaps";
@@ -14693,6 +14699,14 @@ function FileSaveError() {
 function exportBackup() {
   return saveDownload("turnopaga-backup-" + localDateKey(/* @__PURE__ */ new Date()) + ".json", "application/json", __LOCALDB.exportJSON());
 }
+async function importArchiveText(data) {
+  const removedCopies = await __LOCALDB.importJSON(data, () => confirm(
+    "Spazio insufficiente. Per importare il backup occorre rimuovere anche copie di recupero con contenuto diverso, a partire dalla pi\xF9 vecchia. Vuoi continuare?"
+  ));
+  if (removedCopies === 1) alert("Backup importato. La copia di recupero \xE8 stata rimossa per liberare spazio.");
+  if (removedCopies > 1) alert("Backup importato. " + removedCopies + " copie di recupero sono state rimosse per liberare spazio.");
+  return removedCopies !== null;
+}
 async function importBackup(event) {
   const input = event.currentTarget;
   const file = input.files[0];
@@ -14701,13 +14715,7 @@ async function importBackup(event) {
   try {
     const data = await file.text();
     if (!confirm("Sostituire tutti i dati di questo dispositivo con quelli del backup?")) return;
-    const removedCopies = await __LOCALDB.importJSON(data, () => confirm(
-      "Spazio insufficiente. Per importare il backup occorre rimuovere anche copie di recupero con contenuto diverso, a partire dalla pi\xF9 vecchia. Vuoi continuare?"
-    ));
-    if (removedCopies === null) return;
-    if (removedCopies === 1) alert("Backup importato. La copia di recupero \xE8 stata rimossa per liberare spazio.");
-    if (removedCopies > 1) alert(`Backup importato. ${removedCopies} copie di recupero sono state rimosse per liberare spazio.`);
-    location.reload();
+    if (await importArchiveText(data)) location.reload();
   } catch (error) {
     alert("Importazione non riuscita: " + error.message);
   }
@@ -15294,7 +15302,7 @@ function PayrollFileDialog({ settings, save, openPayroll, close }) {
     ] })
   });
 }
-function WelcomeWizard({ close, save, billing }) {
+function WelcomeWizard({ close, save, billing, restore }) {
   const [step, setStep] = V.useState(1);
   const applyPackage = V.useCallback(async (params) => {
     const saved = await save({ ...params, onboarding_done: true });
@@ -15310,7 +15318,8 @@ function WelcomeWizard({ close, save, billing }) {
       step === 1 && h.jsxs("div", { className: "tp-welcome", children: [
         h.jsx("span", { className: "tp-welcome-icon", children: h.jsx(BrandIcon, { size: 56 }) }),
         h.jsx("p", { children: "Organizza i turni e consulta la stima della tua busta. " + SWAP_PRIVACY }),
-        h.jsx("button", { className: "action-button", onClick: () => setStep(2), children: "Inizia" })
+        h.jsx("button", { className: "action-button", onClick: () => setStep(2), children: "Inizia" }),
+        h.jsx("button", { className: "tp-secondary", onClick: restore, children: "Ho gi\xE0 un codice" })
       ] }, "welcome"),
       step === 2 && h.jsxs("div", { className: "tp-flow", children: [
         h.jsx("p", { children: "Scegli il tuo contratto oppure fatti aiutare da noi. Puoi farlo anche dopo, in Impostazioni." }),
@@ -16325,7 +16334,12 @@ const SWAP_STORAGE_ERROR = "Impossibile salvare gli scambi sul telefono.";
 const SWAP_MATCH = "Compatibile con la tua richiesta";
 const SWAP_LIMIT = 62;
 const FRIEND_PRIVACY = "Gli orari completi vanno sul server solo se hai amici approvati e solo loro possono vederli.";
-const SWAP_PRIVACY = "I dati restano sul tuo telefono. Se partecipi agli scambi, inviamo il tuo nome e le richieste di scambio. " + FRIEND_PRIVACY;
+const SWAP_PRIVACY = "I dati restano sul tuo telefono, salvo se attivi il salvataggio online. Se partecipi agli scambi, inviamo il tuo nome e le richieste di scambio. " + FRIEND_PRIVACY;
+const BACKUP_CONSENT = "Una copia di turni, note, assenze (anche ferie e malattia), buste, voci extra e impostazioni viene salvata sul server di TurnoPaga nell'Unione Europea. I dati sono cifrati, ma chi gestisce l'app pu\xF2 aprirli per aiutarti a recuperarli. Puoi spegnere il salvataggio quando vuoi: la copia online viene cancellata subito. Se non usi l'app per due anni la cancelliamo noi.";
+const BACKUP_EMPTY = "Inserisci almeno un turno, poi attiva il salvataggio.";
+const BACKUP_UNAVAILABLE = "Archivio non disponibile o in recupero. Controlla i dati sul telefono.";
+const BACKUP_INVALID = "Risposta del servizio di salvataggio non valida.";
+const CODE_NOT_FOUND = "Codice non trovato. Controlla le 16 lettere e cifre.";
 const FRIEND_CONSENT = "Diventando amici vi vedrete a vicenda data e orario dei turni in cui lavorate. Malattia, ferie, assenze, note, postazioni e paga non vengono mai inviate.";
 const SCHEDULE_LIMIT = 400;
 const FAVORITE_LIMIT = 100;
@@ -16405,16 +16419,28 @@ function validSwaps(rows) {
   }
   return result;
 }
+function newSwapKey() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+function validBackupDate(value) {
+  return typeof value === "string" && value[10] === "T" && !!civilDate(value.slice(0, 10)) && Number.isFinite(swapTimestamp(value));
+}
+function validBackupCode(code) {
+  return typeof code === "string" && /^[A-Z0-9]{4}(-[A-Z0-9]{4}){3}$/.test(code);
+}
 function readSwaps() {
   try {
     const saved = JSON.parse(localStorage.getItem(SWAP_STORE));
     if (typeof (saved == null ? void 0 : saved.key) === "string" && /^[0-9a-f]{64}$/.test(saved.key) && validSwapName(saved.name) && SWAP_GROUPS.some((group) => group.id === saved.group)) {
-      const { key, name, group, updated } = saved;
+      const { key, name, group, updated, backup } = saved;
+      const online = validBackupCode(backup == null ? void 0 : backup.code) && validBackupDate(backup.saved_at) && typeof backup.digest === "string" && /^[1-9]\d*-[0-9a-f]{1,8}$/.test(backup.digest);
       return {
         key,
         name,
         group,
         swaps: validSwaps(Array.isArray(saved.swaps) ? saved.swaps : []),
+        ...online && { backup: { code: backup.code, saved_at: backup.saved_at, digest: backup.digest } },
         favorites: swapPeople(saved.favorites, true),
         colleagues: swapPeople(saved.colleagues),
         colleaguesKnown: Array.isArray(saved.colleagues) && saved.colleaguesKnown === true,
@@ -16436,8 +16462,10 @@ function storeSwaps(member) {
   }
 }
 async function swapPost(key, action, body, controller) {
+  const online = action === "restore" || action === "backup";
   const timer = setTimeout(() => controller.abort(), 15e3);
   try {
+    if (online && navigator.onLine === false) throw new Error("Senza rete. Riconnettiti e riprova.");
     const response = await fetch(SWAP_API + "/v1/" + action, {
       method: "POST",
       credentials: "omit",
@@ -16447,6 +16475,14 @@ async function swapPost(key, action, body, controller) {
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
       body
     });
+    if (online) {
+      if (response.status === 401) throw new Error("Profilo aperto su un altro dispositivo o non pi\xF9 attivo.");
+      if (response.status === 413) throw new Error("La copia supera il limite di 1.500.000 byte.");
+      if (action === "restore" && [400, 404].includes(response.status)) throw new Error(CODE_NOT_FOUND);
+      if (response.status === 409) throw new Error(action === "restore" ? "Recupero in corso. Riprova tra poco." : "Salvataggio non attivo. Crea un codice nuovo.");
+      if (response.status !== 200) throw new Error("Servizio non disponibile (" + response.status + "). Riprova tra poco.");
+      return await response.json();
+    }
     if (action === "schedule") {
       if (response.status === 403) throw new Error("Solo gli amici approvati possono vedere gli orari.");
       if (response.status === 404) throw new Error("Non partecipa pi\xF9.");
@@ -16466,6 +16502,12 @@ async function swapPost(key, action, body, controller) {
     };
     if ((data == null ? void 0 : data.ok) !== true) throw new Error("Operazione non confermata dal servizio scambi.");
   } catch (error) {
+    if (online) {
+      if (controller.signal.aborted) throw new Error("Tempo scaduto. Riprova.");
+      if (error instanceof TypeError) throw new Error("Senza rete. Riconnettiti e riprova.");
+      if (error instanceof SyntaxError) throw new Error(BACKUP_INVALID);
+      throw error;
+    }
     if (controller.signal.aborted) throw new Error(action === "schedule" ? "Tempo scaduto." : "Tempo scaduto. Richieste dei colleghi non aggiornate.");
     if (error instanceof TypeError) throw new Error(SWAP_OFFLINE);
     if (error instanceof SyntaxError) throw new Error("Risposta degli scambi non valida.");
@@ -16515,8 +16557,7 @@ function useSwaps(tab, entries, wishes, ready, today) {
     setError("");
     let storedKey;
     try {
-      const bytes = crypto.getRandomValues(new Uint8Array(32));
-      const key2 = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+      const key2 = newSwapKey();
       const next = { key: key2, name: name.trim(), group, swaps: [], updated: null, favorites: [], colleagues: [] };
       storeSwaps(next);
       storedKey = key2;
@@ -16699,6 +16740,7 @@ function useSwaps(tab, entries, wishes, ready, today) {
     join,
     refresh: () => request(),
     toggleFavorite,
+    setMember,
     friendship: (peer, action) => {
       if (!ready || active.current) return;
       if (action === "add" && !confirm(peer.name + "\n\n" + FRIEND_CONSENT)) return;
@@ -16706,12 +16748,126 @@ function useSwaps(tab, entries, wishes, ready, today) {
       request("friend", peer.person, action);
     },
     leave: () => {
-      if (confirm("Uscire dagli scambi e cancellare dal server il tuo nome, le tue richieste e i tuoi orari?")) request("leave");
+      var _a;
+      const warning = ((_a = readSwaps()) == null ? void 0 : _a.backup) ? " Verr\xE0 cancellata anche la copia online." : "";
+      if (confirm("Uscire dagli scambi e cancellare dal server il tuo nome, le tue richieste e i tuoi orari?" + warning))
+        request("leave");
     },
     report: (row) => {
       if (confirm("Segnalare e nascondere " + row.name + "?")) request("report", row.person);
     }
   };
+}
+function backupDigest(text) {
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+  return text.length + "-" + (hash >>> 0).toString(16);
+}
+function hasBackupRows(db) {
+  return db.daily_entries.length || db.extra_items.length || db.monthly_records.some((row) => {
+    var _a;
+    return row.actual_gross != null || row.actual_net != null || row.actual_withholdings != null || row.actual_tickets_count != null || row.actual_tickets_value != null || ((_a = row.notes) == null ? void 0 : _a.trim());
+  });
+}
+function onlineSnapshot(favorites) {
+  let archive, db;
+  try {
+    archive = __LOCALDB.exportJSON();
+    db = JSON.parse(archive);
+    if (__LOCALDB.recoveryNotices().length || "archive_recovery" in db && (!Array.isArray(db.archive_recovery) || db.archive_recovery.length) || !db.settings.length || db.settings.some((row) => __LOCALDB.settingIssues(row).length) || ![db.daily_entries, db.monthly_records, db.extra_items].every(Array.isArray))
+      throw new Error();
+  } catch {
+    throw new Error(BACKUP_UNAVAILABLE);
+  }
+  if (!hasBackupRows(db)) throw new Error(BACKUP_EMPTY);
+  const data = JSON.stringify({ v: 1, archive, favorites });
+  return { data, digest: backupDigest(data) };
+}
+function useOnlineBackup({ member, setMember }, ready) {
+  var _a;
+  const key = member == null ? void 0 : member.key, code = (_a = member == null ? void 0 : member.backup) == null ? void 0 : _a.code, enabled = !!code;
+  const [error, setError] = V.useState("");
+  const [busy, setBusy] = V.useState(false);
+  const available = V.useRef(false), timer = V.useRef(null), active = V.useRef(null);
+  V.useLayoutEffect(() => {
+    available.current = ready;
+  }, [ready]);
+  const save = V.useCallback(async (mode = "auto") => {
+    if (!key) return false;
+    if (active.current) {
+      if (mode === "auto") active.current.again = true;
+      return false;
+    }
+    const request = { controller: new AbortController(), again: false };
+    active.current = request;
+    const renew = mode === "renew", remove = mode === "remove";
+    async function send() {
+      var _a2, _b, _c;
+      const current = readSwaps();
+      if (active.current !== request || (current == null ? void 0 : current.key) !== key || !renew && !current.backup) return false;
+      if (mode !== "auto" && ((_a2 = current.backup) == null ? void 0 : _a2.code) !== code)
+        throw new Error("Salvataggio modificato in un\u2019altra scheda. Riprova.");
+      if (!remove && !available.current) throw new Error(BACKUP_UNAVAILABLE);
+      const { data, digest } = remove ? { data: null } : onlineSnapshot(current.favorites);
+      if (mode === "auto" && digest === current.backup.digest) return true;
+      setBusy(true);
+      const result = await swapPost(key, "backup", JSON.stringify(renew ? { data, renew: true } : { data }), request.controller);
+      if ((result == null ? void 0 : result.ok) !== true || !remove && !validBackupDate(result.saved_at) || renew && !validBackupCode(result.code))
+        throw new Error(BACKUP_INVALID);
+      const latest = readSwaps();
+      if (active.current !== request || (latest == null ? void 0 : latest.key) !== key || ((_b = latest.backup) == null ? void 0 : _b.code) !== ((_c = current.backup) == null ? void 0 : _c.code)) return false;
+      if (remove) delete latest.backup;
+      else latest.backup = { code: renew ? result.code : current.backup.code, saved_at: result.saved_at, digest };
+      storeSwaps(latest);
+      setMember(latest);
+      setError("");
+      return true;
+    }
+    try {
+      return await (navigator.locks ? navigator.locks.request(SWAP_STORE + "-backup", send) : send());
+    } catch (failure) {
+      if (active.current === request) setError(failure.message);
+      return false;
+    } finally {
+      if (active.current === request) {
+        active.current = null;
+        setBusy(false);
+        if (request.again) save();
+      }
+    }
+  }, [key, code, setMember]);
+  V.useEffect(() => {
+    setError("");
+    setBusy(false);
+    return () => {
+      var _a2;
+      (_a2 = active.current) == null ? void 0 : _a2.controller.abort();
+      active.current = null;
+      clearTimeout(timer.current);
+    };
+  }, [key]);
+  V.useEffect(() => {
+    if (!enabled || !ready) return;
+    const resume = () => {
+      if (!document.hidden) save();
+    };
+    const retry = () => save();
+    save();
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      clearTimeout(timer.current);
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [save, enabled, ready]);
+  const schedule = V.useCallback(() => {
+    if (!enabled) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => save(), 1e4);
+  }, [enabled, save]);
+  useArchiveChanges(schedule);
+  return { busy, error, save, schedule };
 }
 function JoinSwaps({ swaps, close }) {
   const [name, setName] = V.useState("");
@@ -16739,7 +16895,7 @@ function JoinSwaps({ swaps, close }) {
         maxLength: 30,
         onChange: (event) => setName(event.target.value)
       })] }),
-      h.jsx("p", { children: "Chiunque scelga questo reparto vedr\xE0 il tuo nome e cognome e le tue richieste di scambio (turno che cedi, turno che cerchi e nota della richiesta). " + FRIEND_PRIVACY }),
+      h.jsx("p", { children: "Chiunque scelga questo reparto vedr\xE0 il tuo nome e cognome e le tue richieste di scambio (turno che cedi, turno che cerchi e nota della richiesta). " + FRIEND_PRIVACY + " Il salvataggio online si attiva separatamente dal profilo." }),
       h.jsxs("label", { className: "tp-swap-consent", children: [
         h.jsx("input", { type: "checkbox", required: true, checked: consent, onChange: (event) => setConsent(event.target.checked) }),
         "Ho capito e voglio partecipare"
@@ -16970,7 +17126,157 @@ function FriendSection({ swaps, state, title, removeLabel, setPanel }) {
     ] }, JSON.stringify(peer.person))) }) : h.jsx("p", { className: "tp-muted", children: state === "no" ? "Nessun collega trovato." : state === "yes" ? "Nessun amico." : "Nessuna richiesta." })
   ] });
 }
-function ProfilePanel({ swaps, panel, setPanel, back }) {
+function BackupDialog({ online, code, close }) {
+  const [consent, setConsent] = V.useState(false);
+  const [copied, setCopied] = V.useState("");
+  async function copy() {
+    let ok = false;
+    try {
+      ok = await copyShiftText(code);
+    } catch {
+    }
+    setCopied(ok ? "Codice copiato" : "Copia non riuscita. Seleziona il codice e copialo.");
+  }
+  return h.jsx(PanelDialog, {
+    title: "Salvataggio online",
+    close,
+    children: h.jsxs("div", { className: "tp-flow", children: [
+      code ? h.jsxs(h.Fragment, { children: [
+        h.jsx("strong", { className: "tp-backup-code", children: code }),
+        h.jsx("button", { className: "action-button", onClick: copy, children: "Copia codice" }),
+        copied && h.jsx("p", { role: "status", children: copied }),
+        h.jsx("p", { children: "Conserva questo codice fuori dal telefono. Chi lo conosce pu\xF2 aprire i tuoi dati: non darlo a nessuno." }),
+        h.jsx("button", { className: "tp-secondary", disabled: online.busy, onClick: () => {
+          if (confirm("Creare un codice nuovo? Il vecchio smette di funzionare.")) online.save("renew");
+        }, children: "Crea codice nuovo" })
+      ] }) : h.jsxs(h.Fragment, { children: [
+        h.jsx("p", { children: BACKUP_CONSENT }),
+        h.jsxs("label", { className: "tp-swap-consent", children: [
+          h.jsx("input", { type: "checkbox", required: true, checked: consent, onChange: (event) => setConsent(event.target.checked) }),
+          "Ho letto e acconsento al salvataggio"
+        ] }),
+        h.jsx("button", {
+          className: "action-button",
+          disabled: !consent || online.busy,
+          onClick: () => consent && online.save("renew"),
+          children: "Attiva"
+        })
+      ] }),
+      online.error && h.jsx("p", { role: "alert", className: "tp-form-error", children: online.error })
+    ] })
+  });
+}
+function BackupCard({ online, backup, panel, setPanel }) {
+  const date = backup && new Date(backup.saved_at);
+  return h.jsxs("section", { className: "tp-card tp-panel tp-flow tp-online", children: [
+    h.jsx("h3", { className: "tp-section-title", children: "Salvataggio online" }),
+    backup ? h.jsxs(h.Fragment, { children: [
+      online.error ? h.jsx("p", { role: "alert", className: "tp-form-error", children: "Non salvato: riprova. " + online.error }) : h.jsx("p", { role: "status", children: online.busy ? "Salvataggio\u2026" : "Salvato il " + date.toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit" }) + " alle " + swapClock(date) }),
+      h.jsxs("div", { className: "tp-actions", children: [
+        h.jsx("button", { className: "tp-secondary", disabled: online.busy, onClick: () => online.save("manual"), children: "Salva ora" }),
+        h.jsx("button", { className: "tp-secondary", onClick: () => setPanel("online"), children: "Mostra codice" }),
+        h.jsx("button", { className: "tp-secondary", disabled: online.busy, onClick: () => {
+          if (confirm("Spegnere il salvataggio? La copia online viene cancellata subito.")) online.save("remove");
+        }, children: "Spegni" })
+      ] })
+    ] }) : h.jsxs(h.Fragment, { children: [
+      h.jsx("p", { children: "Ritrovi turni, buste, voci extra e impostazioni anche se cambi telefono." }),
+      h.jsx("button", { className: "tp-secondary", onClick: () => setPanel("online"), children: "Attiva" })
+    ] }),
+    panel === "online" && h.jsx(BackupDialog, { online, code: backup == null ? void 0 : backup.code, close: () => setPanel(null) }, (backup == null ? void 0 : backup.code) || "start")
+  ] });
+}
+function decodeRestore(result) {
+  var _a;
+  try {
+    const { name, group, data, saved_at } = result;
+    if (!validSwapName(name) || !SWAP_GROUPS.some((item) => item.id === group) || typeof data !== "string" || !validBackupDate(saved_at)) throw new Error();
+    const copy = JSON.parse(data);
+    if (copy.v !== 1 || typeof copy.archive !== "string" || !Array.isArray(copy.favorites)) throw new Error();
+    const favorites = swapPeople(copy.favorites, true);
+    const db = JSON.parse(copy.archive);
+    if (favorites.length !== copy.favorites.length || !hasBackupRows(db) || ((_a = db.archive_recovery) == null ? void 0 : _a.length) || !Array.isArray(db.settings) || !db.settings.length || ![db.daily_entries, db.monthly_records, db.extra_items].every(Array.isArray))
+      throw new Error();
+    return { name, group, favorites, saved_at, digest: backupDigest(data), archive: copy.archive };
+  } catch {
+    throw new Error(BACKUP_INVALID + " Il codice \xE8 ancora valido.");
+  }
+}
+function RestoreDialog({ close, restoring }) {
+  const [input, setInput] = V.useState("");
+  const [error, setError] = V.useState("");
+  const [busy, setBusy] = V.useState(false);
+  async function restore(event) {
+    var _a;
+    event.preventDefault();
+    if (restoring.current) return;
+    const compact = input.replace(/[\s-]/g, "").toUpperCase();
+    if (!/^[A-Z0-9]{16}$/.test(compact)) return setError(CODE_NOT_FOUND);
+    const code = compact.match(/.{4}/g).join("-");
+    restoring.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const previous = __LOCALDB.exportJSON(), db = JSON.parse(previous);
+      if (readSwaps()) throw new Error("Un profilo \xE8 gi\xE0 attivo su questo telefono.");
+      if ((db.daily_entries.length || db.extra_items.length || db.monthly_records.length || db.day_parts.length || db.shift_patterns.length || db.shift_wishes.length || ((_a = db.archive_recovery) == null ? void 0 : _a.length) || db.settings.some((row) => row.updated_at !== row.created_at || !__LOCALDB.isUnconfigured(row))) && !confirm("I dati presenti su questo telefono verranno sostituiti con quelli della copia online. Continuare?"))
+        return setError("Recupero annullato. Il codice \xE8 ancora valido.");
+      const key = newSwapKey();
+      const result = await swapPost(key, "restore", JSON.stringify({ code }), new AbortController());
+      const { name, group, favorites, saved_at, digest, archive } = decodeRestore(result);
+      if (readSwaps() || __LOCALDB.exportJSON() !== previous)
+        throw new Error("I dati locali sono cambiati. Il codice \xE8 ancora valido. Riprova.");
+      let imported;
+      try {
+        imported = await importArchiveText(archive);
+      } catch {
+        throw new Error("Importazione non riuscita. Il codice \xE8 ancora valido.");
+      }
+      if (!imported) throw new Error("Importazione annullata. Il codice \xE8 ancora valido.");
+      try {
+        storeSwaps({
+          key,
+          name,
+          group,
+          favorites,
+          swaps: [],
+          colleagues: [],
+          updated: null,
+          backup: { code, saved_at, digest }
+        });
+      } catch {
+        await __LOCALDB.importJSON(previous);
+        throw new Error("Profilo non salvato. Il codice \xE8 ancora valido.");
+      }
+      location.reload();
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      restoring.current = false;
+      setBusy(false);
+    }
+  }
+  return h.jsx(PanelDialog, {
+    title: "Recupera i tuoi dati",
+    close: () => !restoring.current && close(),
+    children: h.jsxs("form", { className: "tp-flow", onSubmit: restore, children: [
+      h.jsxs("label", { children: ["Codice", h.jsx("input", {
+        className: "tp-input",
+        value: input,
+        autoComplete: "off",
+        autoCapitalize: "characters",
+        spellCheck: false,
+        disabled: busy,
+        onChange: (event) => setInput(event.target.value.toUpperCase())
+      })] }),
+      h.jsx("p", { children: "Il profilo passa su questo telefono e smette di funzionare su quello vecchio." }),
+      error && h.jsx("p", { role: "alert", className: "tp-form-error", children: error }),
+      h.jsx("button", { type: "submit", className: "action-button", disabled: busy, children: busy ? "Recupero\u2026" : "Recupera" }),
+      h.jsx("p", { className: "tp-muted", children: "Hai perso il codice? Scrivi a chi gestisce l'app dal pulsante \xABAiutami a impostare la busta paga\xBB in Impostazioni \u2192 Impostazioni busta paga." })
+    ] })
+  });
+}
+function ProfilePanel({ swaps, online, panel, setPanel, back }) {
   const { member, busy } = swaps;
   return h.jsxs("section", { className: "tp-profile tp-flow", "aria-label": "Il tuo profilo", children: [
     h.jsxs("div", { className: "tp-actions", children: [
@@ -16984,7 +17290,11 @@ function ProfilePanel({ swaps, panel, setPanel, back }) {
         h.jsx("button", { className: "tp-secondary", disabled: !!busy, onClick: swaps.refresh, children: "Aggiorna" }),
         h.jsx(SwapStatus, { swaps, profile: true })
       ] })
-    ] }) : h.jsx("button", { className: "action-button", onClick: () => setPanel("join"), children: "Partecipa" }) }),
+    ] }) : h.jsxs("div", { className: "tp-actions", children: [
+      h.jsx("button", { className: "action-button", onClick: () => setPanel("join"), children: "Partecipa" }),
+      h.jsx("button", { className: "tp-secondary", onClick: () => setPanel("restore"), children: "Ho gi\xE0 un codice" })
+    ] }) }),
+    member && h.jsx(BackupCard, { online, backup: member.backup, panel, setPanel }),
     member && h.jsx(SwapFavorites, { swaps, panel, setPanel }, member.key),
     (member == null ? void 0 : member.colleaguesKnown) && FRIEND_SECTIONS.map(([state, title, removeLabel]) => h.jsx(FriendSection, { swaps, state, title, removeLabel, setPanel }, state)),
     member && h.jsx(FriendSchedule, { member, panel, setPanel })
@@ -17795,15 +18105,18 @@ const HELP_SECTIONS = [
     "Prima di inviare controlla il testo. Pu\xF2 includere postazioni, assenze e turni desiderati."
   ]],
   ["Backup e cambio telefono", "Salvataggio ed esportazioni", [
+    "In \xABIl tuo profilo\xBB, dopo aver aderito agli scambi, tocca \xABAttiva\xBB in Salvataggio online. Leggi l\u2019informativa, dai il consenso e conferma. Le modifiche vengono salvate in automatico.",
+    "Conserva il codice fuori dal telefono e non condividerlo. Dal profilo puoi rivederlo, crearne uno nuovo o spegnere il salvataggio per cancellare la copia online.",
+    "Sul nuovo telefono scegli \xABHo gi\xE0 un codice\xBB al benvenuto o nel profilo e inserisci il codice. Recuperi anche i preferiti. I dati locali vengono sostituiti e il profilo smette di funzionare sul vecchio telefono.",
     "In fondo a \xABTurni\xBB tocca \xABEsporta backup\xBB. Conserva il file e trasferiscilo sul nuovo telefono.",
-    "Sul nuovo telefono apri \xABTurni\xBB, tocca \xABImporta backup\xBB e scegli il file. La conferma sostituisce i dati locali. Il profilo degli scambi e i preferiti sono esclusi dal backup.",
+    "Sul nuovo telefono apri \xABTurni\xBB, tocca \xABImporta backup\xBB e scegli il file. La conferma sostituisce i dati locali. Il file non contiene il profilo degli scambi, il codice o i preferiti.",
     "Per consultare i dati fuori dall\u2019app usa \xABEsporta Excel\xBB o \xABEsporta calendario (.ics)\xBB."
   ]],
   ["Privacy", "Dati sul telefono e sul server", [
-    "Conserva il backup in un posto sicuro. La busta paga e le note personali dei turni restano sul dispositivo.",
+    "Conserva il backup in un posto sicuro. La busta paga e le note personali dei turni restano sul dispositivo, salvo se attivi il salvataggio online.",
     "Prima di partecipare verifica il reparto. Il server riceve nome, cognome, reparto e richieste di scambio. Anche la nota della richiesta \xE8 visibile nel reparto.",
-    "Approva solo chi vuoi autorizzare. Gli orari completi dei turni lavorati vanno sul server solo se hai amici approvati e solo loro possono consultarli.",
-    "Per cancellare dal server il tuo nome, le richieste e gli orari, apri \xABScambia turni\xBB, tocca \xABEsci dagli scambi\xBB e conferma."
+    "Approva solo chi vuoi autorizzare. Negli scambi gli orari completi dei turni lavorati sono visibili solo agli amici approvati.",
+    "Per cancellare dal server il tuo nome, le richieste, gli orari e l\u2019eventuale copia online, apri \xABScambia turni\xBB, tocca \xABEsci dagli scambi\xBB e conferma."
   ]]
 ];
 function SettingsHelp() {
@@ -17817,10 +18130,22 @@ function SettingsHelp() {
 }
 function WebAd() {
   const src = window.TURNOPAGA_WEB_AD;
-  if (typeof src !== "string" || !src.startsWith("https://") || typeof window.AndroidBridge !== "undefined") return null;
+  const frame = V.useRef(null);
+  const [empty, setEmpty] = V.useState(false);
+  V.useLayoutEffect(() => {
+    if (!frame.current) return;
+    function message(event) {
+      var _a;
+      if (event.source && event.source === ((_a = frame.current) == null ? void 0 : _a.contentWindow) && event.data === "tp-ad-empty") setEmpty(true);
+    }
+    window.addEventListener("message", message);
+    return () => window.removeEventListener("message", message);
+  }, [src, empty]);
+  if (empty || typeof src !== "string" || !src.startsWith("https://") || typeof window.AndroidBridge !== "undefined") return null;
   return h.jsxs("aside", { className: "tp-web-ad", "aria-label": "Pubblicit\xE0", children: [
     h.jsx("small", { className: "tp-muted", children: "Pubblicit\xE0" }),
     h.jsx("iframe", {
+      ref: frame,
       title: "Annuncio pubblicitario",
       src,
       width: 300,
@@ -17838,6 +18163,7 @@ function WebAd() {
   ] });
 }
 function Ug() {
+  var _a;
   const billing = useBilling();
   const [today, setToday] = V.useState(() => /* @__PURE__ */ new Date());
   const currentMonth = { year: today.getFullYear(), month: today.getMonth() + 1 };
@@ -17866,6 +18192,7 @@ function Ug() {
   const brushBatch = V.useRef(null);
   const [failedDownload, setFailedDownload] = V.useState(null);
   const [wizard, setWizard] = V.useState(null);
+  const restoring = V.useRef(false);
   const [patterns, setPatterns] = V.useState([]);
   const { settings: storedSettings, loading: settingsLoading, updateSettings, error: settingsError } = _g();
   const archiveIssues = V.useMemo(() => storedSettings ? __LOCALDB.settingIssues(storedSettings) : [], [storedSettings]);
@@ -17878,15 +18205,18 @@ function Ug() {
   const { wishes, saveWish, ready: wishesReady } = useShiftWishes();
   const swapState = useSwaps(tab, entries, wishes, wishesReady && !entriesLoading, localDateKey(today));
   V.useEffect(() => {
-    var _a;
-    if (panel === "colleagues" && !swapState.member) setPanel(null);
-    if ((panel == null ? void 0 : panel.person) !== void 0 && !((_a = swapState.member) == null ? void 0 : _a.colleagues.some((peer) => peer.person === panel.person && peer.friend === "yes")))
+    var _a2;
+    if ((panel === "colleagues" || panel === "online") && !swapState.member) setPanel(null);
+    if ((panel == null ? void 0 : panel.person) !== void 0 && !((_a2 = swapState.member) == null ? void 0 : _a2.colleagues.some((peer) => peer.person === panel.person && peer.friend === "yes")))
       setPanel(null);
   }, [panel, swapState.member]);
   const { dayParts, loading: partsLoading, replacePart } = useDayParts();
   const { records, loading: recordsLoading, save: savePayroll } = usePayrollRecords();
   const { items: extras, loading: extrasLoading, addItem, updateItem, deleteItem } = bg();
   const loading = settingsLoading || entriesLoading || recordsLoading || extrasLoading || partsLoading;
+  const online = useOnlineBackup(swapState, !loading && wishesReady && !!settings && !settingsError && !archiveIssues.length && !recoveredRows.length);
+  const favorites = JSON.stringify((_a = swapState.member) == null ? void 0 : _a.favorites);
+  V.useEffect(online.schedule, [online.schedule, storedSettings, entries, wishes, dayParts, records, extras, patterns, favorites]);
   const data = V.useMemo(() => settings && payrollData(entries, records, settings, extras), [entries, records, settings, extras]);
   const reminders = useShiftReminders(entriesLoading ? null : settings, entries, updateSettings);
   const saveShift = async (date, draft, previous, options) => {
@@ -17917,7 +18247,7 @@ function Ug() {
     else setSettingsPage(null);
   }
   function navigate(next) {
-    var _a, _b;
+    var _a2, _b;
     if (currentTab.current === next) return;
     currentTab.current = next;
     setTab(next);
@@ -17930,7 +18260,7 @@ function Ug() {
     closeBrush();
     setFailedDownload(null);
     try {
-      (_b = (_a = window.AndroidBridge) == null ? void 0 : _a.refreshBanner) == null ? void 0 : _b.call(_a);
+      (_b = (_a2 = window.AndroidBridge) == null ? void 0 : _a2.refreshBanner) == null ? void 0 : _b.call(_a2);
     } catch {
     }
   }
@@ -17954,9 +18284,9 @@ function Ug() {
     };
   }, []);
   V.useLayoutEffect(() => {
-    var _a, _b, _c;
+    var _a2, _b, _c;
     Object.assign(document.documentElement.dataset, {
-      background: (_a = settings == null ? void 0 : settings.background) != null ? _a : "default",
+      background: (_a2 = settings == null ? void 0 : settings.background) != null ? _a2 : "default",
       surface: (_b = settings == null ? void 0 : settings.surface_color) != null ? _b : "default",
       text: (_c = settings == null ? void 0 : settings.text_color) != null ? _c : "default"
     });
@@ -17983,9 +18313,9 @@ function Ug() {
     }
   }, [loading, settings, entries.length, records.length, extras.length, dayParts.size, wizard, archiveIssues]);
   V.useEffect(() => {
-    var _a, _b;
+    var _a2, _b;
     if (wizard === false) try {
-      (_b = (_a = window.AndroidBridge) == null ? void 0 : _a.startAds) == null ? void 0 : _b.call(_a);
+      (_b = (_a2 = window.AndroidBridge) == null ? void 0 : _a2.startAds) == null ? void 0 : _b.call(_a2);
     } catch {
     }
   }, [wizard]);
@@ -17993,13 +18323,17 @@ function Ug() {
     if (settings.onboarding_done || await updateSettings({ onboarding_done: true })) setWizard(false);
   }
   V.useLayoutEffect(() => {
-    var _a;
+    var _a2;
     const needsBackEntry = () => Boolean(currentTab.current !== "home" || wizard || panel || day || colorDialog);
     const addBackEntry = () => {
-      var _a2;
-      if (!((_a2 = history.state) == null ? void 0 : _a2.turnoPagaBack)) history.pushState({ turnoPagaBack: true }, "");
+      var _a3;
+      if (!((_a3 = history.state) == null ? void 0 : _a3.turnoPagaBack)) history.pushState({ turnoPagaBack: true }, "");
     };
     const closeOverlay = () => {
+      if (panel === "restore") {
+        if (!restoring.current) setPanel(null);
+        return true;
+      }
       if (wizard) {
         closeWizard();
         return true;
@@ -18036,11 +18370,11 @@ function Ug() {
       return false;
     };
     const onPopState = (event) => {
-      var _a2;
+      var _a3;
       if (returningHome.current) {
         returningHome.current = false;
         if (needsBackEntry()) addBackEntry();
-      } else if (!((_a2 = event.state) == null ? void 0 : _a2.turnoPagaBack)) {
+      } else if (!((_a3 = event.state) == null ? void 0 : _a3.turnoPagaBack)) {
         if (closeOverlay()) {
           if (currentTab.current !== "home" || wizard) addBackEntry();
         } else navigate("home");
@@ -18055,7 +18389,7 @@ function Ug() {
     };
     if (!returningHome.current) {
       if (needsBackEntry()) addBackEntry();
-      else if ((_a = history.state) == null ? void 0 : _a.turnoPagaBack) {
+      else if ((_a2 = history.state) == null ? void 0 : _a2.turnoPagaBack) {
         returningHome.current = true;
         history.back();
       }
@@ -18160,10 +18494,10 @@ function Ug() {
   };
   const paintDay = (date, entry, part) => {
     writeBrush(date, { entry, part }, (before) => {
-      var _a;
+      var _a2;
       if (brushType === "clear") return { entry: null, part: null };
       if (Object.prototype.hasOwnProperty.call(DAY_PART_LABELS, brushType))
-        return { part: ((_a = before.part) == null ? void 0 : _a.part) === brushType ? null : { part: brushType } };
+        return { part: ((_a2 = before.part) == null ? void 0 : _a2.part) === brushType ? null : { part: brushType } };
       const defaults = dayEditorValues(before.entry);
       const type = dayTypeDefaults(brushType, mo(date, year), settings, defaults.start_time, defaults.end_time, defaults.night_hours, true);
       return { entry: dayDraft({ ...defaults, ...type }) };
@@ -18193,20 +18527,20 @@ function Ug() {
     setSettingsPage("pay");
   };
   const openDate = (offset) => {
-    var _a;
+    var _a2;
     const now = /* @__PURE__ */ new Date();
     now.setDate(now.getDate() + offset);
     const date = localDateKey(now);
     setWorkMonth({ year: now.getFullYear(), month: now.getMonth() + 1 });
     navigate("calendar");
-    setDay({ date, entry: (_a = entries.find((entry) => entry.date === date)) != null ? _a : null });
+    setDay({ date, entry: (_a2 = entries.find((entry) => entry.date === date)) != null ? _a2 : null });
   };
   const openCurrentPay = () => {
     setPayMonth(currentMonth);
     navigate("dashboard");
   };
   const navButton = (id, desktop) => {
-    var _a;
+    var _a2;
     return h.jsxs("button", {
       className: "tp-nav-button" + (draggedTab === id ? " tp-dragged" : ""),
       "aria-label": SECTION_LABELS[id],
@@ -18248,7 +18582,7 @@ function Ug() {
           setDraggedTab(null);
         }
       } : {},
-      children: [sectionIcon(id), h.jsx("span", { children: desktop ? SECTION_LABELS[id] : (_a = { swaps: "Scambi", stations: "Postaz.", settings: "Imposta" }[id]) != null ? _a : SECTION_LABELS[id] })]
+      children: [sectionIcon(id), h.jsx("span", { children: desktop ? SECTION_LABELS[id] : (_a2 = { swaps: "Scambi", stations: "Postaz.", settings: "Imposta" }[id]) != null ? _a2 : SECTION_LABELS[id] })]
     }, id);
   };
   const backupButtons = (footer) => [
@@ -18309,7 +18643,7 @@ function Ug() {
         navigate,
         openNightSettings
       }),
-      tab === "profile" && h.jsx(ProfilePanel, { swaps: swapState, panel, setPanel, back: () => navigate("home") }),
+      tab === "profile" && h.jsx(ProfilePanel, { swaps: swapState, online, panel, setPanel, back: () => navigate("home") }),
       tab !== "home" && tab !== "profile" && tab !== "settings" && yearView === null && h.jsxs("div", { className: "tp-month-tools", children: [
         h.jsx(Sg, {
           year: isPayroll ? payMonth.year : year,
@@ -18488,7 +18822,13 @@ function Ug() {
       ] })
     ] }),
     backupFile,
-    wizard && h.jsx(WelcomeWizard, { close: closeWizard, save: updateSettings, billing }),
+    wizard && panel !== "restore" && h.jsx(WelcomeWizard, {
+      close: closeWizard,
+      save: updateSettings,
+      billing,
+      restore: () => setPanel("restore")
+    }),
+    panel === "restore" && h.jsx(RestoreDialog, { close: () => setPanel(null), restoring }),
     panel === "ics" && h.jsx(CalendarExport, {
       initialRange: monthInterval(panelMonth.year, panelMonth.month, 1),
       entries,
@@ -18541,19 +18881,19 @@ function Ug() {
       dailySeniorityShare: workEstimate.seniority_total / lo(year, month),
       dailyExtrasShare: workEstimate.extra_items_total / lo(year, month),
       savedStations: entries.reduce((stations, entry) => {
-        var _a, _b;
-        const station = (_a = entry.work_station) == null ? void 0 : _a.trim();
+        var _a2, _b;
+        const station = (_a2 = entry.work_station) == null ? void 0 : _a2.trim();
         if (station) stations[station] = ((_b = stations[station]) != null ? _b : 0) + 1;
         return stations;
       }, /* @__PURE__ */ Object.create(null)),
       frequentShifts: (() => {
-        var _a;
+        var _a2;
         const pairs = /* @__PURE__ */ new Map();
         for (const entry of entries) {
           const { start_time: start, end_time: end, total_hours: hours } = entry;
           if (!workedShift(entry) || !shiftInterval(start, end, hours)) continue;
           const key = start + "-" + end + "-" + (start === end ? hours : "");
-          const pair = (_a = pairs.get(key)) != null ? _a : { count: 0, start, end, hours };
+          const pair = (_a2 = pairs.get(key)) != null ? _a2 : { count: 0, start, end, hours };
           pair.count++;
           pairs.set(key, pair);
         }
