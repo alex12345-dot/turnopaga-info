@@ -374,6 +374,11 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-calendar .tp-day-part {font-size: .625rem}
 .tp-quick-fill {display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 6px}
 .tp-quick-fill-types {display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 4px; padding: 2px}
+.tp-scroll-row {flex-wrap: nowrap; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; -webkit-overflow-scrolling: touch}
+.tp-scroll-row > * {flex: none}
+.tp-scroll-row > button:last-child {position: sticky; right: -2px; border-color: var(--tp-border); background: var(--tp-surface)}
+.tp-intro {display: grid; gap: 12px; margin-bottom: 16px}
+.tp-intro li {padding-left: 10px; border-left: 3px solid var(--tp-accent)}
 .tp-quick-fill-parts {grid-column: 1; grid-row: 2}
 .tp-quick-fill .tp-shift-chip, .tp-quick-fill .tp-day-part {font-size: .8125rem; align-self: center}
 .tp-quick-fill-types:focus-visible {outline: 2px solid var(--tp-accent); outline-offset: -2px}
@@ -11102,9 +11107,9 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
   };
 }
 const CONTACT_EMAIL = "TurnoPaga@gmail.com";
-const APP_VERSION = "1.6.0";
+const APP_VERSION = "1.7.0";
 const SWAP_API = window.__SWAP_API || "https://turnopaga-scambi.pages.dev";
-const SWAP_GROUPS = [{ id: "mxp-sicurezza", label: "Malpensa - Sicurezza" }];
+const SWAP_GROUPS = [{ id: "mxp-sicurezza", label: "Malpensa - Sicurezza" }, { id: "altro", label: "Altro reparto" }];
 const SWAP_STORE = "turnopaga-swaps";
 const APP_AUTHORS = document.querySelector('meta[name="author"]').content;
 const AUTHOR_CREDIT = "Realizzata da " + APP_AUTHORS;
@@ -11569,7 +11574,6 @@ function gestoriItems(days, s, monthly) {
   const worked = count((d) => d.ticket_eligible);
   const vacation = count((d) => d.is_ferie && !d.is_absent && d.shift_type !== "malattia");
   const absent = count((d) => d.is_absent || d.shift_type === "malattia");
-  const leave = count((d) => d.shift_type === "congedo");
   const scheduled = worked + vacation + absent + count((d) => PAID_LEAVE.includes(d.shift_type));
   const rest = (d) => d.shift_type === "riposo" && !d.is_rest_worked && !d.is_ferie && !d.is_absent;
   const holidaysOff = monthly ? count((d) => rest(d) && (d.holiday_name && d.holiday_name !== "Domenica" || d.date.endsWith("-11-04"))) : 0;
@@ -11594,8 +11598,8 @@ function gestoriItems(days, s, monthly) {
     sunday_day_majoration_pay: item(h2 * 0.22, sundayDay),
     sunday_day_ccnl_pay: item(h2 * 0.1, sundayDay),
     other_holiday_pay: item(h2 * 0.45, festiveDay),
-    presence_allowance_total: item(s.presence_allowance * (1 + p / 100), worked + vacation + leave),
-    presence_post2015_pay: item(s.presence_post2015_allowance, s.presence_post2015_unit === "ora" ? hours : worked + vacation + leave),
+    presence_allowance_total: item(s.presence_allowance * (1 + p / 100), worked + vacation),
+    presence_post2015_pay: item(s.presence_post2015_allowance, s.presence_post2015_unit === "ora" ? hours : worked + vacation),
     field_allowance_total: item(s.field_allowance * (1 + p / 100), worked),
     excess_hourly_pay: item(ho2, extra),
     excess_difference_pay: item(s.edr_fixed_2 / 100, p),
@@ -15237,12 +15241,12 @@ function PanelDialog({ title, close, children, fullScreen = false }) {
     "aria-labelledby": titleId,
     onCancel: (event) => {
       event.preventDefault();
-      close();
+      close == null ? void 0 : close();
     },
     children: [
       h.jsxs("div", { className: "tp-dialog-head", children: [
         h.jsx("h2", { id: titleId, children: title }),
-        h.jsx("button", { className: "tp-secondary", onClick: close, children: fullScreen ? "Salta" : "Chiudi" })
+        close && h.jsx("button", { className: "tp-secondary", onClick: close, children: fullScreen ? "Salta" : "Chiudi" })
       ] }),
       h.jsx("div", { className: "tp-dialog-body", children })
     ]
@@ -16413,7 +16417,7 @@ const SWAP_STORAGE_ERROR = "Impossibile salvare gli scambi sul telefono.";
 const SWAP_MATCH = "Compatibile con la tua richiesta";
 const SWAP_LIMIT = 62;
 const FRIEND_PRIVACY = "Gli orari completi vanno sul server solo se hai almeno un amico approvato a cui li mostri.";
-const SWAP_PRIVACY = "I dati restano sul tuo telefono, salvo se attivi il salvataggio online. Se partecipi agli scambi, inviamo il tuo nome e le richieste di scambio. " + FRIEND_PRIVACY;
+const SWAP_PRIVACY = "Turni e buste restano sul tuo telefono, salvo se attivi il salvataggio online. Per il profilo inviamo il nome, il reparto e le richieste di scambio. " + FRIEND_PRIVACY;
 const BACKUP_CONSENT = "Una copia di turni, note, assenze (anche ferie e malattia, 104 e congedi), buste, voci extra e impostazioni viene salvata sul server di TurnoPaga nell'Unione Europea. I dati sono cifrati, ma chi gestisce l'app pu\xF2 aprirli per aiutarti a recuperarli. Puoi spegnere il salvataggio quando vuoi: la copia online viene cancellata subito. Se non usi l'app per due anni la cancelliamo noi.";
 const BACKUP_EMPTY = "Inserisci almeno un turno, poi attiva il salvataggio.";
 const BACKUP_UNAVAILABLE = "Archivio non disponibile o in recupero. Controlla i dati sul telefono.";
@@ -16863,7 +16867,7 @@ function useSwaps(tab, entries, wishes, ready, today) {
     leave: () => {
       var _a;
       const warning = ((_a = readSwaps()) == null ? void 0 : _a.backup) ? " Verr\xE0 cancellata anche la copia online." : "";
-      if (confirm("Uscire dagli scambi e cancellare dal server il tuo nome, le tue richieste e i tuoi orari?" + warning))
+      if (confirm("Uscire dagli scambi e cancellare dal server il tuo nome, le tue richieste e i tuoi orari?" + warning + " Per usare ancora l\u2019app dovrai creare un nuovo profilo."))
         request("leave");
     },
     share: (peer) => request("share", peer.person, !peer.share),
@@ -17004,18 +17008,22 @@ function useOnlineBackup({ member, setMember }, ready) {
   useArchiveChanges(schedule);
   return { busy, error, save, schedule };
 }
-function JoinSwaps({ swaps, close }) {
+function JoinSwaps({ swaps, close, later, children }) {
+  const [failed, setFailed] = V.useState(false);
   const [name, setName] = V.useState("");
   const [group, setGroup] = V.useState(SWAP_GROUPS[0].id);
   const [consent, setConsent] = V.useState(false);
   const enabled = consent && validSwapName(name) && !swaps.busy;
-  return h.jsx(PanelDialog, { title: "Scambia con i colleghi", close, children: h.jsxs("form", {
+  return h.jsx(PanelDialog, { title: close ? "Scambia con i colleghi" : "Crea il tuo profilo", close, fullScreen: !close, children: h.jsxs("form", {
     className: "tp-flow",
     onSubmit: async (event) => {
       event.preventDefault();
-      if (enabled && await swaps.join(name, group)) close();
+      if (!enabled) return;
+      if (await swaps.join(name, group)) close == null ? void 0 : close();
+      else setFailed(true);
     },
     children: [
+      !close && h.jsx("p", { children: "Per usare TurnoPaga serve un profilo. Turni e buste gi\xE0 inseriti restano sul telefono." }),
       h.jsxs("label", { children: ["Reparto", h.jsx("select", {
         className: "tp-input",
         value: group,
@@ -17040,8 +17048,11 @@ function JoinSwaps({ swaps, close }) {
         className: "action-button",
         type: "submit",
         disabled: !enabled,
-        children: swaps.busy === "join" ? "Attendi\u2026" : "Partecipa"
-      })
+        children: swaps.busy === "join" ? "Attendi\u2026" : close ? "Partecipa" : "Crea il profilo"
+      }),
+      // Un guasto della rete o del server non deve bloccare turni e buste: si richiede al prossimo avvio.
+      later && failed && !swaps.busy && h.jsx("button", { className: "tp-secondary", type: "button", onClick: later, children: "Continua, mi registro dopo" }),
+      children
     ]
   }) });
 }
@@ -17648,7 +17659,7 @@ function DayPartChip({ part, compact = false }) {
 }
 function QuickFill({ type, select, undo, canUndo, writing, error }) {
   return h.jsxs("section", { className: "tp-quick-fill", "aria-label": "Compila veloce", children: [
-    h.jsxs("div", { className: "tp-quick-fill-types", role: "group", "aria-label": "Tipi di turno", tabIndex: 0, children: [
+    h.jsxs("div", { className: "tp-quick-fill-types tp-scroll-row", role: "group", "aria-label": "Tipi di turno", tabIndex: 0, children: [
       Ig.map((item) => h.jsx("button", {
         "aria-label": fo(item),
         "aria-pressed": type === item,
@@ -18291,6 +18302,47 @@ function AnnualPayrollChart({ year, data, month }) {
     h.jsx("p", { className: "tp-chart-value", "aria-live": "polite", children: Ph(selected + 1) + " \xB7 Netto " + oe(selectedMonth.estimate.estimated_net) + (Number.isFinite((_a = selectedMonth.actual) == null ? void 0 : _a.actual_gross) ? " \xB7 Lordo effettivo " + oe(selectedMonth.actual.actual_gross) : "") })
   ] });
 }
+const NEWS = [
+  ["1.7.0", [
+    ["Tipi di turno su una riga", "In \xABTurni\xBB scorri di lato per vederli tutti, da 6h a ROL."],
+    ["Un profilo per tutti", "Per usare l\u2019app ora serve un profilo. Se non lavori alla Sicurezza di Malpensa scegli \xABAltro reparto\xBB."],
+    ["Congedo pi\xF9 preciso", "Vale come giorno base, senza indennit\xE0 di presenza, come prevede il contratto dei gestori."],
+    ["Novit\xE0 sempre in vista", "Dopo ogni aggiornamento trovi qui che cosa \xE8 cambiato."]
+  ]],
+  ["1.6.0", [
+    ["104, Congedo e ROL", "Li trovi accanto a Ferie e Malattia, anche in \xABCompila veloce\xBB."]
+  ]]
+];
+const TOUR = [
+  ["Segna i turni", "In \xABTurni\xBB tocca un giorno e scegli il tipo e gli orari. Con \xABCompila veloce\xBB ne segni tanti di seguito."],
+  ["Controlla la busta", "In \xABBusta\xBB trovi la stima di lordo e netto. Per averla giusta, imposta contratto e livello in \xABImpostazioni\xBB."],
+  ["Scambia i turni", "Nel giorno che vuoi cedere compila \xABTurno che vorrei\xBB. In \xABScambia turni\xBB un giorno rosso ha una proposta compatibile."],
+  ["Trova i colleghi", "Dal profilo, in alto a destra, chiedi l\u2019amicizia: gli amici approvati si vedono gli orari a vicenda."],
+  ["Non perdere i dati", "Nel profilo attiva \xABSalvataggio online\xBB e conserva il codice: serve se cambi o perdi il telefono."],
+  ["Serve aiuto?", "La guida completa \xE8 in \xABImpostazioni\xBB, \xABCome funziona\xBB."]
+];
+const NEWS_STORE = "turnopaga-news";
+function readIntro(fresh) {
+  try {
+    if (fresh) localStorage.setItem(NEWS_STORE, "new");
+    const seen = localStorage.getItem(NEWS_STORE);
+    if (seen === "new") return { title: "Che cosa puoi fare", items: TOUR };
+    const known = NEWS.findIndex(([version]) => version === seen);
+    const items = NEWS.slice(0, known < 0 ? NEWS.length : known).flatMap(([, rows]) => rows);
+    return items.length ? { title: "Novit\xE0 di TurnoPaga", items } : null;
+  } catch {
+    return null;
+  }
+}
+function IntroDialog({ intro, close }) {
+  return h.jsxs(PanelDialog, { title: intro.title, close, children: [
+    h.jsx("ul", { className: "tp-intro", children: intro.items.map(([title, text]) => h.jsxs("li", { children: [
+      h.jsx("strong", { children: title }),
+      h.jsx("p", { children: text })
+    ] }, title)) }),
+    h.jsx("button", { className: "action-button", onClick: close, children: "Ho capito" })
+  ] });
+}
 const HELP_SECTIONS = [
   ["Primi passi", "Contratto, livello e anzianit\xE0", [
     "Apri \xABImpostazioni\xBB e poi \xABImpostazioni busta paga\xBB. Scegli il metodo di calcolo adatto al tuo contratto.",
@@ -18300,7 +18352,7 @@ const HELP_SECTIONS = [
   ]],
   ["Turni", "Orari, colori e calendario", [
     "In \xABTurni\xBB tocca un giorno. In Turno attuale scegli il tipo di turno, regola gli orari e tocca \xABSalva\xBB.",
-    "104 e ROL valgono come giorno pagato base, senza indennit\xE0. Il congedo vale come un giorno di ferie, ma non lo scala.",
+    "104, congedo e ROL valgono come giorno pagato base, senza indennit\xE0 di presenza. Il congedo parentale pagato in parte dall\u2019INPS (30% o 80%) non \xE8 calcolato: in quel caso la stima \xE8 pi\xF9 alta della busta.",
     "Per pi\xF9 giorni tocca \xABCompila veloce\xBB, scegli un tipo di turno, tocca le date e premi \xABFine\xBB.",
     "Per cambiare colore apri \xABImpostazioni\xBB, poi \xABImpostazioni app\xBB. In Colori dei turni tocca la voce da modificare e scegli un colore.",
     "Per caricare un file .ics torna in \xABTurni\xBB, tocca \xABImporta turni\xBB e seleziona il file e il periodo. Tocca \xABMostra anteprima\xBB, controlla le date e conferma l\u2019importazione.",
@@ -18313,7 +18365,7 @@ const HELP_SECTIONS = [
     "Tocca \xABVai al Riepilogo\xBB per confrontare i mesi e controllare ferie e permessi."
   ]],
   ["Il tuo profilo", "Amicizie, preferiti e orari", [
-    "Tocca \xABIl tuo profilo\xBB, l\u2019icona in alto a destra, e poi \xABPartecipa\xBB. Scegli il reparto, inserisci nome e cognome, leggi il consenso e conferma con \xABPartecipa\xBB.",
+    "Il profilo si crea al primo avvio con reparto, nome e cognome. Lo apri dall\u2019icona in alto a destra.",
     "In Trova colleghi cerca il nome e tocca \xABChiedi amicizia\xBB. Per accettare una richiesta ricevuta tocca \xABApprova\xBB.",
     "In Preferiti tocca \xABAggiungi collega\xBB e usa la stella per aggiungere o togliere un nome.",
     "Tocca un amico nei Preferiti per vedere i suoi orari. La stella da sola non d\xE0 accesso agli orari.",
@@ -18322,7 +18374,7 @@ const HELP_SECTIONS = [
     "In fondo al profilo tocca \xABEsci dagli scambi\xBB per cancellare dal server il profilo, le richieste, gli orari e l\u2019eventuale copia online."
   ]],
   ["Scambia turni", "Cosa cedi e cosa cerchi", [
-    "Partecipa dal profilo. In \xABTurni\xBB salva il turno che cedi per oggi o per una data futura.",
+    "In \xABTurni\xBB salva il turno che cedi per oggi o per una data futura.",
     "Apri \xABScambia turni\xBB, tocca la stessa data e poi \xABAggiungi richiesta\xBB.",
     "In Turno che vorrei imposta l\u2019orario che cerchi e tocca \xABSalva\xBB. La richiesta \xE8 visibile al reparto.",
     "Il calendario conta le proposte dei colleghi per giorno e per mese. Un giorno rosso indica almeno una proposta compatibile con la tua richiesta.",
@@ -18334,7 +18386,7 @@ const HELP_SECTIONS = [
     "Prima di inviare controlla il testo. Pu\xF2 includere postazioni, assenze e turni desiderati."
   ]],
   ["Backup e cambio telefono", "Salvataggio ed esportazioni", [
-    "In \xABIl tuo profilo\xBB, dopo aver aderito agli scambi, tocca \xABAttiva\xBB in Salvataggio online. Leggi l\u2019informativa, dai il consenso e conferma. Le modifiche vengono salvate in automatico.",
+    "In \xABIl tuo profilo\xBB tocca \xABAttiva\xBB in Salvataggio online. Leggi l\u2019informativa, dai il consenso e conferma. Le modifiche vengono salvate in automatico.",
     "Conserva il codice fuori dal telefono e non condividerlo. Dal profilo puoi rivederlo, crearne uno nuovo o spegnere il salvataggio per cancellare la copia online.",
     "Sul nuovo telefono scegli \xABHo gi\xE0 un codice\xBB al benvenuto o nel profilo e inserisci il codice. Recuperi anche i preferiti. I dati locali vengono sostituiti e il profilo smette di funzionare sul vecchio telefono.",
     "In fondo a \xABTurni\xBB tocca \xABEsporta backup\xBB. Conserva il file e trasferiscilo sul nuovo telefono.",
@@ -18343,7 +18395,7 @@ const HELP_SECTIONS = [
   ]],
   ["Privacy", "Dati sul telefono e sul server", [
     "Conserva il backup in un posto sicuro. La busta paga e le note personali dei turni restano sul dispositivo, salvo se attivi il salvataggio online.",
-    "Prima di partecipare verifica il reparto. Il server riceve nome, cognome, reparto e richieste di scambio. Anche la nota della richiesta \xE8 visibile nel reparto.",
+    "Quando crei il profilo verifica il reparto. Il server riceve nome, cognome, reparto e richieste di scambio. Anche la nota della richiesta \xE8 visibile nel reparto.",
     "Approva solo chi vuoi autorizzare. " + FRIEND_PRIVACY,
     "Per cancellare dal server il tuo nome, le richieste, gli orari e l\u2019eventuale copia online, apri \xABIl tuo profilo\xBB, tocca \xABEsci dagli scambi\xBB e conferma."
   ]]
@@ -18421,6 +18473,9 @@ function Ug() {
   const brushBatch = V.useRef(null);
   const [failedDownload, setFailedDownload] = V.useState(null);
   const [wizard, setWizard] = V.useState(null);
+  const [intro, setIntro] = V.useState(null);
+  const [signupLater, setSignupLater] = V.useState(!!window.__SKIP_WELCOME);
+  const adsStarted = V.useRef(false);
   const restoring = V.useRef(false);
   const [patterns, setPatterns] = V.useState([]);
   const { settings: storedSettings, loading: settingsLoading, updateSettings, error: settingsError } = _g();
@@ -18536,24 +18591,37 @@ function Ug() {
     refreshPatterns();
   }, [refreshPatterns]);
   useArchiveChanges(refreshPatterns);
+  const signup = wizard === false && !signupLater && !swapState.member && !archiveIssues.length && !recoveredRows.length;
+  const welcomed = wizard === false && !signup && !intro;
   V.useEffect(() => {
     if (!loading && settings && wizard === null) {
-      setWizard(archiveIssues.length === 0 && entries.length === 0 && records.length === 0 && extras.length === 0 && dayParts.size === 0 && __LOCALDB.isUnconfigured(settings));
+      const fresh = archiveIssues.length === 0 && entries.length === 0 && records.length === 0 && extras.length === 0 && dayParts.size === 0 && __LOCALDB.isUnconfigured(settings);
+      setWizard(fresh);
+      if (!window.__SKIP_WELCOME && !archiveIssues.length) setIntro(readIntro(fresh));
     }
   }, [loading, settings, entries.length, records.length, extras.length, dayParts.size, wizard, archiveIssues]);
   V.useEffect(() => {
     var _a2, _b;
-    if (wizard === false) try {
+    if (!welcomed || adsStarted.current) return;
+    adsStarted.current = true;
+    try {
       (_b = (_a2 = window.AndroidBridge) == null ? void 0 : _a2.startAds) == null ? void 0 : _b.call(_a2);
     } catch {
     }
-  }, [wizard]);
+  }, [welcomed]);
+  function closeIntro() {
+    try {
+      localStorage.setItem(NEWS_STORE, APP_VERSION);
+    } catch {
+    }
+    setIntro(null);
+  }
   async function closeWizard() {
     if (settings.onboarding_done || await updateSettings({ onboarding_done: true })) setWizard(false);
   }
   V.useLayoutEffect(() => {
     var _a2;
-    const needsBackEntry = () => Boolean(currentTab.current !== "home" || wizard || panel || day || colorDialog);
+    const needsBackEntry = () => Boolean(currentTab.current !== "home" || wizard || intro && !signup || panel || day || colorDialog);
     const addBackEntry = () => {
       var _a3;
       if (!((_a3 = history.state) == null ? void 0 : _a3.turnoPagaBack)) history.pushState({ turnoPagaBack: true }, "");
@@ -18565,6 +18633,11 @@ function Ug() {
       }
       if (wizard) {
         closeWizard();
+        return true;
+      }
+      if (signup) return false;
+      if (intro) {
+        closeIntro();
         return true;
       }
       if (panel) {
@@ -18627,7 +18700,7 @@ function Ug() {
       window.removeEventListener("popstate", onPopState);
       delete window.onAndroidBack;
     };
-  }, [tab, wizard, panel, day, colorDialog, settings, yearView, brushType, settingsPage]);
+  }, [tab, wizard, signup, intro, panel, day, colorDialog, settings, yearView, brushType, settingsPage]);
   function stopDragTimer() {
     if (dragTimer.current) clearTimeout(dragTimer.current);
     dragTimer.current = null;
@@ -18923,8 +18996,10 @@ function Ug() {
             writing: brushWriting,
             error: brushError
           }) : h.jsx("div", {
-            className: "tp-legend",
+            className: "tp-legend tp-scroll-row",
+            role: "group",
             "aria-label": "Legenda turni",
+            tabIndex: 0,
             children: Ig.map((type) => h.jsx(ShiftChip, { type, legend: true }, type))
           }),
           h.jsxs("div", { className: "tp-calendar-actions", children: [
@@ -19039,7 +19114,7 @@ function Ug() {
           ] })
         ] })
       ] }),
-      wizard === false && h.jsx(WebAd, {}, tab),
+      welcomed && h.jsx(WebAd, {}, tab),
       tab !== "home" && tab !== "profile" && h.jsxs("footer", { id: "backup-bar", children: [
         h.jsx("p", { children: SWAP_PRIVACY }),
         h.jsx("div", { className: "tp-backup-links", children: backupButtons(true) }),
@@ -19057,6 +19132,11 @@ function Ug() {
       billing,
       restore: () => setPanel("restore")
     }),
+    signup && panel !== "restore" && h.jsx(JoinSwaps, { swaps: swapState, later: () => setSignupLater(true), children: h.jsxs("div", { className: "tp-actions", children: [
+      h.jsx("button", { className: "tp-secondary", type: "button", onClick: () => setPanel("restore"), children: "Ho gi\xE0 un codice" }),
+      entries.length > 0 && h.jsx("button", { className: "tp-secondary", type: "button", onClick: exportBackup, children: "Esporta backup" })
+    ] }) }),
+    intro && wizard === false && !signup && h.jsx(IntroDialog, { intro, close: closeIntro }),
     panel === "restore" && h.jsx(RestoreDialog, { close: () => setPanel(null), restoring }),
     panel === "ics" && h.jsx(CalendarExport, {
       initialRange: monthInterval(panelMonth.year, panelMonth.month, 1),
