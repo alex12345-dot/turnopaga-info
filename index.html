@@ -361,6 +361,9 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 [data-type=ferie] {--shift-bg:#aee4ad; --shift-text:#23522a; --shift-edge:#4f8e51}
 [data-type=festivo] {--shift-bg:#eabaf7; --shift-text:#5e2e75; --shift-edge:#9251a6}
 [data-type=assenza], [data-type=malattia] {--shift-bg:#ffc0cf; --shift-text:#782640; --shift-edge:#ab4968}
+[data-type="104"] {--shift-bg:#ffbb8c; --shift-text:#6b3410; --shift-edge:#b0683a}
+[data-type=congedo] {--shift-bg:#e3d3b4; --shift-text:#57401a; --shift-edge:#947544}
+[data-type=rol] {--shift-bg:#d3e59c; --shift-text:#3d4f10; --shift-edge:#73892f}
 .tp-day-part {
   display: inline-block; align-self: flex-start; max-width: 100%; padding: 2px 3px; border-radius: 4px;
   background: var(--part-bg); color: var(--part-text); white-space: nowrap; font-size: .75rem; font-weight: 750; line-height: 1.15;
@@ -620,12 +623,13 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-day-dialog {width: min(100% - 16px, 512px); overflow: hidden}
 .tp-day-dialog[open] {display: flex; flex-direction: column}
 .tp-day-head {display: flex; flex: none; align-items: center; gap: 3px; padding: 4px 6px; border-bottom: 1px solid var(--tp-border)}
-.tp-day-date {display: flex; align-items: baseline; gap: 3px; white-space: nowrap; font-size: .71875rem; font-weight: 800}
+.tp-day-date {display: flex; flex-direction: column; flex: none; white-space: nowrap; font-size: .71875rem; font-weight: 800}
 .tp-day-date span {font-weight: 500}
-.tp-day-tabs {display: flex; gap: 3px; margin-inline-start: auto}
-.tp-day-dialog :is(.tp-day-tabs button, .tp-day-close) {min-height: 32px}
-.tp-day-tabs button {padding: 0 4px; border: 1px solid var(--tp-border); border-radius: 999px; white-space: nowrap; font-size: .6875rem; font-weight: 700}
-.tp-day-tabs [aria-selected=true] {border-color: var(--tp-accent); background: var(--tp-accent-bg); color: var(--tp-accent)}
+.tp-day-tabs {display: flex; flex: 1; gap: 4px; min-width: 0; margin: 0 2px 0 6px}
+.tp-day-dialog .tp-day-tabs button {min-height: 44px}
+.tp-day-dialog .tp-day-close {min-height: 32px}
+.tp-day-tabs button {flex: 1 1 auto; padding: 0 3px; border: 2px solid var(--tp-accent); border-radius: 10px; background: var(--tp-accent-bg); color: var(--tp-accent); white-space: nowrap; font-size: .8125rem; font-weight: 750}
+.tp-day-tabs [aria-selected=true] {background: var(--tp-accent); color: var(--tp-surface)}
 .tp-day-close {display: grid; flex: none; place-items: center; width: 28px; border-radius: 8px; color: var(--tp-muted)}
 .tp-day-close:hover {background: var(--tp-subtle)}
 .tp-day-body {display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; overflow: auto; overscroll-behavior: contain; padding: 10px 14px}
@@ -644,7 +648,8 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-day-dialog .tp-time-wheel > button {min-height: 32px}
 @media (max-width: 359px) {
   .tp-day-head {display: grid; grid-template-columns: minmax(0, 1fr) auto}
-  .tp-day-tabs {grid-area: 2 / 1 / 3 / -1; margin-inline-start: 0}
+  .tp-day-date {flex-direction: row; gap: 3px}
+  .tp-day-tabs {grid-area: 2 / 1 / 3 / -1; margin: 0}
   .tp-day-close {grid-area: 1 / 2}
 }
 .tp-app .text-gray-400 {color: var(--tp-muted)}
@@ -762,6 +767,9 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-swap-bar strong {flex: 1; min-width: 0; margin-right: 6px; display: -webkit-box; -webkit-box-orient: vertical;
   -webkit-line-clamp: 2; overflow: hidden; font-size: .8125rem; line-height: 1.25; font-weight: 600}
 .tp-swap-bar p {flex: none; white-space: nowrap; font-size: .6875rem}
+.tp-swap-bar-profile strong {font-size: .6875rem}
+.tp-swap-bar-profile p {width: min-content; white-space: normal; overflow-wrap: normal; word-break: normal; text-align: right; font-size: .5625rem; line-height: 1.2}
+.tp-swap-bar-profile svg {width: 15px; height: 15px}
 .tp-swap-bar button {display: grid; place-items: center; flex: none; width: 44px; height: 44px; color: var(--tp-accent)}
 .tp-swap-panel, .tp-swap-list {overflow-wrap: break-word; word-break: break-word}
 .tp-swap-panel .tp-actions > button {flex: 1 1 auto}
@@ -854,6 +862,9 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   [data-type=ferie] {--shift-bg:#204638; --shift-text:#b5efd5}
   [data-type=festivo] {--shift-bg:#412f63; --shift-text:#ead8ff}
   [data-type=assenza], [data-type=malattia] {--shift-bg:#532d42; --shift-text:#ffc9d9}
+  [data-type="104"] {--shift-bg:#553421; --shift-text:#ffd9bf}
+  [data-type=congedo] {--shift-bg:#4a3d25; --shift-text:#f2e2c0}
+  [data-type=rol] {--shift-bg:#3a4720; --shift-text:#e0f0b4}
   .tp-calendar .tp-holiday-name {color: #ffbfcc}
 }
 
@@ -1039,7 +1050,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     seniority_step_count: 0
   };
   var TABLES = ["settings", "daily_entries", "monthly_records", "extra_items", "shift_patterns", "shift_wishes", "day_parts"];
-  var SHIFT_TYPES = ["6h", "7h", "8h", "8h_bne", "riposo", "ferie", "festivo", "assenza", "malattia"];
+  var SHIFT_TYPES = ["6h", "7h", "8h", "8h_bne", "riposo", "ferie", "festivo", "assenza", "malattia", "104", "congedo", "rol"];
   var SHIFT_PALETTE = Object.freeze({
     red: { name: "Rosso", bg: "#b91c1c", text: "#ffffff" },
     coral: { name: "Corallo", bg: "#fb7185", text: "#101010" },
@@ -11091,7 +11102,7 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
   };
 }
 const CONTACT_EMAIL = "TurnoPaga@gmail.com";
-const APP_VERSION = "1.5.0";
+const APP_VERSION = "1.6.0";
 const SWAP_API = window.__SWAP_API || "https://turnopaga-scambi.pages.dev";
 const SWAP_GROUPS = [{ id: "mxp-sicurezza", label: "Malpensa - Sicurezza" }];
 const SWAP_STORE = "turnopaga-swaps";
@@ -11558,7 +11569,8 @@ function gestoriItems(days, s, monthly) {
   const worked = count((d) => d.ticket_eligible);
   const vacation = count((d) => d.is_ferie && !d.is_absent && d.shift_type !== "malattia");
   const absent = count((d) => d.is_absent || d.shift_type === "malattia");
-  const scheduled = worked + vacation + absent;
+  const leave = count((d) => d.shift_type === "congedo");
+  const scheduled = worked + vacation + absent + count((d) => PAID_LEAVE.includes(d.shift_type));
   const rest = (d) => d.shift_type === "riposo" && !d.is_rest_worked && !d.is_ferie && !d.is_absent;
   const holidaysOff = monthly ? count((d) => rest(d) && (d.holiday_name && d.holiday_name !== "Domenica" || d.date.endsWith("-11-04"))) : 0;
   const extra = sum("excess_hours"), hours = sum("total_hours"), night = sum("night_hours");
@@ -11582,8 +11594,8 @@ function gestoriItems(days, s, monthly) {
     sunday_day_majoration_pay: item(h2 * 0.22, sundayDay),
     sunday_day_ccnl_pay: item(h2 * 0.1, sundayDay),
     other_holiday_pay: item(h2 * 0.45, festiveDay),
-    presence_allowance_total: item(s.presence_allowance * (1 + p / 100), worked + vacation),
-    presence_post2015_pay: item(s.presence_post2015_allowance, s.presence_post2015_unit === "ora" ? hours : worked + vacation),
+    presence_allowance_total: item(s.presence_allowance * (1 + p / 100), worked + vacation + leave),
+    presence_post2015_pay: item(s.presence_post2015_allowance, s.presence_post2015_unit === "ora" ? hours : worked + vacation + leave),
     field_allowance_total: item(s.field_allowance * (1 + p / 100), worked),
     excess_hourly_pay: item(ho2, extra),
     excess_difference_pay: item(s.edr_fixed_2 / 100, p),
@@ -11808,6 +11820,12 @@ function fo(a) {
       return "Assenza";
     case "malattia":
       return "Malattia";
+    case "104":
+      return "104";
+    case "congedo":
+      return "Congedo";
+    case "rol":
+      return "ROL";
   }
 }
 function nh(a) {
@@ -11829,10 +11847,12 @@ function nh(a) {
     case "assenza":
     case "malattia":
       return "bg-red-100 text-red-700 border-red-300";
+    default:
+      return "bg-gray-100 text-gray-600 border-gray-300";
   }
 }
 function hasDayBaseShare(entry) {
-  return entry.ticket_eligible || entry.shift_type === "malattia";
+  return entry.ticket_eligible || entry.shift_type === "malattia" || PAID_LEAVE.includes(entry.shift_type);
 }
 function oe(a) {
   return new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(a);
@@ -12160,7 +12180,7 @@ function Pg({ year, month, entries, wishes, dayParts, settings, calculation, onD
         const holiday = mo(date, year);
         const shift = entry && Oh(entry, settings);
         const worked = shift && !["riposo", "ferie", "assenza"].includes(entry.shift_type) && shift.total_hours > 0;
-        const gross = (shift == null ? void 0 : shift.gestori) ? shift.daily_gross + (hasDayBaseShare(shift) ? fixed : 0) : worked || (entry == null ? void 0 : entry.shift_type) === "malattia" ? fixed + shift.daily_gross : 0;
+        const gross = (shift == null ? void 0 : shift.gestori) ? shift.daily_gross + (hasDayBaseShare(shift) ? fixed : 0) : worked || shift && hasDayBaseShare(shift) ? fixed + shift.daily_gross : 0;
         const time = entry && Cg(entry.start_time, entry.end_time);
         const station = (entry == null ? void 0 : entry.work_station) ? String(entry.work_station) : "";
         const color = shiftColor(settings.shift_colors, entry);
@@ -12535,9 +12555,9 @@ function NightHoursWheel({ value, totalHours, onChange }) {
     keepStepOffset: true
   });
 }
-const Ag = ["1B", "1A", "Imbarchi", "TRN", "FMN"], Ig = ["6h", "7h", "8h", "8h_bne", "riposo", "ferie", "festivo", "malattia"], ih = ["6h", "7h", "8h", "8h_bne"];
+const Ag = ["1B", "1A", "Imbarchi", "TRN", "FMN"], PAID_LEAVE = ["104", "congedo", "rol"], Ig = ["6h", "7h", "8h", "8h_bne", "riposo", "ferie", "festivo", "malattia", ...PAID_LEAVE], ih = ["6h", "7h", "8h", "8h_bne"];
 const shiftChoices = (currentTypes) => currentTypes.includes("assenza") ? [...Ig, "assenza"] : Ig;
-const isDayOff = (type) => ["ferie", "assenza", "malattia"].includes(type);
+const isDayOff = (type) => ["ferie", "assenza", "malattia", ...PAID_LEAVE].includes(type);
 function fl(a, r) {
   const [s, o] = a.split(":").map(Number), l = s * 60 + o + r, c = Math.floor(l / 60) % 24, f = l % 60;
   return `${String(c).padStart(2, "0")}:${String(f).padStart(2, "0")}`;
@@ -12572,7 +12592,7 @@ function dayTypeDefaults(type, holiday, settings, start, end, night, auto) {
   };
 }
 function dayDraft(values) {
-  if (values.shift_type === "malattia") return {
+  if (values.shift_type === "malattia" || PAID_LEAVE.includes(values.shift_type)) return {
     ...values,
     start_time: null,
     end_time: null,
@@ -12853,7 +12873,7 @@ function $g({
   }
   const Ws = () => write(() => g(r, draft, a == null ? void 0 : a.id));
   const estimate = Oh({ ...draft, date: r }, s);
-  const paidDay = estimate.gestori ? hasDayBaseShare(estimate) : estimate.shift_type === "malattia" || showWorkedShare && estimate.ticket_eligible;
+  const paidDay = estimate.gestori ? hasDayBaseShare(estimate) : hasDayBaseShare(estimate) && (showWorkedShare || !estimate.ticket_eligible);
   const Rn = paidDay ? o : 0, zt = paidDay ? l : 0, Dt = paidDay ? c : 0;
   const An = estimate.daily_gross + Rn + zt + Dt;
   const payLines = displayedPayLines([
@@ -14875,7 +14895,7 @@ function fixedReminderItems(entries, station, hours, now) {
     for (let count = 0; count < 14; offset += step) {
       if (daily) {
         const tomorrow = byDate.get(localDateKey(atDay(offset + 1, 12)));
-        if (tomorrow && (tomorrow.is_ferie || tomorrow.is_absent || ["riposo", "ferie", "assenza", "malattia"].includes(tomorrow.shift_type) || shiftStation(tomorrow))) continue;
+        if (tomorrow && (tomorrow.is_ferie || tomorrow.is_absent || tomorrow.shift_type === "riposo" || isDayOff(tomorrow.shift_type) || shiftStation(tomorrow))) continue;
       }
       const date = atDay(offset, 16);
       items.push({ id: id + "-" + localDateKey(date), at: date.getTime(), title, text });
@@ -15077,8 +15097,8 @@ async function shareShiftText(entries, wishes, range) {
     const day = Ng[(date.getUTCDay() + 6) % 7] + " " + (sameMonth ? key.slice(-2) : compactDate(key));
     const entry = shifts.get(key), wish = wanted.get(key);
     if (entry) {
-      const type = sharedShiftType(entry), label = sharedShiftLabel(type);
-      if (["assenza", "ferie", "malattia"].includes(type)) rows.push(day + "  " + label);
+      const type = entry.shift_type === "104" ? "assenza" : sharedShiftType(entry), label = sharedShiftLabel(type);
+      if (isDayOff(type)) rows.push(day + "  " + label);
       else {
         const from = shiftTime(entry.start_time), to2 = shiftTime(entry.end_time);
         const detail = [label, Cg(from, to2) || from || to2].filter(Boolean).join(" ");
@@ -15735,7 +15755,7 @@ function calendarImportRows(events, range, settings) {
     const text = calendarSearchText(title);
     const sick = text.includes("malattia");
     if (allDay) {
-      const type = sick ? "malattia" : text.includes("ferie") ? "ferie" : text.includes("riposo") ? "riposo" : /assenza|permesso/.test(text) ? "assenza" : null;
+      const type = sick ? "malattia" : text.includes("ferie") ? "ferie" : text.includes("riposo") ? "riposo" : /\bcongedo\b/.test(text) ? "congedo" : /\brol\b/.test(text) ? "rol" : /\b(legge|permesso|permessi|l\.?) ?104\b|^104$/.test(text) ? "104" : /assenza|permesso/.test(text) ? "assenza" : null;
       for (let day = Math.max(start, window2.start); day < Math.min(end, window2.until); day += CALENDAR_DAY) {
         const date = new Date(day).toISOString().slice(0, 10);
         add({
@@ -16394,7 +16414,7 @@ const SWAP_MATCH = "Compatibile con la tua richiesta";
 const SWAP_LIMIT = 62;
 const FRIEND_PRIVACY = "Gli orari completi vanno sul server solo se hai almeno un amico approvato a cui li mostri.";
 const SWAP_PRIVACY = "I dati restano sul tuo telefono, salvo se attivi il salvataggio online. Se partecipi agli scambi, inviamo il tuo nome e le richieste di scambio. " + FRIEND_PRIVACY;
-const BACKUP_CONSENT = "Una copia di turni, note, assenze (anche ferie e malattia), buste, voci extra e impostazioni viene salvata sul server di TurnoPaga nell'Unione Europea. I dati sono cifrati, ma chi gestisce l'app pu\xF2 aprirli per aiutarti a recuperarli. Puoi spegnere il salvataggio quando vuoi: la copia online viene cancellata subito. Se non usi l'app per due anni la cancelliamo noi.";
+const BACKUP_CONSENT = "Una copia di turni, note, assenze (anche ferie e malattia, 104 e congedi), buste, voci extra e impostazioni viene salvata sul server di TurnoPaga nell'Unione Europea. I dati sono cifrati, ma chi gestisce l'app pu\xF2 aprirli per aiutarti a recuperarli. Puoi spegnere il salvataggio quando vuoi: la copia online viene cancellata subito. Se non usi l'app per due anni la cancelliamo noi.";
 const BACKUP_EMPTY = "Inserisci almeno un turno, poi attiva il salvataggio.";
 const BACKUP_UNAVAILABLE = "Archivio non disponibile o in recupero. Controlla i dati sul telefono.";
 const BACKUP_INVALID = "Risposta del servizio di salvataggio non valida.";
@@ -17039,20 +17059,14 @@ function SwapStatus({ swaps, profile }) {
     children: notice || (profile && !member.colleaguesKnown ? "Elenco non disponibile." : "Aggiornato alle " + swapClock(member.updated))
   });
 }
-function SwapPanel({ swaps, setPanel, openProfile }) {
-  const { member, busy, publishing } = swaps;
-  if (!member) return h.jsxs("section", { className: "tp-card tp-panel tp-flow tp-swap-panel", children: [
-    h.jsx("p", { children: "Per vedere le richieste dei colleghi scegli il reparto e il nome da mostrare." }),
-    h.jsxs("div", { className: "tp-actions", children: [
-      h.jsx("button", { className: "action-button", onClick: () => setPanel("join"), children: "Partecipa" }),
-      h.jsx("button", { className: "tp-secondary", onClick: openProfile, children: "Il tuo profilo" })
-    ] })
-  ] });
-  const identity = SWAP_GROUPS.find((group) => group.id === member.group).label + " \xB7 " + member.name;
-  return h.jsxs("section", { className: "tp-swap-info", children: [
-    h.jsxs("div", { className: "tp-card tp-swap-panel tp-swap-bar", children: [
+function SwapBar({ swaps, profile }) {
+  const { member, busy } = swaps;
+  const label = SWAP_GROUPS.find((group) => group.id === member.group).label;
+  const identity = profile ? member.name + " \xB7 " + label : label + " \xB7 " + member.name;
+  return h.jsxs(h.Fragment, { children: [
+    h.jsxs("div", { className: jg("tp-card tp-swap-panel tp-swap-bar", profile && "tp-swap-bar-profile"), children: [
       h.jsx("strong", { title: identity, children: identity }),
-      !swaps.error && h.jsx(SwapStatus, { swaps }),
+      !swaps.error && h.jsx(SwapStatus, { swaps, profile }),
       h.jsx("button", {
         "aria-label": "Aggiorna",
         title: "Aggiorna",
@@ -17072,7 +17086,20 @@ function SwapPanel({ swaps, setPanel, openProfile }) {
         })
       })
     ] }),
-    swaps.error && h.jsx(SwapStatus, { swaps }),
+    swaps.error && h.jsx(SwapStatus, { swaps, profile })
+  ] });
+}
+function SwapPanel({ swaps, setPanel, openProfile }) {
+  const { member, publishing } = swaps;
+  if (!member) return h.jsxs("section", { className: "tp-card tp-panel tp-flow tp-swap-panel", children: [
+    h.jsx("p", { children: "Per vedere le richieste dei colleghi scegli il reparto e il nome da mostrare." }),
+    h.jsxs("div", { className: "tp-actions", children: [
+      h.jsx("button", { className: "action-button", onClick: () => setPanel("join"), children: "Partecipa" }),
+      h.jsx("button", { className: "tp-secondary", onClick: openProfile, children: "Il tuo profilo" })
+    ] })
+  ] });
+  return h.jsxs("section", { className: "tp-swap-info", children: [
+    h.jsx(SwapBar, { swaps }),
     publishing != null && h.jsx("p", { children: publishing ? "Stai pubblicando " + publishing + (publishing === 1 ? " giorno" : " giorni") : "Per pubblicare uno scambio tocca un giorno: inserisci il turno che cedi e compila \xABTurno che vorrei\xBB." }),
     swaps.limited && h.jsx("p", { children: "Il reparto vede solo le prime " + SWAP_LIMIT + " richieste in ordine di data." })
   ] });
@@ -17460,14 +17487,7 @@ function ProfilePanel({ swaps, online, panel, setPanel, back }) {
       h.jsx("button", { className: "tp-secondary", onClick: back, children: "Indietro" }),
       h.jsx("h2", { className: "tp-section-title", children: "Il tuo profilo" })
     ] }),
-    h.jsx("div", { className: "tp-card tp-panel tp-flow", children: member ? h.jsxs(h.Fragment, { children: [
-      h.jsx("strong", { children: member.name }),
-      h.jsx("p", { children: SWAP_GROUPS.find((group) => group.id === member.group).label }),
-      h.jsxs("div", { className: "tp-actions", children: [
-        h.jsx("button", { className: "tp-secondary", disabled: !!busy, onClick: swaps.refresh, children: "Aggiorna" }),
-        h.jsx(SwapStatus, { swaps, profile: true })
-      ] })
-    ] }) : h.jsxs("div", { className: "tp-actions", children: [
+    member ? h.jsx("div", { className: "tp-swap-info", children: h.jsx(SwapBar, { swaps, profile: true }) }) : h.jsx("div", { className: "tp-card tp-panel tp-flow", children: h.jsxs("div", { className: "tp-actions", children: [
       h.jsx("button", { className: "action-button", onClick: () => setPanel("join"), children: "Partecipa" }),
       h.jsx("button", { className: "tp-secondary", onClick: () => setPanel("restore"), children: "Ho gi\xE0 un codice" })
     ] }) }),
@@ -17496,6 +17516,8 @@ function ProfilePanel({ swaps, online, panel, setPanel, back }) {
     (member == null ? void 0 : member.manage) && h.jsxs("section", { className: "tp-card tp-panel tp-flow", "aria-label": "Gestione profili", children: [
       h.jsx("h3", { className: "tp-section-title", children: "Gestione profili" }),
       h.jsx("p", { className: "tp-muted", children: "Sei amministratore: puoi eliminare i profili finti o doppi." }),
+      // shortcut: +1 è l'unico amministratore, che il server toglie dall'elenco; con più amministratori serve il totale dal server.
+      h.jsx("strong", { children: "Utenti iscritti: " + (member.manage.length + 1) }),
       h.jsx("button", { className: "tp-secondary", onClick: () => setPanel("manage"), children: "Gestisci profili" }),
       panel === "manage" && h.jsx(ManageDialog, { swaps, close: () => setPanel(null) })
     ] }),
@@ -17588,7 +17610,7 @@ function sectionIcon(id) {
   if (id === "home") return h.jsx(HomeIcon, {});
   return Ih[id].icon;
 }
-const shiftShortLabel = (type) => ({ riposo: "Rip", assenza: "Ass", ferie: "Fer", festivo: "Fest", malattia: "Mal" })[type];
+const shiftShortLabel = (type) => ({ riposo: "Rip", assenza: "Ass", ferie: "Fer", festivo: "Fest", malattia: "Mal", congedo: "Cong" })[type];
 const DAY_PART_LABELS = {
   mattina: ["Mattina", "Matt."],
   centrale: ["Centrale", "Centr."],
@@ -18278,6 +18300,7 @@ const HELP_SECTIONS = [
   ]],
   ["Turni", "Orari, colori e calendario", [
     "In \xABTurni\xBB tocca un giorno. In Turno attuale scegli il tipo di turno, regola gli orari e tocca \xABSalva\xBB.",
+    "104 e ROL valgono come giorno pagato base, senza indennit\xE0. Il congedo vale come un giorno di ferie, ma non lo scala.",
     "Per pi\xF9 giorni tocca \xABCompila veloce\xBB, scegli un tipo di turno, tocca le date e premi \xABFine\xBB.",
     "Per cambiare colore apri \xABImpostazioni\xBB, poi \xABImpostazioni app\xBB. In Colori dei turni tocca la voce da modificare e scegli un colore.",
     "Per caricare un file .ics torna in \xABTurni\xBB, tocca \xABImporta turni\xBB e seleziona il file e il periodo. Tocca \xABMostra anteprima\xBB, controlla le date e conferma l\u2019importazione.",
