@@ -11091,7 +11091,7 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
   };
 }
 const CONTACT_EMAIL = "TurnoPaga@gmail.com";
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.5.0";
 const SWAP_API = window.__SWAP_API || "https://turnopaga-scambi.pages.dev";
 const SWAP_GROUPS = [{ id: "mxp-sicurezza", label: "Malpensa - Sicurezza" }];
 const SWAP_STORE = "turnopaga-swaps";
@@ -16455,6 +16455,10 @@ function swapPeople(rows, favorites = false, reported = false) {
   }
   return [...people.values()];
 }
+function swapManage(rows) {
+  if (!Array.isArray(rows)) return void 0;
+  return rows.filter((row) => swapIdentifier(row == null ? void 0 : row.person) && typeof row.name === "string" && row.name.trim() && Number.isFinite(row.joined) && Number.isFinite(row.seen)).map(({ person, name, joined, seen, saved }) => ({ person, name: name.trim(), joined, seen, saved: saved === true }));
+}
 function validSchedule(data) {
   const invalid = "Orari ricevuti non validi.";
   if (!validSwapName(data == null ? void 0 : data.name)) throw new Error(invalid);
@@ -16506,6 +16510,7 @@ function readSwaps() {
         favorites: swapPeople(saved.favorites, true),
         colleagues: swapPeople(saved.colleagues),
         reported: swapPeople(saved.reported, false, true),
+        manage: swapManage(saved.manage),
         colleaguesKnown: Array.isArray(saved.colleagues) && saved.colleaguesKnown === true,
         updated: Number.isFinite(updated) ? updated : null
       };
@@ -16566,6 +16571,7 @@ async function swapPost(key, action, body, controller) {
       swaps: validSwaps(data == null ? void 0 : data.swaps),
       colleagues: swapPeople(data.colleagues),
       reported: swapPeople(data.reported, false, true),
+      manage: swapManage(data.manage),
       colleaguesKnown: Array.isArray(data.colleagues)
     };
     if ((data == null ? void 0 : data.ok) !== true) throw new Error("Operazione non confermata dal servizio scambi.");
@@ -16845,6 +16851,10 @@ function useSwaps(tab, entries, wishes, ready, today) {
       if (confirm("Segnalare e nascondere " + peer.name + "? Non vedrai pi\xF9 le sue richieste e l\u2019amicizia verr\xE0 tolta."))
         return request("report", peer.person);
     },
+    expel: (peer) => {
+      if (confirm("Eliminare per sempre il profilo di " + peer.name + ", " + manageDates(peer) + "? Verranno cancellati richieste, orari e amicizie" + (peer.saved ? ", e anche la sua copia online dei dati" : "") + ". Non si pu\xF2 annullare."))
+        request("expel", peer.person);
+    },
     unreport: (peer) => {
       if (confirm("Annullare la segnalazione di " + peer.name + "? Il profilo torner\xE0 visibile."))
         request("unreport", peer.person);
@@ -17110,6 +17120,30 @@ function ColleaguePicker({ swaps, close, reporting = false }) {
       ] }, JSON.stringify(colleague.person))) }) : h.jsx("p", { className: "tp-muted", children: "Nessun collega trovato." })
     ]
   }) });
+}
+function manageDates({ joined, seen }) {
+  const time = (value) => new Date(value).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return "iscritto " + time(joined) + ", ultimo accesso " + time(seen);
+}
+function ManageDialog({ swaps, close }) {
+  const [query, setQuery] = V.useState("");
+  const people = swaps.member.manage.filter(({ name }) => name.toLowerCase().includes(query.trim().toLowerCase()));
+  return h.jsx(PanelDialog, { title: "Gestione profili", close, children: h.jsxs("div", { className: "tp-flow", children: [
+    h.jsxs("label", { children: ["Cerca per nome", h.jsx("input", {
+      className: "tp-input",
+      type: "search",
+      value: query,
+      onChange: (event) => setQuery(event.target.value)
+    })] }),
+    swaps.error && h.jsx("p", { className: "tp-form-error", role: "alert", children: swaps.error }),
+    people.length ? h.jsx("ul", { children: people.map((peer) => h.jsxs("li", { className: "tp-colleague tp-report-row", children: [
+      h.jsxs("div", { children: [
+        h.jsx("strong", { children: peer.name }),
+        h.jsx("p", { className: "tp-muted", children: manageDates(peer) + (peer.saved ? ", con copia online" : "") })
+      ] }),
+      h.jsx("button", { className: "tp-secondary", disabled: !!swaps.busy, onClick: () => swaps.expel(peer), children: "Elimina" })
+    ] }, JSON.stringify(peer.person))) }) : h.jsx("p", { className: "tp-muted", children: "Nessun profilo trovato." })
+  ] }) });
 }
 function ScheduleMonth({ shifts }) {
   const [{ year, month }, setMonth] = V.useState(() => {
@@ -17458,6 +17492,12 @@ function ProfilePanel({ swaps, online, panel, setPanel, back }) {
         children: "Segnala un profilo"
       }),
       panel === "report" && h.jsx(ColleaguePicker, { swaps, reporting: true, close: () => setPanel(null) })
+    ] }),
+    (member == null ? void 0 : member.manage) && h.jsxs("section", { className: "tp-card tp-panel tp-flow", "aria-label": "Gestione profili", children: [
+      h.jsx("h3", { className: "tp-section-title", children: "Gestione profili" }),
+      h.jsx("p", { className: "tp-muted", children: "Sei amministratore: puoi eliminare i profili finti o doppi." }),
+      h.jsx("button", { className: "tp-secondary", onClick: () => setPanel("manage"), children: "Gestisci profili" }),
+      panel === "manage" && h.jsx(ManageDialog, { swaps, close: () => setPanel(null) })
     ] }),
     member && h.jsx(FriendSchedule, { member, panel, setPanel }),
     member && h.jsx("button", {
@@ -18372,7 +18412,7 @@ function Ug() {
   const swapState = useSwaps(tab, entries, wishes, wishesReady && !entriesLoading, localDateKey(today));
   V.useEffect(() => {
     var _a2;
-    if ((panel === "colleagues" || panel === "report" || panel === "online") && !swapState.member) setPanel(null);
+    if ((panel === "colleagues" || panel === "report" || panel === "online" || panel === "manage") && !swapState.member) setPanel(null);
     if ((panel == null ? void 0 : panel.person) !== void 0 && !((_a2 = swapState.member) == null ? void 0 : _a2.colleagues.some((peer) => peer.person === panel.person && peer.friend === "yes")))
       setPanel(null);
   }, [panel, swapState.member]);
