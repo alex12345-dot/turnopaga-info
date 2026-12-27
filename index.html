@@ -748,8 +748,21 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   .tp-cell-time > span:first-child::after {content: "–"}
   .tp-cell-time .tp-time-separator {display: none}
 }
-.tp-calendar .tp-swap-day {align-items: center; min-height: 72px; gap: 4px; padding-inline: 1px; font-size: .75rem; text-align: center}
+.tp-calendar .tp-swap-day {align-items: center; min-height: 72px; gap: 4px; padding-left: 1px; padding-right: 1px; font-size: .75rem; text-align: center}
 .tp-swap-day .tp-day-heading {justify-content: center}
+.tp-swap-total {grid-column: 1 / -1; padding: 4px; font-size: .8125rem; font-weight: 600}
+.tp-swap-count, .tp-swap-message {width: 100%; line-height: 1.2; overflow-wrap: break-word; word-break: break-word}
+.tp-swap-count {font-size: .92em}
+.tp-calendar .tp-swap-day.tp-swap-compatible {background: #b91c1c; border-color: #b91c1c; color: #fff; box-shadow: none}
+.tp-calendar .tp-swap-compatible.calendar-today {outline: 1px solid #fff; outline-offset: -2px}
+.tp-swap-message {margin: auto 0; font-weight: 700; hyphens: manual}
+.tp-swap-info {min-width: 0; font-size: .75rem; overflow-wrap: break-word; word-break: break-word}
+.tp-swap-info > p {margin: 4px 4px 0}
+.tp-swap-bar {display: flex; align-items: center; padding: 2px 2px 2px 10px}
+.tp-swap-bar strong {flex: 1; min-width: 0; margin-right: 6px; display: -webkit-box; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; overflow: hidden; font-size: .8125rem; line-height: 1.25; font-weight: 600}
+.tp-swap-bar p {flex: none; white-space: nowrap; font-size: .6875rem}
+.tp-swap-bar button {display: grid; place-items: center; flex: none; width: 44px; height: 44px; color: var(--tp-accent)}
 .tp-swap-panel, .tp-swap-list {overflow-wrap: break-word; word-break: break-word}
 .tp-swap-panel .tp-actions > button {flex: 1 1 auto}
 .tp-swap-consent {display: flex; align-items: center; min-height: 44px}
@@ -761,6 +774,21 @@ body {background: var(--tp-bg); color: var(--tp-text)}
 .tp-favorites .tp-dialog-head h2, .tp-profile .tp-dialog-head h2 {min-width: 0}
 .tp-favorites .tp-dialog-head button, .tp-profile .tp-dialog-head button {flex: none}
 .tp-colleague {display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 8px; padding: 4px 0}
+.tp-report-row {grid-template-columns: minmax(0, 1fr) auto}
+.tp-friend-name {display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 6px}
+.tp-friend-name strong {min-width: 0; margin-right: 8px}
+.tp-share-switch {display: inline-flex; align-items: center; justify-self: start; grid-column: 1 / -1;
+  min-height: 44px; font-size: .8125rem; color: var(--tp-text); text-align: left}
+.tp-share-switch::before {content: ""; flex: none; width: 36px; height: 20px; margin-right: 8px; border-radius: 12px;
+  background: radial-gradient(circle at 10px 50%, #fff 7px, transparent 8px) #64748b}
+.tp-share-switch[aria-checked=true]::before {background: radial-gradient(circle at 26px 50%, #fff 7px, transparent 8px) #047857}
+.tp-share-switch:disabled {opacity: .65}
+.tp-favorite-friend {grid-template-columns: minmax(0, 1fr) minmax(0, 40%) 44px}
+.tp-favorite-friend .tp-share-switch {grid-column: 2; grid-row: 1; min-width: 0}
+.tp-favorite-friend .tp-star {grid-column: 3; grid-row: 1}
+@media (min-width: 480px) {
+  .tp-favorite-friend {grid-template-columns: minmax(0, 1fr) auto 44px}
+}
 .tp-colleague + .tp-colleague, .tp-schedule-list li + li {border-top: 1px solid var(--tp-border)}
 .tp-colleague-open {text-align: left; min-height: 48px; color: var(--tp-text)}
 .tp-colleague-open span {display: block; color: var(--tp-accent); font-size: .875rem}
@@ -784,10 +812,10 @@ body {background: var(--tp-bg); color: var(--tp-text)}
   .tp-schedule-grid {font-size: 3.4vw}
   .tp-schedule-grid .tp-shift-chip {font-size: 3.2vw}
 }
-.tp-swap-day .tp-swap-match {box-shadow: inset 0 0 0 2px var(--tp-accent)}
 .tp-swap-day .tp-shift-chip {white-space: normal; overflow-wrap: break-word; word-break: break-word}
 @media (max-width: 639px) {
-  .tp-calendar .tp-swap-day {min-height: 60px; padding-inline: 0; font-size: 2.55vw; font-size: min(2.55vw, .75rem)}
+  .tp-calendar .tp-swap-day {min-height: 60px; padding: 4px 0; font-size: 2.55vw; font-size: min(2.55vw, .75rem)}
+  .tp-swap-count {font-size: 1em}
   .tp-swap-day .tp-shift-chip {padding: 3px 2px; font-size: 2.8vw; font-size: min(2.8vw, .6875rem)}
 }
 @media (prefers-color-scheme: dark) {
@@ -11062,8 +11090,8 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
     extra_month_base: section === "handlers" ? baseWithSteps : 0
   };
 }
-const CONTACT_EMAIL = "";
-const APP_VERSION = "1.3.2";
+const CONTACT_EMAIL = "TurnoPaga@gmail.com";
+const APP_VERSION = "1.4.0";
 const SWAP_API = window.__SWAP_API || "https://turnopaga-scambi.pages.dev";
 const SWAP_GROUPS = [{ id: "mxp-sicurezza", label: "Malpensa - Sicurezza" }];
 const SWAP_STORE = "turnopaga-swaps";
@@ -12054,11 +12082,26 @@ function calendarCells(year, month) {
   });
 }
 function Pg({ year, month, entries, wishes, dayParts, settings, calculation, onDayClick, onMonthSwipe, todayKey, swaps = false }) {
+  var _a;
   const touchStart = V.useRef(null);
   const count = lo(year, month);
   const byDate = new Map(entries.map((entry) => [entry.date, entry]));
   const fixed = (calculation.fixed_monthly_total + calculation.seniority_total + calculation.extra_items_total) / count;
   const irpefExempt = calculation.fixed_monthly_total / count;
+  const cells = calendarCells(year, month);
+  const offers = /* @__PURE__ */ new Map();
+  let total = 0, compatibleDays = 0;
+  if (swaps) for (const number of cells) {
+    if (!number) continue;
+    const date = vg(year, month, number);
+    const rows = (_a = swaps.byDate.get(date)) != null ? _a : [];
+    const groups = swapGroups(rows, wishes.get(date), byDate.get(date), settings.shift_colors);
+    const proposals = rows.filter((row) => !row.mine).length;
+    const match = groups.some((group) => group.match);
+    total += proposals;
+    if (match) compatibleDays++;
+    offers.set(date, { groups, match, proposals });
+  }
   return h.jsxs("div", {
     className: "tp-card tp-calendar tp-calendar-grid",
     onTouchStart: (event) => {
@@ -12080,27 +12123,36 @@ function Pg({ year, month, entries, wishes, dayParts, settings, calculation, onD
       onMonthSwipe(dx < 0 ? 1 : -1);
     },
     children: [
+      total > 0 && h.jsx("p", { className: "tp-swap-total", children: total + (total === 1 ? " proposta" : " proposte") + " dei colleghi in questo mese" + (compatibleDays ? " \xB7 " + compatibleDays + (compatibleDays === 1 ? " giorno compatibile" : " giorni compatibili") : "") }),
       Ng.map((label) => h.jsx("span", { className: "tp-weekday", children: label }, label)),
-      calendarCells(year, month).map((number, index) => {
-        var _a, _b, _c;
+      cells.map((number, index) => {
+        var _a2, _b, _c;
         if (!number) return h.jsx("div", { "aria-hidden": true }, "empty-" + index);
         const date = vg(year, month, number);
         const today = date === todayKey;
-        const entry = (_a = byDate.get(date)) != null ? _a : null;
+        const entry = (_a2 = byDate.get(date)) != null ? _a2 : null;
         if (swaps) {
-          const groups = swapGroups(swaps.byDate.get(date), wishes.get(date), entry, settings.shift_colors);
+          const { groups, match, proposals } = offers.get(date);
+          const label = proposals + (proposals === 1 ? " proposta" : " proposte");
           return h.jsxs("button", {
-            className: jg("calendar-day tp-swap-day", today && "calendar-today", mo(date, year) && "tp-weekend"),
+            className: jg(
+              "calendar-day tp-swap-day",
+              today && "calendar-today",
+              mo(date, year) && "tp-weekend",
+              match && "tp-swap-compatible"
+            ),
+            "aria-label": match ? Ah(date) + ", " + label + ", Proposta compatibile" : void 0,
             onClick: () => onDayClick(date, entry),
             "aria-current": today ? "date" : void 0,
             "data-date": date,
             children: [
               h.jsx("span", { className: "tp-day-heading", children: number }),
-              !groups.length ? swaps.notice ? h.jsx("span", { className: "tp-muted", "aria-label": swaps.notice, children: "\u2026" }) : h.jsxs("span", { className: "tp-muted", children: [
+              proposals > 0 && h.jsx("span", { className: "tp-swap-count", children: label }),
+              match ? h.jsx("span", { className: "tp-swap-message", children: "Proposta compa\xADtibile" }) : !groups.length ? swaps.notice ? h.jsx("span", { className: "tp-muted", "aria-label": swaps.notice, children: "\u2026" }) : h.jsxs("span", { className: "tp-muted", children: [
                 "Nessuno",
                 h.jsx("span", { className: "tp-label-full", children: " scambio" })
-              ] }) : groups.slice(0, 3).map((group) => h.jsx(ShiftChip, group, group.slot)),
-              groups.length > 3 && h.jsx("span", { children: "+" + (groups.length - 3) })
+              ] }) : groups.slice(0, 2).map((group) => h.jsx(ShiftChip, group, group.slot)),
+              !match && groups.length > 2 && h.jsx("span", { children: "+" + (groups.length - 2) })
             ]
           }, date);
         }
@@ -15048,7 +15100,8 @@ async function shareShiftText(entries, wishes, range) {
     ...rows,
     "",
     "Creato con TurnoPaga \u2014 di " + APP_AUTHORS,
-    "Scarica TurnoPaga: https://play.google.com/store/apps/details?id=com.turnopaga.app"
+    "Scarica TurnoPaga per Android: https://play.google.com/store/apps/details?id=com.turnopaga.app",
+    "Usala dal browser, anche su iPhone: https://turnopaga.altervista.org/app/"
   ].join("\n");
   const bridge = window.AndroidBridge;
   try {
@@ -16339,14 +16392,14 @@ const SWAP_OFFLINE = "Senza rete: richieste dei colleghi non aggiornate.";
 const SWAP_STORAGE_ERROR = "Impossibile salvare gli scambi sul telefono.";
 const SWAP_MATCH = "Compatibile con la tua richiesta";
 const SWAP_LIMIT = 62;
-const FRIEND_PRIVACY = "Gli orari completi vanno sul server solo se hai amici approvati e solo loro possono vederli.";
+const FRIEND_PRIVACY = "Gli orari completi vanno sul server solo se hai almeno un amico approvato a cui li mostri.";
 const SWAP_PRIVACY = "I dati restano sul tuo telefono, salvo se attivi il salvataggio online. Se partecipi agli scambi, inviamo il tuo nome e le richieste di scambio. " + FRIEND_PRIVACY;
 const BACKUP_CONSENT = "Una copia di turni, note, assenze (anche ferie e malattia), buste, voci extra e impostazioni viene salvata sul server di TurnoPaga nell'Unione Europea. I dati sono cifrati, ma chi gestisce l'app pu\xF2 aprirli per aiutarti a recuperarli. Puoi spegnere il salvataggio quando vuoi: la copia online viene cancellata subito. Se non usi l'app per due anni la cancelliamo noi.";
 const BACKUP_EMPTY = "Inserisci almeno un turno, poi attiva il salvataggio.";
 const BACKUP_UNAVAILABLE = "Archivio non disponibile o in recupero. Controlla i dati sul telefono.";
 const BACKUP_INVALID = "Risposta del servizio di salvataggio non valida.";
 const CODE_NOT_FOUND = "Codice non trovato. Controlla le 16 lettere e cifre.";
-const FRIEND_CONSENT = "Diventando amici vi vedrete a vicenda data e orario dei turni in cui lavorate. Malattia, ferie, assenze, note, postazioni e paga non vengono mai inviate.";
+const FRIEND_CONSENT = "Diventando amici vi vedrete a vicenda data e orario dei turni in cui lavorate. Malattia, ferie, assenze, note, postazioni e paga non vengono mai inviate. Dal profilo puoi nascondere i tuoi orari a un singolo amico quando vuoi.";
 const SCHEDULE_LIMIT = 400;
 const FAVORITE_LIMIT = 100;
 function swapShift(entry) {
@@ -16388,12 +16441,15 @@ function swapIdentifier(id) {
 function swapTime(value) {
   return value === null || typeof value === "string" && value.length === 5 && !!shiftTime(value);
 }
-function swapPeople(rows, favorites = false) {
+function swapPeople(rows, favorites = false, reported = false) {
   const people = /* @__PURE__ */ new Map();
   if (Array.isArray(rows)) for (const row of rows) {
     if (!swapIdentifier(row == null ? void 0 : row.person) || !validSwapName(row.name)) continue;
     const item = { person: row.person, name: row.name.trim() };
-    if (!favorites) item.friend = ["sent", "received", "yes"].includes(row.friend) ? row.friend : "no";
+    if (!favorites && !reported) {
+      item.friend = ["sent", "received", "yes"].includes(row.friend) ? row.friend : "no";
+      item.share = row.share !== false;
+    }
     people.set(item.person, item);
     if (favorites && people.size === FAVORITE_LIMIT) break;
   }
@@ -16449,6 +16505,7 @@ function readSwaps() {
         ...online && { backup: { code: backup.code, saved_at: backup.saved_at, digest: backup.digest } },
         favorites: swapPeople(saved.favorites, true),
         colleagues: swapPeople(saved.colleagues),
+        reported: swapPeople(saved.reported, false, true),
         colleaguesKnown: Array.isArray(saved.colleagues) && saved.colleaguesKnown === true,
         updated: Number.isFinite(updated) ? updated : null
       };
@@ -16490,7 +16547,11 @@ async function swapPost(key, action, body, controller) {
       return await response.json();
     }
     if (action === "schedule") {
-      if (response.status === 403) throw new Error("Solo gli amici approvati possono vedere gli orari.");
+      if (response.status === 403) {
+        const data2 = await response.json().catch(() => null);
+        const message = typeof (data2 == null ? void 0 : data2.error) === "string" && data2.error.trim();
+        throw new Error(message || "Solo gli amici approvati possono vedere gli orari.");
+      }
       if (response.status === 404) throw new Error("Non partecipa pi\xF9.");
       if (response.status !== 200) throw new Error("Impossibile caricare gli orari.");
       return validSchedule(await response.json());
@@ -16504,6 +16565,7 @@ async function swapPost(key, action, body, controller) {
     if (action === "sync") return {
       swaps: validSwaps(data == null ? void 0 : data.swaps),
       colleagues: swapPeople(data.colleagues),
+      reported: swapPeople(data.reported, false, true),
       colleaguesKnown: Array.isArray(data.colleagues)
     };
     if ((data == null ? void 0 : data.ok) !== true) throw new Error("Operazione non confermata dal servizio scambi.");
@@ -16525,8 +16587,8 @@ async function swapPost(key, action, body, controller) {
 function swapClock(time) {
   return new Date(time).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
 }
-function hasFriends(member, except) {
-  return !!(member == null ? void 0 : member.colleagues.some((peer) => peer.friend === "yes" && peer.person !== except));
+function hasFriends(member) {
+  return !!(member == null ? void 0 : member.colleagues.some((peer) => peer.friend === "yes" && peer.share !== false));
 }
 function useSwaps(tab, entries, wishes, ready, today) {
   const [member, setMember] = V.useState(readSwaps);
@@ -16548,8 +16610,8 @@ function useSwaps(tab, entries, wishes, ready, today) {
   }) : null, [items, member == null ? void 0 : member.name, member == null ? void 0 : member.group, friends, entries, today]);
   const latest = V.useRef(null);
   V.useLayoutEffect(() => {
-    latest.current = { body, friends };
-  }, [body, friends]);
+    latest.current = { body, friends, entries, today };
+  }, [body, friends, entries, today]);
   const limited = V.useMemo(
     () => key && [...wishes.keys()].filter((date) => date >= today).length > SWAP_LIMIT,
     [key, wishes, today]
@@ -16598,7 +16660,7 @@ function useSwaps(tab, entries, wishes, ready, today) {
     (_a = active.current) == null ? void 0 : _a.controller.abort();
     active.current = null;
   }
-  async function request(action = "sync", person, friendship) {
+  async function request(action = "sync", person, value) {
     if (!key || action === "sync" && !latest.current.body || active.current && active.current.action !== "sync") return;
     cancel();
     const current = { controller: new AbortController(), action };
@@ -16607,30 +16669,48 @@ function useSwaps(tab, entries, wishes, ready, today) {
     setError("");
     try {
       if (navigator.onLine === false) throw new Error(SWAP_OFFLINE);
-      if (action === "friend") {
-        await swapPost(key, action, JSON.stringify({ person, action: friendship }), current.controller);
+      let before;
+      if (action !== "sync" && action !== "leave") {
+        const change = action === "friend" ? { person, action: value } : action === "share" ? { person, on: value } : { person };
+        await swapPost(key, action, JSON.stringify(change), current.controller);
         if (active.current !== current) return;
+        if (action === "share" || action === "report" || value === "remove") {
+          const saved2 = readSwaps();
+          if ((saved2 == null ? void 0 : saved2.key) !== key) return;
+          const peer = saved2.colleagues.find((row) => row.person === person);
+          if (peer) {
+            if (action === "share") peer.share = value;
+            else if (action === "report") {
+              saved2.colleagues = saved2.colleagues.filter((row) => row !== peer);
+              saved2.swaps = saved2.swaps.filter((row) => row.person !== person);
+              saved2.reported.push({ person, name: peer.name });
+            } else peer.friend = "no";
+            storeSwaps(saved2);
+            setMember(saved2);
+          }
+        }
         action = "sync";
       }
-      let payload = action === "sync" ? latest.current.body : JSON.stringify(person === void 0 ? {} : { person });
+      let payload = "{}";
       if (action === "sync") {
-        const saved2 = readSwaps();
-        if ((saved2 == null ? void 0 : saved2.key) !== key) return;
-        if (hasFriends(saved2) !== latest.current.friends) {
-          setMember(saved2);
-          return;
+        before = readSwaps();
+        const currentData = latest.current;
+        if ((before == null ? void 0 : before.key) !== key || !currentData.body) return;
+        payload = currentData.body;
+        const visible = hasFriends(before);
+        if (visible !== currentData.friends) {
+          setMember(before);
+          payload = JSON.stringify({
+            ...JSON.parse(payload),
+            shifts: visible ? swapSchedule(currentData.entries, currentData.today) : null
+          });
         }
-        if (friendship === "remove" && !hasFriends(saved2, person))
-          payload = JSON.stringify({ ...JSON.parse(payload), shifts: null });
         lastBody.current = payload;
       }
       const result = await swapPost(key, action, payload, current.controller);
       const saved = readSwaps();
       if (active.current !== current || (saved == null ? void 0 : saved.key) !== key) return;
-      if (action === "report") {
-        active.current = null;
-        return request();
-      }
+      if (before && (JSON.stringify(before.colleagues) !== JSON.stringify(saved.colleagues) || JSON.stringify(before.reported) !== JSON.stringify(saved.reported))) return;
       const next = action === "leave" ? null : { ...saved, ...result, updated: Date.now() };
       if (next) {
         const names = new Map(next.colleagues.map(({ person: person2, name }) => [person2, name]));
@@ -16641,6 +16721,7 @@ function useSwaps(tab, entries, wishes, ready, today) {
       }
       storeSwaps(next);
       setMember(next);
+      return true;
     } catch (failure) {
       if (active.current === current) setError(failure.message);
     } finally {
@@ -16759,8 +16840,14 @@ function useSwaps(tab, entries, wishes, ready, today) {
       if (confirm("Uscire dagli scambi e cancellare dal server il tuo nome, le tue richieste e i tuoi orari?" + warning))
         request("leave");
     },
-    report: (row) => {
-      if (confirm("Segnalare e nascondere " + row.name + "?")) request("report", row.person);
+    share: (peer) => request("share", peer.person, !peer.share),
+    report: (peer) => {
+      if (confirm("Segnalare e nascondere " + peer.name + "? Non vedrai pi\xF9 le sue richieste e l\u2019amicizia verr\xE0 tolta."))
+        return request("report", peer.person);
+    },
+    unreport: (peer) => {
+      if (confirm("Annullare la segnalazione di " + peer.name + "? Il profilo torner\xE0 visibile."))
+        request("unreport", peer.person);
     }
   };
 }
@@ -16944,26 +17031,40 @@ function SwapStatus({ swaps, profile }) {
 }
 function SwapPanel({ swaps, setPanel, openProfile }) {
   const { member, busy, publishing } = swaps;
-  return h.jsxs("section", { className: "tp-card tp-panel tp-flow tp-swap-panel", children: [
-    member ? h.jsx("strong", { children: SWAP_GROUPS.find((group) => group.id === member.group).label + " \xB7 " + member.name }) : h.jsx("p", { children: "Per vedere le richieste dei colleghi scegli il reparto e il nome da mostrare." }),
-    member && h.jsx(SwapStatus, { swaps }),
-    member && publishing != null && h.jsx("p", { children: publishing ? "Stai pubblicando " + publishing + (publishing === 1 ? " giorno" : " giorni") : "Per pubblicare uno scambio tocca un giorno: inserisci il turno che cedi e compila \xABTurno che vorrei\xBB." }),
-    swaps.limited && h.jsx("p", { children: "Il reparto vede solo le prime " + SWAP_LIMIT + " richieste in ordine di data." }),
+  if (!member) return h.jsxs("section", { className: "tp-card tp-panel tp-flow tp-swap-panel", children: [
+    h.jsx("p", { children: "Per vedere le richieste dei colleghi scegli il reparto e il nome da mostrare." }),
     h.jsxs("div", { className: "tp-actions", children: [
-      member ? h.jsx("button", {
-        className: "action-button",
+      h.jsx("button", { className: "action-button", onClick: () => setPanel("join"), children: "Partecipa" }),
+      h.jsx("button", { className: "tp-secondary", onClick: openProfile, children: "Il tuo profilo" })
+    ] })
+  ] });
+  const identity = SWAP_GROUPS.find((group) => group.id === member.group).label + " \xB7 " + member.name;
+  return h.jsxs("section", { className: "tp-swap-info", children: [
+    h.jsxs("div", { className: "tp-card tp-swap-panel tp-swap-bar", children: [
+      h.jsx("strong", { title: identity, children: identity }),
+      !swaps.error && h.jsx(SwapStatus, { swaps }),
+      h.jsx("button", {
+        "aria-label": "Aggiorna",
+        title: "Aggiorna",
         disabled: !!busy && busy !== "sync",
         onClick: swaps.refresh,
-        children: "Aggiorna"
-      }) : h.jsx("button", { className: "action-button", onClick: () => setPanel("join"), children: "Partecipa" }),
-      h.jsx("button", { className: "tp-secondary", onClick: openProfile, children: "Il tuo profilo" }),
-      member && h.jsx("button", {
-        className: "tp-secondary",
-        disabled: !!busy && busy !== "sync",
-        onClick: swaps.leave,
-        children: "Esci dagli scambi"
+        children: h.jsx("svg", {
+          width: 20,
+          height: 20,
+          viewBox: "0 0 24 24",
+          "aria-hidden": true,
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: 2,
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          children: h.jsx("path", { d: "M21 4v6h-6M21 10a9 9 0 1 0-1 7" })
+        })
       })
-    ] })
+    ] }),
+    swaps.error && h.jsx(SwapStatus, { swaps }),
+    publishing != null && h.jsx("p", { children: publishing ? "Stai pubblicando " + publishing + (publishing === 1 ? " giorno" : " giorni") : "Per pubblicare uno scambio tocca un giorno: inserisci il turno che cedi e compila \xABTurno che vorrei\xBB." }),
+    swaps.limited && h.jsx("p", { children: "Il reparto vede solo le prime " + SWAP_LIMIT + " richieste in ordine di data." })
   ] });
 }
 function FavoriteStar({ swaps, colleague }) {
@@ -16983,10 +17084,10 @@ function FavoriteStar({ swaps, colleague }) {
 function compareColleagues(a, b) {
   return a.name.localeCompare(b.name, "it", { sensitivity: "base" });
 }
-function ColleaguePicker({ swaps, close }) {
+function ColleaguePicker({ swaps, close, reporting = false }) {
   const [query, setQuery] = V.useState("");
   const matches = swaps.member.colleagues.filter(({ name }) => name.toLowerCase().includes(query.trim().toLowerCase())).sort(compareColleagues);
-  return h.jsx(PanelDialog, { title: "Aggiungi collega", close, children: h.jsxs("div", {
+  return h.jsx(PanelDialog, { title: reporting ? "Segnala un profilo" : "Aggiungi collega", close, children: h.jsxs("div", {
     className: "tp-flow",
     children: [
       h.jsxs("label", { children: ["Cerca per nome", h.jsx("input", {
@@ -16996,9 +17097,16 @@ function ColleaguePicker({ swaps, close }) {
         onChange: (event) => setQuery(event.target.value)
       })] }),
       swaps.error && h.jsx("p", { className: "tp-form-error", role: "alert", children: swaps.error }),
-      matches.length ? h.jsx("ul", { children: matches.map((colleague) => h.jsxs("li", { className: "tp-colleague", children: [
+      matches.length ? h.jsx("ul", { children: matches.map((colleague) => h.jsxs("li", { className: jg("tp-colleague", reporting && "tp-report-row"), children: [
         h.jsx("strong", { children: colleague.name }),
-        h.jsx(FavoriteStar, { swaps, colleague })
+        reporting ? h.jsx("button", {
+          className: "tp-secondary",
+          disabled: !!swaps.busy,
+          children: "Segnala",
+          onClick: async () => {
+            if (await swaps.report(colleague)) close();
+          }
+        }) : h.jsx(FavoriteStar, { swaps, colleague })
       ] }, JSON.stringify(colleague.person))) }) : h.jsx("p", { className: "tp-muted", children: "Nessun collega trovato." })
     ]
   }) });
@@ -17082,6 +17190,19 @@ function FriendSchedule({ member, panel, setPanel }) {
     close: () => setPanel(null)
   }, JSON.stringify(peer.person)) : null;
 }
+function ShareSwitch({ swaps, peer }) {
+  const label = peer.share ? "Vede i miei orari" : "Non vede i miei orari";
+  return h.jsx("button", {
+    type: "button",
+    className: "tp-share-switch",
+    role: "switch",
+    "aria-label": peer.name + " \xB7 " + label,
+    "aria-checked": peer.share,
+    disabled: !!swaps.busy,
+    onClick: () => swaps.share(peer),
+    children: label
+  });
+}
 function SwapFavorites({ swaps, panel, setPanel }) {
   const { member } = swaps;
   const people = new Map(member.colleagues.map((item) => [item.person, item]));
@@ -17089,7 +17210,7 @@ function SwapFavorites({ swaps, panel, setPanel }) {
     h.jsx("h3", { className: "tp-section-title", children: "Preferiti" }),
     member.favorites.length ? h.jsx("ul", { children: member.favorites.slice().sort(compareColleagues).map((favorite) => {
       const peer = people.get(favorite.person);
-      return h.jsxs("li", { className: "tp-colleague", children: [
+      return h.jsxs("li", { className: jg("tp-colleague", (peer == null ? void 0 : peer.friend) === "yes" && "tp-favorite-friend"), children: [
         h.jsxs("button", {
           className: "tp-colleague-open",
           disabled: !peer || peer.friend === "sent" || !!swaps.busy,
@@ -17099,7 +17220,8 @@ function SwapFavorites({ swaps, panel, setPanel }) {
             h.jsx("span", { children: peer ? FRIEND_LABEL[peer.friend] : "Non partecipa pi\xF9" })
           ]
         }),
-        h.jsx(FavoriteStar, { swaps, colleague: favorite })
+        h.jsx(FavoriteStar, { swaps, colleague: favorite }),
+        (peer == null ? void 0 : peer.friend) === "yes" && h.jsx(ShareSwitch, { swaps, peer })
       ] }, JSON.stringify(favorite.person));
     }) }) : h.jsx("p", { className: "tp-muted", children: "Nessun preferito" }),
     h.jsx("button", { className: "tp-secondary", disabled: swaps.busy === "friend", onClick: () => setPanel("colleagues"), children: "Aggiungi collega" }),
@@ -17125,7 +17247,10 @@ function FriendSection({ swaps, state, title, removeLabel, setPanel }) {
       onChange: (event) => setQuery(event.target.value)
     })] }),
     peers.length ? h.jsx("ul", { children: peers.map((peer) => h.jsxs("li", { children: [
-      h.jsx("strong", { children: peer.name }),
+      state === "yes" ? h.jsxs("div", { className: "tp-friend-name", children: [
+        h.jsx("strong", { children: peer.name }),
+        h.jsx(ShareSwitch, { swaps, peer })
+      ] }) : h.jsx("strong", { children: peer.name }),
       h.jsxs("div", { className: "tp-actions", children: [
         state !== "sent" && h.jsx("button", {
           className: "action-button",
@@ -17315,7 +17440,32 @@ function ProfilePanel({ swaps, online, panel, setPanel, back }) {
     member && h.jsx(BackupCard, { online, backup: member.backup, panel, setPanel }),
     member && h.jsx(SwapFavorites, { swaps, panel, setPanel }, member.key),
     (member == null ? void 0 : member.colleaguesKnown) && FRIEND_SECTIONS.map(([state, title, removeLabel]) => h.jsx(FriendSection, { swaps, state, title, removeLabel, setPanel }, state)),
-    member && h.jsx(FriendSchedule, { member, panel, setPanel })
+    member && h.jsxs("section", { className: "tp-card tp-panel tp-flow", "aria-label": "Profili segnalati", children: [
+      h.jsx("h3", { className: "tp-section-title", children: "Profili segnalati" }),
+      member.reported.length ? h.jsx("ul", { children: member.reported.map((peer) => h.jsxs("li", { children: [
+        h.jsx("strong", { children: peer.name }),
+        h.jsx("button", {
+          className: "tp-secondary",
+          disabled: !!busy,
+          onClick: () => swaps.unreport(peer),
+          children: "Annulla segnalazione"
+        })
+      ] }, JSON.stringify(peer.person))) }) : h.jsx("p", { className: "tp-muted", children: "Nessun profilo segnalato." }),
+      h.jsx("button", {
+        className: "tp-secondary",
+        disabled: !!busy,
+        onClick: () => setPanel("report"),
+        children: "Segnala un profilo"
+      }),
+      panel === "report" && h.jsx(ColleaguePicker, { swaps, reporting: true, close: () => setPanel(null) })
+    ] }),
+    member && h.jsx(FriendSchedule, { member, panel, setPanel }),
+    member && h.jsx("button", {
+      className: "tp-secondary",
+      disabled: !!busy && busy !== "sync",
+      onClick: swaps.leave,
+      children: "Esci dagli scambi"
+    })
   ] });
 }
 function compatibleSwap(wish, has) {
@@ -17368,13 +17518,7 @@ function SwapDialog({ date, entry, wish, swaps, edit, close }) {
           compatibleSwap(wish, has) && h.jsx("p", { className: "tp-swap-match", children: SWAP_MATCH }),
           h.jsx("p", { children: "Cede: " + [sharedShiftLabel(has.type), Cg(has.start, has.end) || has.start || has.end].filter(Boolean).join(" ") }),
           h.jsx("p", { children: "Cerca: " + row.wants }),
-          h.jsx("p", { className: "tp-muted", children: "Inserita il " + compactDate(localDateKey(new Date(time))).slice(0, 5) + " alle " + swapClock(time) }),
-          h.jsx("button", {
-            className: "tp-secondary",
-            disabled: !!swaps.busy,
-            onClick: () => swaps.report(row),
-            children: "Segnala e nascondi"
-          })
+          h.jsx("p", { className: "tp-muted", children: "Inserita il " + compactDate(localDateKey(new Date(time))).slice(0, 5) + " alle " + swapClock(time) })
         ] }, i);
       }) }) : !swaps.notice && h.jsx("p", { children: "Nessuno scambio per questo giorno." }),
       !wish && h.jsx("button", { className: "action-button", onClick: edit, children: "Aggiungi richiesta" })
@@ -18109,12 +18253,16 @@ const HELP_SECTIONS = [
     "Tocca \xABIl tuo profilo\xBB, l\u2019icona in alto a destra, e poi \xABPartecipa\xBB. Scegli il reparto, inserisci nome e cognome, leggi il consenso e conferma con \xABPartecipa\xBB.",
     "In Trova colleghi cerca il nome e tocca \xABChiedi amicizia\xBB. Per accettare una richiesta ricevuta tocca \xABApprova\xBB.",
     "In Preferiti tocca \xABAggiungi collega\xBB e usa la stella per aggiungere o togliere un nome.",
-    "Tocca un amico nei Preferiti per vedere i suoi orari. La stella da sola non d\xE0 accesso agli orari."
+    "Tocca un amico nei Preferiti per vedere i suoi orari. La stella da sola non d\xE0 accesso agli orari.",
+    "Nelle sezioni I tuoi amici e Preferiti usa l\u2019interruttore accanto al nome per mostrare o nascondere i tuoi orari solo a quella persona.",
+    "Nella sezione Profili segnalati puoi segnalare un collega o annullare una segnalazione. Se lo segnali, non vedrai pi\xF9 le sue richieste e l\u2019amicizia verr\xE0 rimossa.",
+    "In fondo al profilo tocca \xABEsci dagli scambi\xBB per cancellare dal server il profilo, le richieste, gli orari e l\u2019eventuale copia online."
   ]],
   ["Scambia turni", "Cosa cedi e cosa cerchi", [
     "Partecipa dal profilo. In \xABTurni\xBB salva il turno che cedi per oggi o per una data futura.",
     "Apri \xABScambia turni\xBB, tocca la stessa data e poi \xABAggiungi richiesta\xBB.",
     "In Turno che vorrei imposta l\u2019orario che cerchi e tocca \xABSalva\xBB. La richiesta \xE8 visibile al reparto.",
+    "Il calendario conta le proposte dei colleghi per giorno e per mese. Un giorno rosso indica almeno una proposta compatibile con la tua richiesta.",
     "Tocca \xABAggiorna\xBB e apri un giorno per leggere cosa cede e cosa cerca ogni collega."
   ]],
   ["Condividi turni", "Invia il testo con altre app", [
@@ -18133,8 +18281,8 @@ const HELP_SECTIONS = [
   ["Privacy", "Dati sul telefono e sul server", [
     "Conserva il backup in un posto sicuro. La busta paga e le note personali dei turni restano sul dispositivo, salvo se attivi il salvataggio online.",
     "Prima di partecipare verifica il reparto. Il server riceve nome, cognome, reparto e richieste di scambio. Anche la nota della richiesta \xE8 visibile nel reparto.",
-    "Approva solo chi vuoi autorizzare. Negli scambi gli orari completi dei turni lavorati sono visibili solo agli amici approvati.",
-    "Per cancellare dal server il tuo nome, le richieste, gli orari e l\u2019eventuale copia online, apri \xABScambia turni\xBB, tocca \xABEsci dagli scambi\xBB e conferma."
+    "Approva solo chi vuoi autorizzare. " + FRIEND_PRIVACY,
+    "Per cancellare dal server il tuo nome, le richieste, gli orari e l\u2019eventuale copia online, apri \xABIl tuo profilo\xBB, tocca \xABEsci dagli scambi\xBB e conferma."
   ]]
 ];
 function SettingsHelp() {
@@ -18224,7 +18372,7 @@ function Ug() {
   const swapState = useSwaps(tab, entries, wishes, wishesReady && !entriesLoading, localDateKey(today));
   V.useEffect(() => {
     var _a2;
-    if ((panel === "colleagues" || panel === "online") && !swapState.member) setPanel(null);
+    if ((panel === "colleagues" || panel === "report" || panel === "online") && !swapState.member) setPanel(null);
     if ((panel == null ? void 0 : panel.person) !== void 0 && !((_a2 = swapState.member) == null ? void 0 : _a2.colleagues.some((peer) => peer.person === panel.person && peer.friend === "yes")))
       setPanel(null);
   }, [panel, swapState.member]);
