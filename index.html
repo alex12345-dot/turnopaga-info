@@ -11062,8 +11062,8 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
     extra_month_base: section === "handlers" ? baseWithSteps : 0
   };
 }
-const CONTACT_EMAIL = "TurnoPaga@gmail.com";
-const APP_VERSION = "1.3.1";
+const CONTACT_EMAIL = "";
+const APP_VERSION = "1.3.2";
 const SWAP_API = window.__SWAP_API || "https://turnopaga-scambi.pages.dev";
 const SWAP_GROUPS = [{ id: "mxp-sicurezza", label: "Malpensa - Sicurezza" }];
 const SWAP_STORE = "turnopaga-swaps";
@@ -13070,6 +13070,12 @@ function buyBillingProduct(productId) {
 }
 const SUPPORTER_PRODUCT = "supporter_monthly";
 const BILLING_NOT_STARTED = "Acquisto non avviato: riprova.";
+if (!CONTACT_EMAIL) document.addEventListener("click", (event) => {
+  var _a, _b;
+  if (!((_b = (_a = event.target).closest) == null ? void 0 : _b.call(_a, 'a[href^="mailto:?"]'))) return;
+  event.preventDefault();
+  alert("L'assistenza via mail sar\xE0 attiva a breve: stiamo cambiando indirizzo. Non scrivere a quello indicato nelle versioni precedenti.");
+}, true);
 function contactMail(subject, lines) {
   return "mailto:" + CONTACT_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(lines.join("\r\n"));
 }
