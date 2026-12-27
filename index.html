@@ -1013,6 +1013,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     shift_reminders: { enabled: false, lead: "evening" },
     station_reminder: true,
     hours_reminder: true,
+    swap_alerts: true,
     write_calendar_id: "",
     background: "default",
     surface_color: "default",
@@ -1273,6 +1274,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     check("shift_reminders", isObj(reminders) && typeof reminders.enabled === "boolean" && ["evening", "1", "2", "3", "6", "12"].includes(reminders.lead), "preferenze dei promemoria non valide");
     check("station_reminder", typeof settings.station_reminder === "boolean", "promemoria postazione non valido");
     check("hours_reminder", typeof settings.hours_reminder === "boolean", "promemoria nuovi orari non valido");
+    check("swap_alerts", typeof settings.swap_alerts === "boolean", "avvisi degli scambi non validi");
     check("write_calendar_id", typeof settings.write_calendar_id === "string" && (settings.write_calendar_id === "" || /^[0-9]+$/.test(settings.write_calendar_id)), "calendario di destinazione non valido");
     return issues;
   }
@@ -1906,7 +1908,7 @@ body {background: var(--tp-bg); color: var(--tp-text)}
     },
     isUnconfigured: function(settings) {
       return settings.night_count_types.length === 0 && Object.keys(DEFAULT_SETTINGS).every(function(key) {
-        return ["night_count_types", "shift_reminders", "station_reminder", "hours_reminder", "write_calendar_id", "section_order", "shift_colors"].includes(key) || Object.prototype.hasOwnProperty.call(APPEARANCE_PRESETS, key) || settings[key] === DEFAULT_SETTINGS[key];
+        return ["night_count_types", "shift_reminders", "station_reminder", "hours_reminder", "swap_alerts", "write_calendar_id", "section_order", "shift_colors"].includes(key) || Object.prototype.hasOwnProperty.call(APPEARANCE_PRESETS, key) || settings[key] === DEFAULT_SETTINGS[key];
       });
     },
     appearancePresets: APPEARANCE_PRESETS,
@@ -11107,7 +11109,7 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
   };
 }
 const CONTACT_EMAIL = "TurnoPaga@gmail.com";
-const APP_VERSION = "1.7.0";
+const APP_VERSION = "1.8.0";
 const SWAP_API = window.__SWAP_API || "https://turnopaga-scambi.pages.dev";
 const SWAP_GROUPS = [{ id: "mxp-sicurezza", label: "Malpensa - Sicurezza" }, { id: "altro", label: "Altro reparto" }];
 const SWAP_STORE = "turnopaga-swaps";
@@ -14875,33 +14877,36 @@ const fixedReminders = [
     field: "station_reminder",
     id: "station",
     title: "Postazione di domani",
-    text: "Hai visto e inserito la postazione di domani?",
-    when: "Ogni giorno alle 16:00"
+    hour: 15,
+    text: "Non hai ancora inserito la postazione di domani.",
+    when: "Dal luned\xEC al venerd\xEC alle 15:00, se manca"
   },
   {
     field: "hours_reminder",
     id: "hours",
     title: "Nuovi orari",
-    text: "Hai inserito i nuovi orari?",
+    hour: 16,
+    text: "Ricordati di inserire i nuovi orari.",
     when: "Ogni mercoled\xEC alle 16:00"
   }
 ];
 function fixedReminderItems(entries, station, hours, now) {
   const items = [];
   const byDate = new Map(entries.map((entry) => [entry.date, entry]));
-  for (const { id, title, text, field } of fixedReminders) {
+  for (const { id, title, text, field, hour } of fixedReminders) {
     const daily = field === "station_reminder";
     if (!(daily ? station : hours)) continue;
     let offset = daily ? 0 : (3 - now.getDay() + 7) % 7;
     const step = daily ? 1 : 7;
-    const atDay = (days, hour) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour);
-    if (atDay(offset, 16) <= now) offset += step;
+    const atDay = (days, hours2) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hours2);
+    if (atDay(offset, hour) <= now) offset += step;
     for (let count = 0; count < 14; offset += step) {
       if (daily) {
+        if ([0, 6].includes(atDay(offset, hour).getDay())) continue;
         const tomorrow = byDate.get(localDateKey(atDay(offset + 1, 12)));
         if (tomorrow && (tomorrow.is_ferie || tomorrow.is_absent || tomorrow.shift_type === "riposo" || isDayOff(tomorrow.shift_type) || shiftStation(tomorrow))) continue;
       }
-      const date = atDay(offset, 16);
+      const date = atDay(offset, hour);
       items.push({ id: id + "-" + localDateKey(date), at: date.getTime(), title, text });
       count++;
     }
@@ -14916,7 +14921,7 @@ function useShiftReminders(settings, entries, updateSettings) {
   const bridge = window.AndroidBridge;
   const supported = typeof (bridge == null ? void 0 : bridge.setShiftReminders) === "function";
   const { enabled = false, lead = "evening" } = (_a = settings == null ? void 0 : settings.shift_reminders) != null ? _a : {};
-  const { station_reminder: station = false, hours_reminder: hours = false } = settings != null ? settings : {};
+  const { station_reminder: station = false, hours_reminder: hours = false, swap_alerts = false } = settings != null ? settings : {};
   const active = enabled || station || hours;
   const ready = Boolean(settings);
   const asked = V.useRef(false);
@@ -14993,11 +14998,35 @@ function useShiftReminders(settings, entries, updateSettings) {
     active,
     station_reminder: station,
     hours_reminder: hours,
+    swap_alerts,
     permission,
     askPermission,
     change,
     error: saveError || syncError
   };
+}
+function useSwapAlerts(enabled, member, wishes, ready, today, viewing) {
+  const bridge = window.AndroidBridge;
+  const watch = V.useMemo(() => {
+    if (!ready) return null;
+    const wants = [...wishes].filter(([date]) => date >= today).slice(0, SWAP_LIMIT).map(([date, wish]) => {
+      var _a, _b;
+      return {
+        date,
+        types: (_a = wish.types) != null ? _a : [],
+        times: [wish, ...(_b = wish.alternatives) != null ? _b : []].map((time) => shiftTime(time.start_time) + "-" + shiftTime(time.end_time)).filter((time) => time.length === 11)
+      };
+    });
+    if (!enabled || !member || !wants.length) return "";
+    const seen = viewing ? member.swaps.filter((row) => !row.mine && compatibleSwap(wishes.get(row.date), row.has)).map((row) => String(row.id)) : [];
+    return JSON.stringify({ key: member.key, group: member.group, wants, seen });
+  }, [enabled, member, wishes, ready, today, viewing]);
+  V.useEffect(() => {
+    if (watch !== null && typeof (bridge == null ? void 0 : bridge.setSwapWatch) === "function") try {
+      bridge.setSwapWatch(watch);
+    } catch {
+    }
+  }, [bridge, watch]);
 }
 const reminderLeads = [
   ["evening", "La sera prima alle 20:00"],
@@ -15022,7 +15051,11 @@ function ShiftReminderSettings({ supported, enabled, lead, active, permission, c
         children: reminderLeads.map(([value, label]) => h.jsx("option", { value, children: label }, value))
       })
     ] }, "lead"),
-    ...fixedReminders.map(({ field, title, when }) => h.jsxs("label", { className: "setting-check text-sm", children: [
+    ...[...fixedReminders, {
+      field: "swap_alerts",
+      title: "Proposte compatibili",
+      when: "Quando un collega ha il turno che cerchi. Controllo ogni 15 minuti circa, anche ad app chiusa"
+    }].map(({ field, title, when }) => h.jsxs("label", { className: "setting-check text-sm", children: [
       h.jsx("input", {
         type: "checkbox",
         role: "switch",
@@ -15032,8 +15065,8 @@ function ShiftReminderSettings({ supported, enabled, lead, active, permission, c
       }),
       h.jsxs("span", { children: [title, h.jsx("small", { className: "block tp-muted", children: when })] })
     ] }, field)),
-    active && permission === "denied" && h.jsx("p", { role: "alert", className: "text-sm", children: "Abilita le notifiche di TurnoPaga dalle impostazioni del telefono." }, "permission"),
-    active && h.jsx("p", { className: "tp-muted text-sm", children: "Se i promemoria non arrivano: su alcuni telefoni (per esempio Huawei e Xiaomi) consenti a TurnoPaga l'avvio automatico e togli il risparmio batteria per l'app." }, "battery"),
+    (active || preferences.swap_alerts) && permission === "denied" && h.jsx("p", { role: "alert", className: "text-sm", children: "Abilita le notifiche di TurnoPaga dalle impostazioni del telefono." }, "permission"),
+    (active || preferences.swap_alerts) && h.jsx("p", { className: "tp-muted text-sm", children: "Se i promemoria non arrivano: su alcuni telefoni (per esempio Huawei e Xiaomi) consenti a TurnoPaga l'avvio automatico e togli il risparmio batteria per l'app." }, "battery"),
     error && h.jsx("p", { role: "alert", className: "text-sm", children: error }, "error")
   ] : h.jsx("p", { className: "tp-muted text-sm", children: "Disponibile nell'app Android" }) });
 }
@@ -18303,6 +18336,11 @@ function AnnualPayrollChart({ year, data, month }) {
   ] });
 }
 const NEWS = [
+  ["1.8.0", [
+    ["Avviso quando c\u2019\xE8 un cambio", "Nell\u2019app Android arriva una notifica se un collega ha il turno che cerchi, anche ad app chiusa."],
+    ["Promemoria postazione", "Dal luned\xEC al venerd\xEC alle 15, solo se manca la postazione di domani."],
+    ["Nuovi orari", "Il mercoled\xEC alle 16 l\u2019app Android ti ricorda di inserirli."]
+  ]],
   ["1.7.0", [
     ["Tipi di turno su una riga", "In \xABTurni\xBB scorri di lato per vederli tutti, da 6h a ROL."],
     ["Un profilo per tutti", "Per usare l\u2019app ora serve un profilo. Se non lavori alla Sicurezza di Malpensa scegli \xABAltro reparto\xBB."],
@@ -18378,7 +18416,8 @@ const HELP_SECTIONS = [
     "Apri \xABScambia turni\xBB, tocca la stessa data e poi \xABAggiungi richiesta\xBB.",
     "In Turno che vorrei imposta l\u2019orario che cerchi e tocca \xABSalva\xBB. La richiesta \xE8 visibile al reparto.",
     "Il calendario conta le proposte dei colleghi per giorno e per mese. Un giorno rosso indica almeno una proposta compatibile con la tua richiesta.",
-    "Tocca \xABAggiorna\xBB e apri un giorno per leggere cosa cede e cosa cerca ogni collega."
+    "Tocca \xABAggiorna\xBB e apri un giorno per leggere cosa cede e cosa cerca ogni collega.",
+    "Nell\u2019app Android arriva una notifica quando un collega ha il turno che cerchi. Il controllo avviene ogni 15 minuti circa e si spegne in \xABImpostazioni app\xBB, Promemoria."
   ]],
   ["Condividi turni", "Invia il testo con altre app", [
     "In \xABTurni\xBB tocca \xABCondividi turni\xBB e scegli il periodo.",
@@ -18503,6 +18542,7 @@ function Ug() {
   V.useEffect(online.schedule, [online.schedule, storedSettings, entries, wishes, dayParts, records, extras, patterns, favorites]);
   const data = V.useMemo(() => settings && payrollData(entries, records, settings, extras), [entries, records, settings, extras]);
   const reminders = useShiftReminders(entriesLoading ? null : settings, entries, updateSettings);
+  useSwapAlerts(settings == null ? void 0 : settings.swap_alerts, swapState.member, wishes, wishesReady && !!settings, localDateKey(today), tab === "swaps");
   const saveShift = async (date, draft, previous, options) => {
     const result = await writeEntry(date, draft, previous, options);
     if (draft && !result.error) reminders.askPermission();
