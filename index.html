@@ -11109,7 +11109,7 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
   };
 }
 const CONTACT_EMAIL = "TurnoPaga@gmail.com";
-const APP_VERSION = "1.8.0";
+const APP_VERSION = "1.8.1";
 const SWAP_API = window.__SWAP_API || "https://turnopaga-scambi.pages.dev";
 const SWAP_GROUPS = [{ id: "mxp-sicurezza", label: "Malpensa - Sicurezza" }, { id: "altro", label: "Altro reparto" }];
 const SWAP_STORE = "turnopaga-swaps";
@@ -18336,6 +18336,9 @@ function AnnualPayrollChart({ year, data, month }) {
   ] });
 }
 const NEWS = [
+  ["1.8.1", [
+    ["Home a posto su iPhone", "Tornando alla Home dalle altre sezioni non si apre pi\xF9 una pagina bianca."]
+  ]],
   ["1.8.0", [
     ["Avviso quando c\u2019\xE8 un cambio", "Nell\u2019app Android arriva una notifica se un collega ha il turno che cerchi, anche ad app chiusa."],
     ["Promemoria postazione", "Dal luned\xEC al venerd\xEC alle 15, solo se manca la postazione di domani."],
@@ -18492,7 +18495,6 @@ function Ug() {
   const [tab, setTab] = V.useState("home");
   const [settingsPage, setSettingsPage] = V.useState(null);
   const currentTab = V.useRef("home");
-  const returningHome = V.useRef(false);
   const nightSettings = V.useRef(null);
   const focusNight = V.useRef(false);
   const [desktopOrder, setDesktopOrder] = V.useState(Mg);
@@ -18660,11 +18662,10 @@ function Ug() {
     if (settings.onboarding_done || await updateSettings({ onboarding_done: true })) setWizard(false);
   }
   V.useLayoutEffect(() => {
-    var _a2;
     const needsBackEntry = () => Boolean(currentTab.current !== "home" || wizard || intro && !signup || panel || day || colorDialog);
     const addBackEntry = () => {
-      var _a3;
-      if (!((_a3 = history.state) == null ? void 0 : _a3.turnoPagaBack)) history.pushState({ turnoPagaBack: true }, "");
+      var _a2;
+      if (!((_a2 = history.state) == null ? void 0 : _a2.turnoPagaBack)) history.pushState({ turnoPagaBack: true }, "");
     };
     const closeOverlay = () => {
       if (panel === "restore") {
@@ -18712,11 +18713,8 @@ function Ug() {
       return false;
     };
     const onPopState = (event) => {
-      var _a3;
-      if (returningHome.current) {
-        returningHome.current = false;
-        if (needsBackEntry()) addBackEntry();
-      } else if (!((_a3 = event.state) == null ? void 0 : _a3.turnoPagaBack)) {
+      var _a2;
+      if (!((_a2 = event.state) == null ? void 0 : _a2.turnoPagaBack)) {
         if (closeOverlay()) {
           if (currentTab.current !== "home" || wizard) addBackEntry();
         } else navigate("home");
@@ -18729,13 +18727,7 @@ function Ug() {
       navigate("home");
       return true;
     };
-    if (!returningHome.current) {
-      if (needsBackEntry()) addBackEntry();
-      else if ((_a2 = history.state) == null ? void 0 : _a2.turnoPagaBack) {
-        returningHome.current = true;
-        history.back();
-      }
-    }
+    if (needsBackEntry()) addBackEntry();
     return () => {
       window.removeEventListener("popstate", onPopState);
       delete window.onAndroidBack;
