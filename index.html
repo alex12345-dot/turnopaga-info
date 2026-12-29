@@ -11109,7 +11109,7 @@ function computeAutoParams({ section, level, steps = 0, hire_date, asOfDate, shi
   };
 }
 const CONTACT_EMAIL = "TurnoPaga@gmail.com";
-const APP_VERSION = "1.8.1";
+const APP_VERSION = "1.8.2";
 const SWAP_API = window.__SWAP_API || "https://turnopaga-scambi.pages.dev";
 const SWAP_GROUPS = [{ id: "mxp-sicurezza", label: "Malpensa - Sicurezza" }, { id: "altro", label: "Altro reparto" }];
 const SWAP_STORE = "turnopaga-swaps";
@@ -11858,7 +11858,7 @@ function nh(a) {
   }
 }
 function hasDayBaseShare(entry) {
-  return entry.ticket_eligible || entry.shift_type === "malattia" || PAID_LEAVE.includes(entry.shift_type);
+  return entry.ticket_eligible || entry.shift_type === "malattia" || PAID_LEAVE.includes(entry.shift_type) || entry.is_ferie && !entry.is_absent;
 }
 function oe(a) {
   return new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(a);
@@ -13175,7 +13175,7 @@ function SupportOptions({ billing }) {
       h.jsx("small", { children: description, role: status ? "status" : void 0 }),
       !actions && !status && h.jsx("small", { className: "tp-service-status", children: "Disponibile a breve" })
     ] })];
-    return actions ? h.jsxs("details", { className: "tp-card tp-service", children: [
+    return actions ? h.jsxs("details", { className: "tp-card tp-panel tp-service", children: [
       h.jsxs("summary", { children: heading }),
       h.jsx("div", { children: actions })
     ] }) : h.jsxs("div", { className: "tp-card tp-service tp-service-preview", children: heading });
@@ -17343,6 +17343,33 @@ function FriendSection({ swaps, state, title, removeLabel, setPanel }) {
   const [query, setQuery] = V.useState("");
   const filter = query.trim().toLowerCase();
   const peers = swaps.member.colleagues.filter((peer) => peer.friend === state && peer.name.toLowerCase().includes(filter)).sort(compareColleagues);
+  const limited = state === "no" && !filter;
+  const visible = limited ? peers.slice(0, 3) : peers;
+  const list = visible.length ? h.jsx("ul", { children: visible.map((peer) => h.jsxs("li", { children: [
+    state === "yes" ? h.jsxs("div", { className: "tp-friend-name", children: [
+      h.jsx("strong", { children: peer.name }),
+      h.jsx(ShareSwitch, { swaps, peer })
+    ] }) : h.jsx("strong", { children: peer.name }),
+    h.jsxs("div", { className: "tp-actions", children: [
+      state !== "sent" && h.jsx("button", {
+        className: "action-button",
+        disabled: !!swaps.busy,
+        onClick: () => state === "yes" ? setPanel({ person: peer.person }) : swaps.friendship(peer, "add"),
+        children: FRIEND_LABEL[state]
+      }),
+      state === "yes" && h.jsx(FavoriteStar, { swaps, colleague: peer }),
+      removeLabel && h.jsx("button", {
+        className: "tp-secondary",
+        disabled: !!swaps.busy,
+        onClick: () => swaps.friendship(peer, "remove"),
+        children: removeLabel
+      })
+    ] })
+  ] }, JSON.stringify(peer.person))) }) : h.jsx("p", { className: "tp-muted", children: state === "no" ? "Nessun collega trovato." : state === "yes" ? "Nessun amico." : "Nessuna richiesta." });
+  if (state === "yes") return h.jsx("section", { "aria-label": title, children: h.jsxs("details", { className: "tp-card tp-panel tp-service", children: [
+    h.jsx("summary", { children: h.jsx("span", { className: "tp-section-title", children: title + " (" + peers.length + ")" }) }),
+    h.jsx("div", { className: "tp-flow", children: list })
+  ] }) });
   return h.jsxs("section", { className: "tp-card tp-panel tp-flow", "aria-label": title, children: [
     h.jsx("h3", { className: "tp-section-title", children: title }),
     state === "no" && h.jsxs("label", { children: ["Cerca per nome", h.jsx("input", {
@@ -17351,27 +17378,11 @@ function FriendSection({ swaps, state, title, removeLabel, setPanel }) {
       value: query,
       onChange: (event) => setQuery(event.target.value)
     })] }),
-    peers.length ? h.jsx("ul", { children: peers.map((peer) => h.jsxs("li", { children: [
-      state === "yes" ? h.jsxs("div", { className: "tp-friend-name", children: [
-        h.jsx("strong", { children: peer.name }),
-        h.jsx(ShareSwitch, { swaps, peer })
-      ] }) : h.jsx("strong", { children: peer.name }),
-      h.jsxs("div", { className: "tp-actions", children: [
-        state !== "sent" && h.jsx("button", {
-          className: "action-button",
-          disabled: !!swaps.busy,
-          onClick: () => state === "yes" ? setPanel({ person: peer.person }) : swaps.friendship(peer, "add"),
-          children: FRIEND_LABEL[state]
-        }),
-        state === "yes" && h.jsx(FavoriteStar, { swaps, colleague: peer }),
-        removeLabel && h.jsx("button", {
-          className: "tp-secondary",
-          disabled: !!swaps.busy,
-          onClick: () => swaps.friendship(peer, "remove"),
-          children: removeLabel
-        })
-      ] })
-    ] }, JSON.stringify(peer.person))) }) : h.jsx("p", { className: "tp-muted", children: state === "no" ? "Nessun collega trovato." : state === "yes" ? "Nessun amico." : "Nessuna richiesta." })
+    list,
+    limited && peers.length > 3 && h.jsx("p", {
+      className: "tp-muted",
+      children: "Cerca il nome per trovare gli altri colleghi."
+    })
   ] });
 }
 function BackupDialog({ online, code, close }) {
@@ -18336,6 +18347,11 @@ function AnnualPayrollChart({ year, data, month }) {
   ] });
 }
 const NEWS = [
+  ["1.8.2", [
+    ["Ferie pagate nel giorno", "Un giorno di ferie prende la quota base nella stima, senza ticket."],
+    ["Trova colleghi pi\xF9 rapido", "Senza ricerca vedi i primi 3 colleghi; cerca il nome per trovare gli altri."],
+    ["I tuoi amici a tendina", "La lista resta chiusa all\u2019apertura e si apre toccando \xABI tuoi amici\xBB."]
+  ]],
   ["1.8.1", [
     ["Home a posto su iPhone", "Tornando alla Home dalle altre sezioni non si apre pi\xF9 una pagina bianca."]
   ]],
@@ -18407,10 +18423,10 @@ const HELP_SECTIONS = [
   ]],
   ["Il tuo profilo", "Amicizie, preferiti e orari", [
     "Il profilo si crea al primo avvio con reparto, nome e cognome. Lo apri dall\u2019icona in alto a destra.",
-    "In Trova colleghi cerca il nome e tocca \xABChiedi amicizia\xBB. Per accettare una richiesta ricevuta tocca \xABApprova\xBB.",
+    "In Trova colleghi vedi i primi 3 colleghi: cerca il nome per trovare gli altri e tocca \xABChiedi amicizia\xBB. Per accettare una richiesta ricevuta tocca \xABApprova\xBB.",
     "In Preferiti tocca \xABAggiungi collega\xBB e usa la stella per aggiungere o togliere un nome.",
     "Tocca un amico nei Preferiti per vedere i suoi orari. La stella da sola non d\xE0 accesso agli orari.",
-    "Nelle sezioni I tuoi amici e Preferiti usa l\u2019interruttore accanto al nome per mostrare o nascondere i tuoi orari solo a quella persona.",
+    "La lista I tuoi amici \xE8 chiusa: toccala per aprirla. Nelle sezioni I tuoi amici e Preferiti usa l\u2019interruttore accanto al nome per mostrare o nascondere i tuoi orari solo a quella persona.",
     "Nella sezione Profili segnalati puoi segnalare un collega o annullare una segnalazione. Se lo segnali, non vedrai pi\xF9 le sue richieste e l\u2019amicizia verr\xE0 rimossa.",
     "In fondo al profilo tocca \xABEsci dagli scambi\xBB per cancellare dal server il profilo, le richieste, gli orari e l\u2019eventuale copia online."
   ]],
